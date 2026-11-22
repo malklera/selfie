@@ -38,6 +38,8 @@ The .apk file is at
 
 - [ ] Add option to go back to welcome screen automatically, allow to set the time.
 
+- [ ] Go through the app and ensure all error toast have their text visible, wrap it if it do not fit, increase the time they are show to 5 seconds more than now
+
 ## Made for use of
 
 [Instagram Mimbi](https://www.instagram.com/mimbi_glitterbar)

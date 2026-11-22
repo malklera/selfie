@@ -61,39 +61,7 @@ This document is analysis only. No application code was changed.
 
 ## 2. P0 — things that break (or stall) the loop
 
-### 2.4 Print can be requested before the file exists
 
-The result is displayed at `CaptureScreen.kt:316-321`; the save is launched afterwards
-(`:881`). The print button uses `onPrint(capturedUriString ?: "", copies)`
-(`:518`) — so a fast tap enqueues an empty URI **and** `incrementPrintCount` is still
-called (`MainActivity.kt:192-197`). The queue then holds an unprintable item and the
-counter drifts from reality.
-
-**Fix:** gate print on save completion (e.g. `SaveState.Saving → Saved(uri)`), disable the
-button while saving, and refuse empty URIs inside `PrintQueueManager.enqueuePhoto`. Also
-rename the concept: `printCount` currently counts *requests*, not successful prints.
-
-### 2.5 Queue printing blocks the UI thread (ANR)
-
-`PrintQueueManager.printPages` (`:94-288`) does bitmap decoding and PDF rendering inside
-`mutex.withLock` **in the caller's context**. `QueueManagementScreen` calls it from
-`rememberCoroutineScope().launch` (`:124-125`, `:139-140`, `:219-220`, `:341-342`,
-`:363-364`) — i.e. **Main**. Rendering one A4 page at 300 DPI means decoding up to
-4 × 2480 × 3508 ARGB bitmaps plus PDF encoding; this will ANR the app.
-
-**Fix:** wrap the body of `printPages` / `printReadyPages` / `retryFailedPages` in
-`withContext(Dispatchers.IO)` (the `Mutex` works fine across dispatchers):
-
-```kotlin
-suspend fun printPages(context: Context, pageIds: List<Long>, allowPartial: Boolean = false): Boolean =
-    withContext(Dispatchers.IO) {
-        if (pageIds.isEmpty()) return@withContext false
-        mutex.withLock { /* existing body */ }
-    }
-```
-
-Note `Context` is application context here (`LocalContext` in a Composable is the Activity,
-but this leaks for the duration of the job) — pass `context.applicationContext`.
 
 ### 2.6 Rotation is not propagated to the camera
 

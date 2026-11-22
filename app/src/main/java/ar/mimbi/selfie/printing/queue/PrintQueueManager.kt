@@ -73,14 +73,14 @@ class PrintQueueManager(
         repository.setActiveTemplate(templateId)
     }
 
-    suspend fun printReadyPages(context: Context): Boolean {
+    suspend fun printReadyPages(context: Context): Boolean = withContext(Dispatchers.IO) {
         val readyPages = repository.getAllReadyPages()
-        return readyPages.isNotEmpty() && printPages(context, readyPages.map { it.id })
+        readyPages.isNotEmpty() && printPages(context, readyPages.map { it.id })
     }
 
-    suspend fun retryFailedPages(context: Context): Boolean {
+    suspend fun retryFailedPages(context: Context): Boolean = withContext(Dispatchers.IO) {
         val failedPages = repository.getFailedOrCanceledPages()
-        if (failedPages.isEmpty()) return true
+        if (failedPages.isEmpty()) return@withContext true
 
         for (page in failedPages) {
             val targetStatus = if (page.itemCount >= page.slotCount || page.wasPartial) {
@@ -92,15 +92,18 @@ class PrintQueueManager(
         }
 
         val pagesToPrint = repository.getAllReadyPages()
-        return pagesToPrint.isEmpty() || printPages(context, pagesToPrint.map { it.id })
+        pagesToPrint.isEmpty() || printPages(context, pagesToPrint.map { it.id })
     }
 
     suspend fun printPages(
         context: Context,
         pageIds: List<Long>,
         allowPartial: Boolean = false
-    ): Boolean {
-        return pageIds.isNotEmpty() && mutex.withLock {
+    ): Boolean = withContext(Dispatchers.IO) {
+        val appContext = context.applicationContext
+        if (pageIds.isEmpty()) return@withContext false
+
+        mutex.withLock {
             val pagesToProcess = repository.getPagesByIds(pageIds)
             if (pagesToProcess.isEmpty()) return@withLock false
 
@@ -174,7 +177,7 @@ class PrintQueueManager(
                             val slotWidthPx = ((slot?.width ?: 1f) * PageSize().widthPx).roundToInt().coerceAtLeast(100)
                             val slotHeightPx = ((slot?.height ?: 1f) * PageSize().heightPx).roundToInt().coerceAtLeast(100)
 
-                            val bitmap = decodeBitmapFromUri(context,
+                            val bitmap = decodeBitmapFromUri(appContext,
                                 photoUri, slotWidthPx, slotHeightPx)
                             if (bitmap == null) {
                                 Log.e(TAG, "Failed to decode photo $photoUri for page ${page.id}")

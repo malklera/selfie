@@ -1,6 +1,11 @@
 package ar.mimbi.selfie.printing.ui.owner
 
 import android.widget.Toast
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -12,7 +17,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.Refresh
@@ -37,6 +44,8 @@ import ar.mimbi.selfie.printing.model.QueueCounts
 import ar.mimbi.selfie.printing.queue.PrintQueueManager
 import ar.mimbi.selfie.ui.components.EnforceAppOrientation
 import coil.compose.AsyncImage
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private enum class PageStatusFilter(val label: String) {
@@ -45,6 +54,13 @@ private enum class PageStatusFilter(val label: String) {
     INCOMPLETE("Incompletas"),
     PRINTED("Impresas"),
     FAILED("Fallidas")
+}
+
+private sealed interface FloatingToastState {
+    val message: String
+
+    data class Running(override val message: String) : FloatingToastState
+    data class Finished(override val message: String, val isError: Boolean = false) : FloatingToastState
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -58,6 +74,27 @@ fun QueueManagementScreen(
 
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
+
+    var toastJob by remember { mutableStateOf<Job?>(null) }
+    var toastState by remember { mutableStateOf<FloatingToastState?>(null) }
+
+    fun runPrintAction(
+        runningMessage: String,
+        action: suspend () -> Pair<Boolean, String>
+    ) {
+        toastJob?.cancel()
+        toastJob = coroutineScope.launch {
+            toastState = FloatingToastState.Running(runningMessage)
+            val (success, finishedMessage) = try {
+                action()
+            } catch (e: Exception) {
+                Pair(false, "Error: ${e.message ?: "Desconocido"}")
+            }
+            toastState = FloatingToastState.Finished(finishedMessage, isError = !success)
+            delay(3000L)
+            toastState = null
+        }
+    }
 
     var currentFilter by remember { mutableStateOf(PageStatusFilter.ALL) }
 
@@ -96,254 +133,271 @@ fun QueueManagementScreen(
 
     val hasSelectedPages = selectedPageIds.isNotEmpty()
 
-    Scaffold(
-        topBar = {
-            CenterAlignedTopAppBar(
-                title = { Text("Gestión de Cola") },
-                navigationIcon = {
-                    IconButton(onClick = {
-                        UserActionTracker.trackAction("Volver desde gestión de cola")
-                        onBack()
-                    }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver")
+    Box(modifier = Modifier.fillMaxSize()) {
+        Scaffold(
+            topBar = {
+                CenterAlignedTopAppBar(
+                    title = { Text("Gestión de Cola") },
+                    navigationIcon = {
+                        IconButton(onClick = {
+                            UserActionTracker.trackAction("Volver desde gestión de cola")
+                            onBack()
+                        }) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver")
+                        }
+                    },
+                    actions = {
+                        IconButton(onClick = { showMenu = !showMenu }) {
+                            Icon(Icons.Default.MoreVert, contentDescription = "Opciones")
+                        }
+                        DropdownMenu(
+                            expanded = showMenu,
+                            onDismissRequest = { showMenu = false }
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text("Imprimir páginas listas") },
+                                leadingIcon = { Icon(Icons.Default.Print, contentDescription = null) },
+                                onClick = {
+                                    showMenu = false
+                                    runPrintAction("Enviando páginas listas a impresión...") {
+                                        val success = queueManager.printReadyPages(context)
+                                        if (success) {
+                                            Pair(true, "Enviado al servicio de impresión de Android")
+                                        } else {
+                                            Pair(false, "No hay páginas listas para imprimir")
+                                        }
+                                    }
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Reintentar fallidas") },
+                                leadingIcon = { Icon(Icons.Default.Refresh, contentDescription = null) },
+                                onClick = {
+                                    showMenu = false
+                                    runPrintAction("Reintentando páginas fallidas...") {
+                                        val success = queueManager.retryFailedPages(context)
+                                        if (success) {
+                                            Pair(true, "Reintento de páginas fallidas enviado")
+                                        } else {
+                                            Pair(false, "No hay páginas fallidas para reintentar")
+                                        }
+                                    }
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Limpiar impresos") },
+                                leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null) },
+                                onClick = {
+                                    showMenu = false
+                                    showClearPrintedConfirmDialog = true
+                                }
+                            )
+                            HorizontalDivider()
+                            DropdownMenuItem(
+                                text = { Text("Vaciar cola completa", color = MaterialTheme.colorScheme.error) },
+                                leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
+                                onClick = {
+                                    showMenu = false
+                                    showClearConfirmDialog = true
+                                }
+                            )
+                        }
                     }
-                },
-                actions = {
-                    IconButton(onClick = { showMenu = !showMenu }) {
-                        Icon(Icons.Default.MoreVert, contentDescription = "Opciones")
-                    }
-                    DropdownMenu(
-                        expanded = showMenu,
-                        onDismissRequest = { showMenu = false }
+                )
+            }
+        ) { padding ->
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .navigationBarsPadding(),
+                contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 32.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                // Active Template Banner
+                item(key = "queue_banner") {
+                    QueueStatusBanner(
+                        activeTemplate = activeTemplate
+                    )
+                }
+
+                // Selection Controls & Action Buttons (FlowRow without gray background card, transparent fill & gray border)
+                item(key = "selection_controls") {
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        DropdownMenuItem(
-                            text = { Text("Imprimir páginas listas") },
-                            leadingIcon = { Icon(Icons.Default.Print, contentDescription = null) },
+                        OutlinedButton(
                             onClick = {
-                                showMenu = false
-                                coroutineScope.launch {
-                                    val success = queueManager.printReadyPages(context)
+                                if (hasSelectedPages) {
+                                    selectedPageIds = emptySet()
+                                } else {
+                                    selectedPageIds = eligibleSelectableIds
+                                }
+                            },
+                            enabled = hasSelectedPages || eligibleSelectablePages.isNotEmpty(),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                containerColor = Color.Transparent,
+                                contentColor = MaterialTheme.colorScheme.onSurface,
+                                disabledContainerColor = Color.Transparent,
+                                disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                            ),
+                            border = BorderStroke(
+                                1.dp,
+                                if (hasSelectedPages || eligibleSelectablePages.isNotEmpty()) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.outline.copy(alpha = 0.38f)
+                            )
+                        ) {
+                            Text(
+                                text = if (hasSelectedPages) "Desmarcar todo" else "Seleccionar todo",
+                                maxLines = 1
+                            )
+                        }
+
+                        OutlinedButton(
+                            onClick = {
+                                val pageIdsToPrint = selectedPageIds.toList()
+                                UserActionTracker.trackAction("Imprimir ${pageIdsToPrint.size} páginas seleccionadas")
+                                runPrintAction("Enviando ${pageIdsToPrint.size} página(s) a impresión...") {
+                                    val success = queueManager.printPages(context, pageIdsToPrint)
                                     if (success) {
-                                        Toast.makeText(context, "Enviando páginas listas a impresión...", Toast.LENGTH_SHORT).show()
+                                        selectedPageIds = emptySet()
+                                        Pair(true, "Enviado al servicio de impresión de Android")
                                     } else {
-                                        Toast.makeText(context, "No hay páginas listas para imprimir", Toast.LENGTH_SHORT).show()
+                                        Pair(false, "Error al iniciar servicio de impresión")
+                                    }
+                                }
+                            },
+                            enabled = selectedPageIds.isNotEmpty(),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                containerColor = Color.Transparent,
+                                contentColor = MaterialTheme.colorScheme.onSurface,
+                                disabledContainerColor = Color.Transparent,
+                                disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                            ),
+                            border = BorderStroke(
+                                1.dp,
+                                if (selectedPageIds.isNotEmpty()) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.outline.copy(alpha = 0.38f)
+                            )
+                        ) {
+                            Text(
+                                text = "Imprimir (${selectedPageIds.size})",
+                                maxLines = 1
+                            )
+                        }
+
+                        OutlinedButton(
+                            onClick = {
+                                showDeleteConfirmDialog = true
+                            },
+                            enabled = selectedPageIds.isNotEmpty(),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                containerColor = Color.Transparent,
+                                contentColor = MaterialTheme.colorScheme.error,
+                                disabledContainerColor = Color.Transparent,
+                                disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                            ),
+                            border = BorderStroke(
+                                1.dp,
+                                if (selectedPageIds.isNotEmpty()) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outline.copy(alpha = 0.38f)
+                            )
+                        ) {
+                            Text(
+                                text = "Quitar (${selectedPageIds.size})",
+                                maxLines = 1
+                            )
+                        }
+                    }
+                }
+
+                // Filter Chips Horizontal Scrollable Row
+                item(key = "filter_chips") {
+                    LazyRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        items(PageStatusFilter.entries, key = { it.name }) { filter ->
+                            val count = when (filter) {
+                                PageStatusFilter.ALL -> queueCounts.total
+                                PageStatusFilter.READY -> queueCounts.ready
+                                PageStatusFilter.INCOMPLETE -> queueCounts.incomplete
+                                PageStatusFilter.PRINTED -> queueCounts.printed
+                                PageStatusFilter.FAILED -> queueCounts.failed
+                            }
+                            FilterChip(
+                                selected = currentFilter == filter,
+                                onClick = { currentFilter = filter },
+                                label = { Text("${filter.label} ($count)", maxLines = 1, overflow = TextOverflow.Clip) }
+                            )
+                        }
+                    }
+                }
+
+                // List of pages (no horizontal dividers between items)
+                if (filteredPages.isEmpty()) {
+                    item(key = "empty_state") {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(32.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "No hay páginas en la cola para este filtro",
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                } else {
+                    items(filteredPages, key = { it.id }) { page ->
+                        PrintPageCard(
+                            page = page,
+                            isSelected = page.id in selectedPageIds,
+                            onToggleSelect = {
+                                if (page.status == PrintPageStatus.READY ||
+                                    page.status == PrintPageStatus.FAILED ||
+                                    page.status == PrintPageStatus.CANCELED ||
+                                    page.status == PrintPageStatus.SENT ||
+                                    page.status == PrintPageStatus.PRINTED
+                                ) {
+                                    selectedPageIds = if (page.id in selectedPageIds) {
+                                        selectedPageIds - page.id
+                                    } else {
+                                        selectedPageIds + page.id
+                                    }
+                                }
+                            },
+                            onPrintPartial = {
+                                partialPrintPageConfirm = page
+                            },
+                            onRetryPage = {
+                                runPrintAction("Reintentando impresión de página...") {
+                                    val success = queueManager.printPages(context, listOf(page.id))
+                                    if (success) {
+                                        Pair(true, "Enviado al servicio de impresión de Android")
+                                    } else {
+                                        Pair(false, "Error al iniciar impresión")
                                     }
                                 }
                             }
                         )
-                        DropdownMenuItem(
-                            text = { Text("Reintentar fallidas") },
-                            leadingIcon = { Icon(Icons.Default.Refresh, contentDescription = null) },
-                            onClick = {
-                                showMenu = false
-                                coroutineScope.launch {
-                                    queueManager.retryFailedPages(context)
-                                    Toast.makeText(context, "Reintentando páginas fallidas...", Toast.LENGTH_SHORT).show()
-                                }
-                            }
-                        )
-                        DropdownMenuItem(
-                            text = { Text("Limpiar impresos") },
-                            leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null) },
-                            onClick = {
-                                showMenu = false
-                                showClearPrintedConfirmDialog = true
-                            }
-                        )
-                        HorizontalDivider()
-                        DropdownMenuItem(
-                            text = { Text("Vaciar cola completa", color = MaterialTheme.colorScheme.error) },
-                            leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
-                            onClick = {
-                                showMenu = false
-                                showClearConfirmDialog = true
-                            }
-                        )
                     }
                 }
-            )
+            }
         }
-    ) { padding ->
-        LazyColumn(
+
+        AnimatedVisibility(
+            visible = toastState != null,
+            enter = fadeIn() + slideInVertically(initialOffsetY = { it }),
+            exit = fadeOut() + slideOutVertically(targetOffsetY = { it }),
             modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .navigationBarsPadding(),
-            contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 32.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(bottom = 16.dp)
         ) {
-            // Active Template Banner
-            item(key = "queue_banner") {
-                QueueStatusBanner(
-                    activeTemplate = activeTemplate
-                )
-            }
-
-            // Selection Controls & Action Buttons (FlowRow without gray background card, transparent fill & gray border)
-            item(key = "selection_controls") {
-                FlowRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    OutlinedButton(
-                        onClick = {
-                            if (hasSelectedPages) {
-                                selectedPageIds = emptySet()
-                            } else {
-                                selectedPageIds = eligibleSelectableIds
-                            }
-                        },
-                        enabled = hasSelectedPages || eligibleSelectablePages.isNotEmpty(),
-                        colors = ButtonDefaults.outlinedButtonColors(
-                            containerColor = Color.Transparent,
-                            contentColor = MaterialTheme.colorScheme.onSurface,
-                            disabledContainerColor = Color.Transparent,
-                            disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-                        ),
-                        border = BorderStroke(
-                            1.dp,
-                            if (hasSelectedPages || eligibleSelectablePages.isNotEmpty()) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.outline.copy(alpha = 0.38f)
-                        )
-                    ) {
-                        Text(
-                            text = if (hasSelectedPages) "Desmarcar todo" else "Seleccionar todo",
-                            maxLines = 1
-                        )
-                    }
-
-                    OutlinedButton(
-                        onClick = {
-                            val pageIdsToPrint = selectedPageIds.toList()
-                            UserActionTracker.trackAction("Imprimir ${pageIdsToPrint.size} páginas seleccionadas")
-                            coroutineScope.launch {
-                                val success = queueManager.printPages(context, pageIdsToPrint)
-                                if (success) {
-                                    Toast.makeText(
-                                        context,
-                                        "Enviado al servicio de impresión de Android",
-                                        Toast.LENGTH_SHORT
-                                    ).show()
-                                    selectedPageIds = emptySet()
-                                } else {
-                                    Toast.makeText(
-                                        context,
-                                        "Error al iniciar servicio de impresión",
-                                        Toast.LENGTH_SHORT
-                                    ).show()
-                                }
-                            }
-                        },
-                        enabled = selectedPageIds.isNotEmpty(),
-                        colors = ButtonDefaults.outlinedButtonColors(
-                            containerColor = Color.Transparent,
-                            contentColor = MaterialTheme.colorScheme.onSurface,
-                            disabledContainerColor = Color.Transparent,
-                            disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-                        ),
-                        border = BorderStroke(
-                            1.dp,
-                            if (selectedPageIds.isNotEmpty()) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.outline.copy(alpha = 0.38f)
-                        )
-                    ) {
-                        Text(
-                            text = "Imprimir (${selectedPageIds.size})",
-                            maxLines = 1
-                        )
-                    }
-
-                    OutlinedButton(
-                        onClick = {
-                            showDeleteConfirmDialog = true
-                        },
-                        enabled = selectedPageIds.isNotEmpty(),
-                        colors = ButtonDefaults.outlinedButtonColors(
-                            containerColor = Color.Transparent,
-                            contentColor = MaterialTheme.colorScheme.error,
-                            disabledContainerColor = Color.Transparent,
-                            disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-                        ),
-                        border = BorderStroke(
-                            1.dp,
-                            if (selectedPageIds.isNotEmpty()) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outline.copy(alpha = 0.38f)
-                        )
-                    ) {
-                        Text(
-                            text = "Quitar (${selectedPageIds.size})",
-                            maxLines = 1
-                        )
-                    }
-                }
-            }
-
-            // Filter Chips Horizontal Scrollable Row
-            item(key = "filter_chips") {
-                LazyRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    items(PageStatusFilter.entries, key = { it.name }) { filter ->
-                        val count = when (filter) {
-                            PageStatusFilter.ALL -> queueCounts.total
-                            PageStatusFilter.READY -> queueCounts.ready
-                            PageStatusFilter.INCOMPLETE -> queueCounts.incomplete
-                            PageStatusFilter.PRINTED -> queueCounts.printed
-                            PageStatusFilter.FAILED -> queueCounts.failed
-                        }
-                        FilterChip(
-                            selected = currentFilter == filter,
-                            onClick = { currentFilter = filter },
-                            label = { Text("${filter.label} ($count)", maxLines = 1, overflow = TextOverflow.Clip) }
-                        )
-                    }
-                }
-            }
-
-            // List of pages (no horizontal dividers between items)
-            if (filteredPages.isEmpty()) {
-                item(key = "empty_state") {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(32.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = "No hay páginas en la cola para este filtro",
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-            } else {
-                items(filteredPages, key = { it.id }) { page ->
-                    PrintPageCard(
-                        page = page,
-                        isSelected = page.id in selectedPageIds,
-                        onToggleSelect = {
-                            if (page.status == PrintPageStatus.READY ||
-                                page.status == PrintPageStatus.FAILED ||
-                                page.status == PrintPageStatus.CANCELED ||
-                                page.status == PrintPageStatus.SENT ||
-                                page.status == PrintPageStatus.PRINTED
-                            ) {
-                                selectedPageIds = if (page.id in selectedPageIds) {
-                                    selectedPageIds - page.id
-                                } else {
-                                    selectedPageIds + page.id
-                                }
-                            }
-                        },
-                        onPrintPartial = {
-                            partialPrintPageConfirm = page
-                        },
-                        onRetryPage = {
-                            coroutineScope.launch {
-                                queueManager.printPages(context, listOf(page.id))
-                            }
-                        }
-                    )
-                }
+            toastState?.let { state ->
+                FloatingToast(state = state)
             }
         }
     }
@@ -360,12 +414,12 @@ fun QueueManagementScreen(
                 Button(
                     onClick = {
                         partialPrintPageConfirm = null
-                        coroutineScope.launch {
+                        runPrintAction("Enviando página parcial a impresión...") {
                             val success = queueManager.printPages(context, listOf(page.id), allowPartial = true)
                             if (success) {
-                                Toast.makeText(context, "Enviando página parcial...", Toast.LENGTH_SHORT).show()
+                                Pair(true, "Enviado al servicio de impresión de Android")
                             } else {
-                                Toast.makeText(context, "Error al imprimir página parcial", Toast.LENGTH_SHORT).show()
+                                Pair(false, "Error al imprimir página parcial")
                             }
                         }
                     }
@@ -721,5 +775,57 @@ private fun PageStatusBadge(status: PrintPageStatus) {
             fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
         )
+    }
+}
+
+@Composable
+private fun FloatingToast(
+    state: FloatingToastState,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier.padding(horizontal = 16.dp),
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.inverseSurface,
+        contentColor = MaterialTheme.colorScheme.inverseOnSurface,
+        shadowElevation = 6.dp
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            when (state) {
+                is FloatingToastState.Running -> {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(20.dp),
+                        color = MaterialTheme.colorScheme.inverseOnSurface,
+                        strokeWidth = 2.dp
+                    )
+                }
+                is FloatingToastState.Finished -> {
+                    if (state.isError) {
+                        Icon(
+                            imageVector = Icons.Default.Info,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    } else {
+                        Icon(
+                            imageVector = Icons.Default.CheckCircle,
+                            contentDescription = null,
+                            tint = Color(0xFF4CAF50),
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+            }
+            Text(
+                text = state.message,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Medium
+            )
+        }
     }
 }
