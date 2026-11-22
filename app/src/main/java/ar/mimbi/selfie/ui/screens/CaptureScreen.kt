@@ -143,6 +143,7 @@ fun CaptureScreen(
     var capturedBitmap by remember { mutableStateOf<Bitmap?>(null) }
     var isSaveFailed by remember { mutableStateOf(false) }
     var saveErrorMessage by remember { mutableStateOf<String?>(null) }
+    var pendingPrintCopies by rememberSaveable { mutableStateOf<Int?>(null) }
     var captureBoxBitmap by remember { mutableStateOf<Bitmap?>(null) }
     var captureAttempt by remember { mutableIntStateOf(0) }
     var isFolderCheckPassed by remember { mutableStateOf(false) }
@@ -368,6 +369,7 @@ fun CaptureScreen(
                             isSaveFailed = false
                             saveErrorMessage = null
                             capturedUriString = null
+                            pendingPrintCopies = null
                             kioskState = KioskState.CAPTURED
                         }
                     },
@@ -376,12 +378,17 @@ fun CaptureScreen(
                             capturedUriString = uri.toString()
                             isSaveFailed = false
                             saveErrorMessage = null
+                            pendingPrintCopies?.let { copies ->
+                                onPrint(uri.toString(), copies)
+                                pendingPrintCopies = null
+                            }
                         }
                     },
                     onSaveFailed = { error ->
                         ContextCompat.getMainExecutor(context).execute {
                             isSaveFailed = true
                             saveErrorMessage = error
+                            pendingPrintCopies = null
                             showRedToast(context, error)
                         }
                     },
@@ -565,7 +572,7 @@ fun CaptureScreen(
 
                     Spacer(modifier = Modifier.height(32.dp))
 
-                    val remainingPrints = (config.maxPrintCount - config.printCount).coerceAtLeast(0)
+                    val remainingPrints = (config.maxPrintCount - config.printReq).coerceAtLeast(0)
                     if (config.showPrintButton && remainingPrints > 0) {
                         var showCopiesMenu by remember { mutableStateOf(false) }
                         var showRemainingPrintsDialog by remember { mutableStateOf(false) }
@@ -601,7 +608,12 @@ fun CaptureScreen(
                                             showConfirmationDialog = false
                                             selectedCopies = null
                                             UserActionTracker.trackAction("Imprimir $copies copias")
-                                            onPrint(capturedUriString ?: "", copies)
+                                            val currentUri = capturedUriString
+                                            if (currentUri != null) {
+                                                onPrint(currentUri, copies)
+                                            } else {
+                                                pendingPrintCopies = copies
+                                            }
                                             Toast.makeText(
                                                 context,
                                                 "Foto agregada a la cola de impresión ($copies ${if (copies == 1) "copia" else "copias"})",
@@ -700,6 +712,7 @@ fun CaptureScreen(
                                         capturedUriString = null
                                         isSaveFailed = false
                                         saveErrorMessage = null
+                                        pendingPrintCopies = null
                                         kioskState = KioskState.WELCOME
                                     },
                                     colors = ButtonDefaults.buttonColors(
@@ -719,7 +732,7 @@ fun CaptureScreen(
                                 }
 
                                 // Button 2: Print & Counter
-                                val isPrintEnabled = !isSaveFailed && capturedUriString != null
+                                val isPrintEnabled = !isSaveFailed
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -782,6 +795,7 @@ fun CaptureScreen(
                                 capturedUriString = null
                                 isSaveFailed = false
                                 saveErrorMessage = null
+                                pendingPrintCopies = null
                                 kioskState = KioskState.WELCOME
                             },
                             colors = ButtonDefaults.buttonColors(

@@ -176,7 +176,7 @@ fun SelfieApp(configDataStore: ConfigDataStore) {
                         onPrint = { photoUri, copies ->
                             scope.launch {
                                 printQueueManager.enqueuePhoto(photoUri, copies)
-                                configDataStore.incrementPrintCount(copies)
+                                configDataStore.incrementPrintReq(copies)
                             }
                         }
                     )

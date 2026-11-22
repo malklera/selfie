@@ -61,8 +61,6 @@ This document is analysis only. No application code was changed.
 
 ## 2. P0 — things that break (or stall) the loop
 
-
-
 ### 2.4 Print can be requested before the file exists
 
 The result is displayed at `CaptureScreen.kt:316-321`; the save is launched afterwards

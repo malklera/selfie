@@ -172,7 +172,7 @@ fun PrintingScreen(
                 Column(modifier = Modifier.weight(1f)) {
                     Text("Impresos", style = MaterialTheme.typography.bodyLarge)
                     Text(
-                        "Cantidad realizada: ${activeSession.printCount}",
+                        "Cantidad realizada: ${activeSession.printReq}",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -181,10 +181,10 @@ fun PrintingScreen(
                     onClick = {
                         focusManager.clearFocus()
                         UserActionTracker.trackAction("Reiniciar contador de impresiones a 0")
-                        activeSession.printCount = 0
+                        activeSession.printReq = 0
                         activeSession.wasResetToZero = true
                     },
-                    enabled = activeSession.printCount > 0
+                    enabled = activeSession.printReq > 0
                 ) {
                     Text("Resetear a 0")
                 }

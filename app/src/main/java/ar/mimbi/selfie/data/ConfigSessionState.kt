@@ -24,7 +24,7 @@ class ConfigSessionState(
     // PrintingScreen state
     var showPrintButton by mutableStateOf(initialConfig.showPrintButton)
     var maxPrintCount by mutableStateOf(initialConfig.maxPrintCount.toString())
-    var printCount by mutableIntStateOf(initialConfig.printCount)
+    var printReq by mutableIntStateOf(initialConfig.printReq)
     var wasResetToZero by mutableStateOf(false)
 
     // TemplateConfigScreen state
@@ -50,7 +50,7 @@ class ConfigSessionState(
                 showPrintButton != initialConfig.showPrintButton ||
                 finalMaxPrint != initialConfig.maxPrintCount ||
                 maxPrintCount != initialConfig.maxPrintCount.toString() ||
-                printCount != initialConfig.printCount ||
+                printReq != initialConfig.printReq ||
                 selectedTemplateId != initialTemplateId
     }
 
@@ -69,7 +69,7 @@ class ConfigSessionState(
             appOrientation = appOrientation,
             showPrintButton = showPrintButton,
             maxPrintCount = finalMaxPrintCount,
-            printCount = printCount
+            printReq = printReq
         )
     }
 }

@@ -28,7 +28,7 @@ class ConfigDataStore(private val context: Context) {
         val APP_ORIENTATION = stringPreferencesKey("app_orientation")
         val SHOW_PRINT_BUTTON = booleanPreferencesKey("show_print_button")
         val MAX_PRINT_COUNT = intPreferencesKey("max_print_count")
-        val PRINT_COUNT = intPreferencesKey("print_count")
+        val PRINT_REQ = intPreferencesKey("print_count")
         val ACTIVE_TEMPLATE_ID = intPreferencesKey("active_template_id")
     }
 
@@ -79,7 +79,7 @@ class ConfigDataStore(private val context: Context) {
                 appOrientation = appOrientation,
                 showPrintButton = preferences[SHOW_PRINT_BUTTON] ?: false,
                 maxPrintCount = preferences[MAX_PRINT_COUNT] ?: 0,
-                printCount = preferences[PRINT_COUNT] ?: 0
+                printReq = preferences[PRINT_REQ] ?: 0
             )
         }
 
@@ -108,14 +108,14 @@ class ConfigDataStore(private val context: Context) {
             preferences[APP_ORIENTATION] = config.appOrientation.name
             preferences[SHOW_PRINT_BUTTON] = config.showPrintButton
             preferences[MAX_PRINT_COUNT] = config.maxPrintCount
-            preferences[PRINT_COUNT] = config.printCount
+            preferences[PRINT_REQ] = config.printReq
         }
     }
 
-    suspend fun incrementPrintCount(copies: Int) {
+    suspend fun incrementPrintReq(copies: Int) {
         context.dataStore.edit { preferences ->
-            val current = preferences[PRINT_COUNT] ?: 0
-            preferences[PRINT_COUNT] = current + copies
+            val current = preferences[PRINT_REQ] ?: 0
+            preferences[PRINT_REQ] = current + copies
         }
     }
 }

@@ -59,6 +59,10 @@ class PrintQueueManager(
      * Does NOT trigger automatic printing or processQueue.
      */
     suspend fun enqueuePhoto(photoUri: String, copies: Int): List<Long> = withContext(Dispatchers.IO) {
+        if (photoUri.isBlank()) {
+            Log.w(TAG, "Refused to enqueue photo: photoUri is empty or blank")
+            return@withContext emptyList()
+        }
         val activeTemplate = repository.getActiveTemplate()
         val insertedIds = repository.enqueuePhotos(activeTemplate, photoUri, copies)
         Log.d(TAG, "Enqueued $copies copies for $photoUri with active template ${activeTemplate.id}")

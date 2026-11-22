@@ -19,5 +19,5 @@ data class AppConfig(
     val appOrientation: AppOrientation = AppOrientation.AUTO,
     val showPrintButton: Boolean = false,
     val maxPrintCount: Int = 0,
-    val printCount: Int = 0
+    val printReq: Int = 0
 )

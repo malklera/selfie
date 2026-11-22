@@ -13,7 +13,7 @@ class ConfigSessionStateTest {
         val initialConfig = AppConfig(
             showPrintButton = false,
             maxPrintCount = 10,
-            printCount = 2
+            printReq = 2
         )
         val session = ConfigSessionState(initialConfig, initialTemplateId = 1, defaultResKey = null)
 
@@ -37,7 +37,7 @@ class ConfigSessionStateTest {
 
     @Test
     fun testPrintConfigChangesDetectedAndSavedInAppConfig() {
-        val initialConfig = AppConfig(showPrintButton = false, maxPrintCount = 5, printCount = 3)
+        val initialConfig = AppConfig(showPrintButton = false, maxPrintCount = 5, printReq = 3)
         val session = ConfigSessionState(initialConfig, initialTemplateId = 1, defaultResKey = null)
 
         session.showPrintButton = true
@@ -46,14 +46,14 @@ class ConfigSessionStateTest {
         session.maxPrintCount = "20"
         assertTrue(session.hasChanges())
 
-        session.printCount = 0
+        session.printReq = 0
         session.wasResetToZero = true
         assertTrue(session.hasChanges())
 
         val updatedConfig = session.toAppConfig()
         assertTrue(updatedConfig.showPrintButton)
         assertEquals(20, updatedConfig.maxPrintCount)
-        assertEquals(0, updatedConfig.printCount)
+        assertEquals(0, updatedConfig.printReq)
         assertTrue(session.wasResetToZero)
     }
 
