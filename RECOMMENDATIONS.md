@@ -61,19 +61,6 @@ This document is analysis only. No application code was changed.
 
 ## 2. P0 — things that break (or stall) the loop
 
-### 2.7 Countdown can freeze forever on a folder error
-
-`LaunchedEffect(kioskState, captureAttempt, isFolderCheckPassed)` (`:297`) requires
-`isFolderCheckPassed`. If the destination check fails, the tap switches to `COUNTDOWN`
-(`:376-379`), shows the countdown number, and then **nothing happens**: no countdown, no
-error inside the UI (only a Toast at `:120`), and the settings button is hidden in
-`COUNTDOWN`. A visitor is stuck with a still frame and a "3".
-
-**Fix:** check the folder when the cover is tapped (or keep a reactive `folderState`), and
-before entering `COUNTDOWN`. On failure: stay on `WELCOME`, show an inline message, and
-log. Also re-validate right before saving (see 2.3) so a revoked SAF grant cannot lose a
-photo.
-
 ### 2.8 Retries are unbounded
 
 On capture error, `captureAttempt++` re-enters the effect, waits 2 s, and tries again

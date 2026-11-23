@@ -168,7 +168,8 @@ fun CaptureScreen(
         } else {
             isFolderCheckPassed = false
             folderErrorMessage = result
-            Toast.makeText(context, result, Toast.LENGTH_LONG).show()
+            ErrorLogger.log("Destination folder check failed: $result")
+            Log.e("CaptureScreen", "Destination folder check failed: $result")
         }
     }
 
@@ -373,7 +374,15 @@ fun CaptureScreen(
 
         // Trigger countdown and photo capture when state changes to COUNTDOWN
         LaunchedEffect(kioskState, captureAttempt, isFolderCheckPassed, cameraGranted) {
-            if (kioskState == KioskState.COUNTDOWN && isFolderCheckPassed && cameraGranted) {
+            if (kioskState == KioskState.COUNTDOWN) {
+                if (!isFolderCheckPassed) {
+                    ErrorLogger.log("Folder check failed while in COUNTDOWN state, returning to WELCOME")
+                    Log.e("CaptureScreen", "Folder check failed while in COUNTDOWN state, returning to WELCOME")
+                    kioskState = KioskState.WELCOME
+                    return@LaunchedEffect
+                }
+                if (!cameraGranted) return@LaunchedEffect
+
                 if (captureAttempt > 0) delay(2000.milliseconds)
 
                 countdown = config.countdownSeconds
@@ -471,7 +480,17 @@ fun CaptureScreen(
                     .background(Color.Black)
                     .clickable {
                         UserActionTracker.trackAction("Tocar para capturar")
-                        kioskState = KioskState.COUNTDOWN
+                        val checkResult = checkDestinationWritable(context, config.destinationPath)
+                        if (checkResult != null) {
+                            isFolderCheckPassed = false
+                            folderErrorMessage = checkResult
+                            ErrorLogger.log("Destination folder check failed on tap: $checkResult")
+                            Log.e("CaptureScreen", "Destination folder check failed on tap: $checkResult")
+                        } else {
+                            isFolderCheckPassed = true
+                            folderErrorMessage = null
+                            kioskState = KioskState.COUNTDOWN
+                        }
                     }
             ) {
                 if (config.frontPath != null) {
@@ -497,6 +516,30 @@ fun CaptureScreen(
                     KioskDefaultMessage()
                     LaunchedEffect(Unit) {
                         onImageReady()
+                    }
+                }
+
+                if (folderErrorMessage != null) {
+                    Surface(
+                        color = Color(0xFFD32F2F),
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(bottom = 32.dp, start = 16.dp, end = 16.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            Text(
+                                text = "⚠️ $folderErrorMessage",
+                                color = Color.White,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 14.sp,
+                                textAlign = TextAlign.Center
+                            )
+                        }
                     }
                 }
             }
@@ -1160,6 +1203,13 @@ private fun getSavedFileSize(context: Context, uri: Uri): Long {
 }
 
 private fun saveBitmapToDestination(context: Context, bitmap: Bitmap, destinationPath: String): Uri? {
+    val checkError = checkDestinationWritable(context, destinationPath)
+    if (checkError != null) {
+        ErrorLogger.log("Paso 3: Verificación de carpeta falló antes de guardar: $checkError")
+        Log.e("CaptureScreen", "Paso 3: Verificación de carpeta falló antes de guardar: $checkError")
+        return null
+    }
+
     val name = SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.US)
         .format(System.currentTimeMillis()) + ".jpg"
 
