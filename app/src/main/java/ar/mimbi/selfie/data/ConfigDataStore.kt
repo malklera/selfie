@@ -65,7 +65,7 @@ class ConfigDataStore(private val context: Context) {
             val appOrientationStr = preferences[APP_ORIENTATION]
             val appOrientation = appOrientationStr?.let {
                 runCatching { AppOrientation.valueOf(it) }.getOrNull()
-            } ?: AppOrientation.AUTO
+            } ?: AppOrientation.PORTRAIT
 
             AppConfig(
                 frontPath = preferences[FRONT_PATH],

@@ -23,7 +23,7 @@ class AppConfigTest {
         assertEquals(PreviewFit.FIT, config.previewFit)
         assertEquals(FixedAspect.R9_16, config.fixedAspect)
         assertEquals(DecorationFit.STRETCH, config.decorationFit)
-        assertEquals(AppOrientation.AUTO, config.appOrientation)
+        assertEquals(AppOrientation.PORTRAIT, config.appOrientation)
     }
 
     @Test

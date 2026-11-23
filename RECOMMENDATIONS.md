@@ -61,27 +61,6 @@ This document is analysis only. No application code was changed.
 
 ## 2. P0 — things that break (or stall) the loop
 
-
-
-### 2.6 Rotation is not propagated to the camera
-
-`imageCapture.targetRotation` and `preview.targetRotation` are set **once** at bind time
-from `previewView.display?.rotation` (`CaptureScreen.kt:214-228`). The manifest declares
-`android:configChanges="orientation|screenSize|..."` (`AndroidManifest.xml:65`), so the
-activity is not recreated on rotation, and there is no `onConfigurationChanged`
-implementation anywhere. With `AppOrientation.AUTO` (the default), turning the tablet
-leaves:
-
-- preview/ JPEG rotation stale,
-- `realSensorSize` stale,
-- a wrong `outputRegion` crop → off-centre or wrongly-sized final photos.
-
-**Fix:** observe display/configuration changes (e.g. `LocalConfiguration` +
-`previewView.display.rotation` in a `DisposableEffect`, or `View.OnLayoutChangeListener`)
-and update `preview.targetRotation`, `imageCapture.targetRotation`, then recompute the
-output region. For a fixed installation, prefer defaulting `AppOrientation` to the
-physical mount and offering AUTO only as an option.
-
 ### 2.7 Countdown can freeze forever on a folder error
 
 `LaunchedEffect(kioskState, captureAttempt, isFolderCheckPassed)` (`:297`) requires

@@ -17,10 +17,12 @@ import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
+import android.app.Activity
 import android.provider.Settings
 import android.util.Log
 import android.util.Size
 import android.view.Surface
+import android.view.View
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -47,6 +49,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontFamily
@@ -240,6 +243,30 @@ fun CaptureScreen(
     }
 
     var isPreviewReady by remember { mutableStateOf(false) }
+    var boundPreview by remember { mutableStateOf<Preview?>(null) }
+    val configuration = LocalConfiguration.current
+
+    // Observe display/configuration changes and update camera target rotations
+    DisposableEffect(previewView, configuration.orientation, boundPreview) {
+        fun updateTargetRotation() {
+            val rotation = getDisplayRotation(previewView, context)
+            imageCapture.targetRotation = rotation
+            boundPreview?.targetRotation = rotation
+            imageCapture.resolutionInfo?.resolution?.let { res ->
+                realSensorSize = res
+            }
+        }
+
+        val listener = View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+            updateTargetRotation()
+        }
+        previewView.addOnLayoutChangeListener(listener)
+        updateTargetRotation()
+
+        onDispose {
+            previewView.removeOnLayoutChangeListener(listener)
+        }
+    }
 
     // Observer for camera stream state
     DisposableEffect(previewView) {
@@ -261,7 +288,7 @@ fun CaptureScreen(
         val cameraProviderFuture = ProcessCameraProvider.getInstance(context)
         cameraProviderFuture.addListener({
             val cameraProvider = cameraProviderFuture.get()
-            val rotation = previewView.display?.rotation ?: Surface.ROTATION_0
+            val rotation = getDisplayRotation(previewView, context)
             imageCapture.targetRotation = rotation
 
             val previewSelectorBuilder = ResolutionSelector.Builder()
@@ -280,6 +307,7 @@ fun CaptureScreen(
                 .build().also {
                     it.surfaceProvider = previewView.surfaceProvider
                 }
+            boundPreview = preview
 
             val cameraSelector = CameraSelector.DEFAULT_FRONT_CAMERA
 
@@ -1253,4 +1281,15 @@ private fun checkDestinationWritable(context: Context, path: String): String? {
         return "Error al verificar carpeta: ${e.localizedMessage}"
     }
     return null
+}
+
+private fun getDisplayRotation(previewView: PreviewView, context: Context): Int {
+    return previewView.display?.rotation
+        ?: if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            context.display.rotation
+        } else {
+            @Suppress("DEPRECATION")
+            (context as? Activity)?.windowManager?.defaultDisplay?.rotation
+        }
+        ?: Surface.ROTATION_0
 }

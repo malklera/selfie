@@ -16,7 +16,7 @@ data class AppConfig(
     val previewFit: PreviewFit = PreviewFit.FIT,
     val fixedAspect: FixedAspect = FixedAspect.R9_16,
     val decorationFit: DecorationFit = DecorationFit.STRETCH,
-    val appOrientation: AppOrientation = AppOrientation.AUTO,
+    val appOrientation: AppOrientation = AppOrientation.PORTRAIT,
     val showPrintButton: Boolean = false,
     val maxPrintCount: Int = 0,
     val printReq: Int = 0

@@ -40,6 +40,8 @@ The .apk file is at
 
 - [ ] Go through the app and ensure all error toast have their text visible, wrap it if it do not fit, increase the time they are show to 5 seconds more than now
 
+- [x] Change default rotation to portrait
+
 ## Made for use of
 
 [Instagram Mimbi](https://www.instagram.com/mimbi_glitterbar)
