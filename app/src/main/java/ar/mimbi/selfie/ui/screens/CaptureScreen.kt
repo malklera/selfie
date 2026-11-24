@@ -89,6 +89,8 @@ import kotlin.time.Duration.Companion.milliseconds
 import androidx.core.net.toUri
 import androidx.core.graphics.createBitmap
 
+private const val MAX_CAPTURE_ATTEMPTS = 3
+
 enum class KioskState {
     WELCOME,
     COUNTDOWN,
@@ -149,6 +151,7 @@ fun CaptureScreen(
     var pendingPrintCopies by rememberSaveable { mutableStateOf<Int?>(null) }
     var captureBoxBitmap by remember { mutableStateOf<Bitmap?>(null) }
     var captureAttempt by remember { mutableIntStateOf(0) }
+    var captureErrorMessage by remember { mutableStateOf<String?>(null) }
     var isFolderCheckPassed by remember { mutableStateOf(false) }
     var folderErrorMessage by remember { mutableStateOf<String?>(null) }
 
@@ -378,6 +381,7 @@ fun CaptureScreen(
                 if (!isFolderCheckPassed) {
                     ErrorLogger.log("Folder check failed while in COUNTDOWN state, returning to WELCOME")
                     Log.e("CaptureScreen", "Folder check failed while in COUNTDOWN state, returning to WELCOME")
+                    captureAttempt = 0
                     kioskState = KioskState.WELCOME
                     return@LaunchedEffect
                 }
@@ -407,6 +411,8 @@ fun CaptureScreen(
                             saveErrorMessage = null
                             capturedUriString = null
                             pendingPrintCopies = null
+                            captureAttempt = 0
+                            captureErrorMessage = null
                             kioskState = KioskState.CAPTURED
                         }
                     },
@@ -431,10 +437,18 @@ fun CaptureScreen(
                     },
                     onError = { error ->
                         ContextCompat.getMainExecutor(context).execute {
-                            ErrorLogger.log("Capture error: $error")
-                            Log.e("CaptureScreen", "Capture error: $error")
-                            Toast.makeText(context, error, Toast.LENGTH_LONG).show()
-                            captureAttempt++
+                            val currentAttempt = captureAttempt + 1
+                            ErrorLogger.log("Intento $currentAttempt/$MAX_CAPTURE_ATTEMPTS de captura fallido: $error")
+                            if (currentAttempt >= MAX_CAPTURE_ATTEMPTS) {
+                                Log.e("CaptureScreen", "Max capture attempts ($MAX_CAPTURE_ATTEMPTS) reached: $error")
+                                captureErrorMessage = "Error al tomar la foto tras $MAX_CAPTURE_ATTEMPTS intentos: $error"
+                                captureAttempt = 0
+                                kioskState = KioskState.WELCOME
+                                Toast.makeText(context, "No se pudo tomar la foto. Volviendo al inicio.", Toast.LENGTH_LONG).show()
+                            } else {
+                                Log.w("CaptureScreen", "Capture error on attempt $currentAttempt of $MAX_CAPTURE_ATTEMPTS: $error. Retrying...")
+                                captureAttempt = currentAttempt
+                            }
                         }
                     }
                 )
@@ -480,6 +494,7 @@ fun CaptureScreen(
                     .background(Color.Black)
                     .clickable {
                         UserActionTracker.trackAction("Tocar para capturar")
+                        captureErrorMessage = null
                         val checkResult = checkDestinationWritable(context, config.destinationPath)
                         if (checkResult != null) {
                             isFolderCheckPassed = false
@@ -489,6 +504,7 @@ fun CaptureScreen(
                         } else {
                             isFolderCheckPassed = true
                             folderErrorMessage = null
+                            captureAttempt = 0
                             kioskState = KioskState.COUNTDOWN
                         }
                     }
@@ -519,7 +535,8 @@ fun CaptureScreen(
                     }
                 }
 
-                if (folderErrorMessage != null) {
+                val errorMessage = folderErrorMessage ?: captureErrorMessage
+                if (errorMessage != null) {
                     Surface(
                         color = Color(0xFFD32F2F),
                         shape = RoundedCornerShape(12.dp),
@@ -533,7 +550,7 @@ fun CaptureScreen(
                             horizontalArrangement = Arrangement.Center
                         ) {
                             Text(
-                                text = "⚠️ $folderErrorMessage",
+                                text = "⚠️ $errorMessage",
                                 color = Color.White,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 14.sp,
@@ -1144,7 +1161,7 @@ private fun takePhoto(
                     image.close()
 
                     if (processedBitmap == null) {
-                        ErrorLogger.log("Paso 2: Falló el procesamiento de la imagen en memoria")
+                        Log.e("CaptureScreen", "Paso 2: Falló el procesamiento de la imagen en memoria")
                         onError("Paso 2: Falló el procesamiento de la imagen en memoria")
                         return
                     }
@@ -1175,7 +1192,6 @@ private fun takePhoto(
             }
 
             override fun onError(exception: ImageCaptureException) {
-                ErrorLogger.log("Photo capture failed: ${exception.message}")
                 Log.e("CaptureScreen", "Photo capture failed: ${exception.message}", exception)
                 val msg = when (exception.imageCaptureError) {
                     ImageCapture.ERROR_FILE_IO -> "Paso 1: Error de disco"

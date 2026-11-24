@@ -61,16 +61,10 @@ This document is analysis only. No application code was changed.
 
 ## 2. P0 — things that break (or stall) the loop
 
-### 2.8 Retries are unbounded
 
-On capture error, `captureAttempt++` re-enters the effect, waits 2 s, and tries again
-forever (`:299`, `:327-334`). A camera in a bad state (permission, HAL error, camera in use
-by another app) means an infinite loop of failed shutters and Room `error_logs` inserts.
-
-**Fix:** cap attempts (2–3), then return to `WELCOME` with a visible message and a single
-log entry.
 
 ### 2.9 A DataStore failure leaves the app on the splash forever
+
 
 `MainActivity.kt:134` collects `appConfigFlow` with `initial = null`, and `null` keeps the
 splash visible (`:279-285`). If the DataStore file is corrupt or unreadable, the flow emits
