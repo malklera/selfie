@@ -83,8 +83,8 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.*
-import java.util.concurrent.ExecutorService
-import java.util.concurrent.Executors
+import java.util.concurrent.Executor
+import kotlinx.coroutines.asExecutor
 import kotlin.time.Duration.Companion.milliseconds
 import androidx.core.net.toUri
 import androidx.core.graphics.createBitmap
@@ -213,7 +213,8 @@ fun CaptureScreen(
         }
     }
 
-    val cameraExecutor = remember { Executors.newSingleThreadExecutor() }
+    val cameraExecutor = remember { Dispatchers.Default.asExecutor() }
+    var cameraProviderState by remember { mutableStateOf<ProcessCameraProvider?>(null) }
     val previewView = remember {
         PreviewView(context).apply {
             scaleType = PreviewView.ScaleType.FILL_CENTER
@@ -292,6 +293,7 @@ fun CaptureScreen(
         val cameraProviderFuture = ProcessCameraProvider.getInstance(context)
         cameraProviderFuture.addListener({
             val cameraProvider = cameraProviderFuture.get()
+            cameraProviderState = cameraProvider
             val rotation = getDisplayRotation(previewView, context)
             imageCapture.targetRotation = rotation
 
@@ -331,17 +333,20 @@ fun CaptureScreen(
         }, ContextCompat.getMainExecutor(context))
     }
 
-    // Unbind camera & release executor when this screen is disposed (e.g. entering ConfigurationScreen)
+    // Unbind camera use cases when this screen is disposed (e.g. entering ConfigurationScreen)
     DisposableEffect(Unit) {
         onDispose {
-            Log.d("CaptureScreen", "CaptureScreen disposed: Unbinding camera and shutting down executor")
+            Log.d("CaptureScreen", "CaptureScreen disposed: Unbinding camera use cases")
             try {
-                val cameraProvider = ProcessCameraProvider.getInstance(context).get()
-                cameraProvider.unbindAll()
+                val provider = cameraProviderState
+                if (provider != null) {
+                    boundPreview?.let { preview ->
+                        provider.unbind(preview, imageCapture)
+                    } ?: provider.unbindAll()
+                }
             } catch (e: Exception) {
                 Log.e("CaptureScreen", "Error unbinding camera on dispose", e)
             }
-            cameraExecutor.shutdown()
         }
     }
 
@@ -1133,7 +1138,7 @@ private fun takePhoto(
     destinationPath: String,
     outputRegion: OutputRegion,
     decorationFit: DecorationFit,
-    executor: ExecutorService,
+    executor: Executor,
     scope: kotlinx.coroutines.CoroutineScope,
     onPhotoProcessed: (Bitmap) -> Unit,
     onPhotoSaved: (Uri) -> Unit,
@@ -1141,15 +1146,16 @@ private fun takePhoto(
     onError: (String) -> Unit
 ) {
     Log.d("CaptureScreen", "Paso 1: Iniciando captura en memoria (RAM)")
-    imageCapture.takePicture(
-        executor,
-        object : ImageCapture.OnImageCapturedCallback() {
-            override fun onCaptureStarted() {
-                super.onCaptureStarted()
-                Log.d("CaptureScreen", "Obturador activado en el sensor de la cámara")
-            }
+    try {
+        imageCapture.takePicture(
+            executor,
+            object : ImageCapture.OnImageCapturedCallback() {
+                override fun onCaptureStarted() {
+                    super.onCaptureStarted()
+                    Log.d("CaptureScreen", "Obturador activado en el sensor de la cámara")
+                }
 
-            override fun onCaptureSuccess(image: ImageProxy) {
+                override fun onCaptureSuccess(image: ImageProxy) {
                 try {
                     Log.d("CaptureScreen", "Paso 2: Foto capturada en RAM. Procesando, recortando y decorando...")
                     val processedBitmap = loadProcessAndDecorateImageProxy(
@@ -1191,17 +1197,21 @@ private fun takePhoto(
                 }
             }
 
-            override fun onError(exception: ImageCaptureException) {
-                Log.e("CaptureScreen", "Photo capture failed: ${exception.message}", exception)
-                val msg = when (exception.imageCaptureError) {
-                    ImageCapture.ERROR_FILE_IO -> "Paso 1: Error de disco"
-                    ImageCapture.ERROR_CAMERA_CLOSED -> "Paso 1: Cámara cerrada"
-                    else -> "Paso 1: Falló el obturador (Error ${exception.imageCaptureError})"
+                override fun onError(exception: ImageCaptureException) {
+                    Log.e("CaptureScreen", "Photo capture failed: ${exception.message}", exception)
+                    val msg = when (exception.imageCaptureError) {
+                        ImageCapture.ERROR_FILE_IO -> "Paso 1: Error de disco"
+                        ImageCapture.ERROR_CAMERA_CLOSED -> "Paso 1: Cámara cerrada"
+                        else -> "Paso 1: Falló el obturador (Error ${exception.imageCaptureError})"
+                    }
+                    onError(msg)
                 }
-                onError(msg)
             }
-        }
-    )
+        )
+    } catch (e: Exception) {
+        Log.e("CaptureScreen", "Failed to initiate takePicture: ${e.message}", e)
+        onError("Paso 1: Error al iniciar obturador (${e.localizedMessage})")
+    }
 }
 
 private fun getSavedFileSize(context: Context, uri: Uri): Long {
