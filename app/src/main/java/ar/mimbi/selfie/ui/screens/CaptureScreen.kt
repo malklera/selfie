@@ -243,7 +243,6 @@ fun CaptureScreen(
             .build()
     }
 
-    var isPreviewReady by remember { mutableStateOf(false) }
     var boundPreview by remember { mutableStateOf<Preview?>(null) }
     val configuration = LocalConfiguration.current
 
@@ -269,18 +268,7 @@ fun CaptureScreen(
         }
     }
 
-    // Observer for camera stream state
-    DisposableEffect(previewView) {
-        val observer = androidx.lifecycle.Observer<PreviewView.StreamState> { state ->
-            if (state == PreviewView.StreamState.STREAMING) {
-                isPreviewReady = true
-            }
-        }
-        previewView.previewStreamState.observe(lifecycleOwner, observer)
-        onDispose {
-            previewView.previewStreamState.removeObserver(observer)
-        }
-    }
+    // Observe display/configuration changes and update camera target rotations
 
     // Bind CameraX Use Cases (runs upon composition, streams in background behind Welcome screen)
     LaunchedEffect(cameraGranted, selectedResolution, lifecycleOwner) {
@@ -489,14 +477,15 @@ fun CaptureScreen(
                 AndroidView(factory = { previewView }, modifier = Modifier.fillMaxSize())
 
                 if (kioskState == KioskState.COUNTDOWN) {
-                    captureBoxBitmap?.let {
+                    captureBoxBitmap?.let { bmp ->
                         val contentScale = if (config.decorationFit == DecorationFit.COVER) {
                             ContentScale.Crop
                         } else {
                             ContentScale.FillBounds
                         }
+                        val imageBitmap = remember(bmp) { bmp.asImageBitmap() }
                         Image(
-                            bitmap = it.asImageBitmap(),
+                            bitmap = imageBitmap,
                             contentDescription = null,
                             modifier = Modifier.fillMaxSize(),
                             contentScale = contentScale

@@ -60,15 +60,6 @@ This document is analysis only. No application code was changed.
 ---
 ## 3. Capture path — memory and quality
 
-### 3.2 Recomposition micro-costs
-
-- `Image(bitmap = bitmap.asImageBitmap())` at `:471` and `:360` creates a new
-  `ImageBitmap` wrapper on every recomposition. Wrap: `remember(bitmap) { bitmap.asImageBitmap() }`.
-- `Log.d("CaptureScreen", "CaptureScreen composed…")` at `:95` fires on every
-  recomposition — remove or gate with `BuildConfig.DEBUG`.
-- The `isPreviewReady` state at `:194-207` is written but never read. Either use it to hide
-  the countdown until frames flow, or delete it.
-
 ### 3.3 Preview cost while the cover is displayed
 
 The preview is bound for the app's whole life and keeps streaming behind the opaque cover
