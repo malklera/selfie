@@ -79,6 +79,8 @@ import coil.compose.SubcomposeAsyncImageContent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.text.SimpleDateFormat
@@ -142,7 +144,6 @@ fun CaptureScreen(
     }
 
     var kioskState by rememberSaveable { mutableStateOf(KioskState.WELCOME) }
-    Log.d("CaptureScreen", "CaptureScreen composed (kioskState = $kioskState)")
     var countdown by rememberSaveable { mutableIntStateOf(config.countdownSeconds) }
     var capturedUriString by rememberSaveable { mutableStateOf<String?>(null) }
     var capturedBitmap by remember { mutableStateOf<Bitmap?>(null) }
@@ -154,6 +155,8 @@ fun CaptureScreen(
     var captureErrorMessage by remember { mutableStateOf<String?>(null) }
     var isFolderCheckPassed by remember { mutableStateOf(false) }
     var folderErrorMessage by remember { mutableStateOf<String?>(null) }
+
+    val saveMutex = remember { Mutex() }
 
     val selectedResolution = remember(config.inputResolution) {
         CameraResolutionHelper.parseResolution(config.inputResolution)
@@ -176,39 +179,32 @@ fun CaptureScreen(
         }
     }
 
-    // Reload bitmap if we have a saved URI
+    // Reload bitmap if we have a saved URI, downsampled for screen bounds
     LaunchedEffect(capturedUriString) {
         capturedUriString?.let { uriString ->
             if (capturedBitmap == null) {
+                val displayMetrics = context.resources.displayMetrics
+                val maxScreenDim = maxOf(displayMetrics.widthPixels, displayMetrics.heightPixels)
                 val bitmap = withContext(Dispatchers.IO) {
-                    try {
-                        context.contentResolver.openInputStream(uriString.toUri())?.use { input ->
-                            BitmapFactory.decodeStream(input)
-                        }
-                    } catch (_: Exception) {
-                        null
-                    }
+                    decodeFor(context, uriString, maxScreenDim, maxScreenDim)
                 }
                 capturedBitmap = bitmap
             }
         }
     }
 
-    // Preload capture box bitmap into memory
+    // Preload capture box bitmap into memory, downsampled for screen bounds
     LaunchedEffect(config.captureBoxPath) {
         config.captureBoxPath?.let { path ->
+            val displayMetrics = context.resources.displayMetrics
+            val maxScreenDim = maxOf(displayMetrics.widthPixels, displayMetrics.heightPixels)
             val bitmap = withContext(Dispatchers.IO) {
-                try {
-                    context.contentResolver.openInputStream(path.toUri())?.use { input ->
-                        BitmapFactory.decodeStream(input)
-                    }
-                } catch (e: Exception) {
-                    ErrorLogger.log("Error loading capture box: ${e.message}")
-                    null
-                }
+                decodeFor(context, path, maxScreenDim, maxScreenDim)
             }
+            captureBoxBitmap?.let { if (!it.isRecycled) it.recycle() }
             captureBoxBitmap = bitmap
         } ?: run {
+            captureBoxBitmap?.let { if (!it.isRecycled) it.recycle() }
             captureBoxBitmap = null
         }
     }
@@ -336,7 +332,11 @@ fun CaptureScreen(
     // Unbind camera use cases when this screen is disposed (e.g. entering ConfigurationScreen)
     DisposableEffect(Unit) {
         onDispose {
-            Log.d("CaptureScreen", "CaptureScreen disposed: Unbinding camera use cases")
+            Log.d("CaptureScreen", "CaptureScreen disposed: Unbinding camera use cases and freeing bitmaps")
+            capturedBitmap?.let { if (!it.isRecycled) it.recycle() }
+            capturedBitmap = null
+            captureBoxBitmap?.let { if (!it.isRecycled) it.recycle() }
+            captureBoxBitmap = null
             try {
                 val provider = cameraProviderState
                 if (provider != null) {
@@ -380,6 +380,17 @@ fun CaptureScreen(
         val fittedWidthDp = with(density) { fittedSize.width.toDp() }
         val fittedHeightDp = with(density) { fittedSize.height.toDp() }
 
+        // Load capture box bitmap bounded to outputRegion size
+        LaunchedEffect(config.captureBoxPath, outputRegion.width, outputRegion.height) {
+            config.captureBoxPath?.let { path ->
+                val bitmap = withContext(Dispatchers.IO) {
+                    decodeFor(context, path, outputRegion.width, outputRegion.height)
+                }
+                captureBoxBitmap?.let { if (!it.isRecycled) it.recycle() }
+                captureBoxBitmap = bitmap
+            }
+        }
+
         // Trigger countdown and photo capture when state changes to COUNTDOWN
         LaunchedEffect(kioskState, captureAttempt, isFolderCheckPassed, cameraGranted) {
             if (kioskState == KioskState.COUNTDOWN) {
@@ -409,8 +420,12 @@ fun CaptureScreen(
                     decorationFit = config.decorationFit,
                     executor = cameraExecutor,
                     scope = scope,
+                    saveMutex = saveMutex,
                     onPhotoProcessed = { bitmap ->
                         ContextCompat.getMainExecutor(context).execute {
+                            capturedBitmap?.let { old ->
+                                if (old != bitmap && !old.isRecycled) old.recycle()
+                            }
                             capturedBitmap = bitmap
                             isSaveFailed = false
                             saveErrorMessage = null
@@ -639,26 +654,29 @@ fun CaptureScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         capturedBitmap?.let { bitmap ->
-                            val imageRatio = bitmap.width.toFloat() / bitmap.height.toFloat()
-                            val containerRatio = maxWidth.value / maxHeight.value
+                            if (!bitmap.isRecycled) {
+                                val imageBitmap = remember(bitmap) { bitmap.asImageBitmap() }
+                                val imageRatio = bitmap.width.toFloat() / bitmap.height.toFloat()
+                                val containerRatio = maxWidth.value / maxHeight.value
 
-                            val (displayWidth, displayHeight) = if (imageRatio > containerRatio) {
-                                maxWidth to (maxWidth.value / imageRatio).dp
-                            } else {
-                                (maxHeight.value * imageRatio).dp to maxHeight
-                            }
+                                val (displayWidth, displayHeight) = if (imageRatio > containerRatio) {
+                                    maxWidth to (maxWidth.value / imageRatio).dp
+                                } else {
+                                    (maxHeight.value * imageRatio).dp to maxHeight
+                                }
 
-                            Box(
-                                modifier = Modifier
-                                    .size(displayWidth, displayHeight)
-                                    .clip(RoundedCornerShape(32.dp))
-                            ) {
-                                Image(
-                                    bitmap = bitmap.asImageBitmap(),
-                                    contentDescription = null,
-                                    modifier = Modifier.fillMaxSize(),
-                                    contentScale = ContentScale.Fit
-                                )
+                                Box(
+                                    modifier = Modifier
+                                        .size(displayWidth, displayHeight)
+                                        .clip(RoundedCornerShape(32.dp))
+                                ) {
+                                    Image(
+                                        bitmap = imageBitmap,
+                                        contentDescription = null,
+                                        modifier = Modifier.fillMaxSize(),
+                                        contentScale = ContentScale.Fit
+                                    )
+                                }
                             }
                         }
                     }
@@ -801,6 +819,9 @@ fun CaptureScreen(
                                 Button(
                                     onClick = {
                                         UserActionTracker.trackAction("OTRA FOTO")
+                                        capturedBitmap?.let { old ->
+                                            if (!old.isRecycled) old.recycle()
+                                        }
                                         capturedBitmap = null
                                         capturedUriString = null
                                         isSaveFailed = false
@@ -884,6 +905,9 @@ fun CaptureScreen(
                         Button(
                             onClick = {
                                 UserActionTracker.trackAction("OTRA FOTO")
+                                capturedBitmap?.let { old ->
+                                    if (!old.isRecycled) old.recycle()
+                                }
                                 capturedBitmap = null
                                 capturedUriString = null
                                 isSaveFailed = false
@@ -1140,6 +1164,7 @@ private fun takePhoto(
     decorationFit: DecorationFit,
     executor: Executor,
     scope: kotlinx.coroutines.CoroutineScope,
+    saveMutex: Mutex,
     onPhotoProcessed: (Bitmap) -> Unit,
     onPhotoSaved: (Uri) -> Unit,
     onSaveFailed: (String) -> Unit,
@@ -1175,18 +1200,20 @@ private fun takePhoto(
                     // Show result screen immediately!
                     onPhotoProcessed(processedBitmap)
 
-                    // Save to disk asynchronously in background without blocking UI
+                    // Save to disk asynchronously in background without blocking UI, serialized via saveMutex
                     scope.launch(Dispatchers.IO) {
-                        Log.d("CaptureScreen", "Paso 3: Guardando imagen final en destino (en segundo plano)...")
-                        val finalUri = saveBitmapToDestination(context, processedBitmap, destinationPath)
-                        if (finalUri != null) {
-                            val savedSizeBytes = getSavedFileSize(context, finalUri)
-                            Log.d("CaptureScreen", "Saved JPEG: ${processedBitmap.width}x${processedBitmap.height}, $savedSizeBytes bytes")
-                            Log.d("CaptureScreen", "Paso 3: Guardado completado con éxito")
-                            onPhotoSaved(finalUri)
-                        } else {
-                            ErrorLogger.log("Paso 3: Falló la creación del archivo final")
-                            onSaveFailed("Paso 3: Falló la creación del archivo final")
+                        saveMutex.withLock {
+                            Log.d("CaptureScreen", "Paso 3: Guardando imagen final en destino (en segundo plano)...")
+                            val finalUri = saveBitmapToDestination(context, processedBitmap, destinationPath)
+                            if (finalUri != null) {
+                                val savedSizeBytes = getSavedFileSize(context, finalUri)
+                                Log.d("CaptureScreen", "Saved JPEG: ${processedBitmap.width}x${processedBitmap.height}, $savedSizeBytes bytes")
+                                Log.d("CaptureScreen", "Paso 3: Guardado completado con éxito")
+                                onPhotoSaved(finalUri)
+                            } else {
+                                ErrorLogger.log("Paso 3: Falló la creación del archivo final")
+                                onSaveFailed("Paso 3: Falló la creación del archivo final")
+                            }
                         }
                     }
                 } catch (e: Exception) {
@@ -1368,4 +1395,46 @@ private fun getDisplayRotation(previewView: PreviewView, context: Context): Int 
             (context as? Activity)?.windowManager?.defaultDisplay?.rotation
         }
         ?: Surface.ROTATION_0
+}
+
+private fun decodeFor(context: Context, pathOrUriStr: String, minW: Int, minH: Int): Bitmap? {
+    return try {
+        val uri = pathOrUriStr.toUri()
+        val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+
+        fun openStream(): java.io.InputStream? = if (uri.scheme == "content" || uri.scheme == "file") {
+            context.contentResolver.openInputStream(uri)
+        } else {
+            try {
+                java.io.FileInputStream(pathOrUriStr)
+            } catch (_: Exception) {
+                context.contentResolver.openInputStream(uri)
+            }
+        }
+
+        openStream()?.use { input ->
+            BitmapFactory.decodeStream(input, null, options)
+        }
+        if (options.outWidth <= 0 || options.outHeight <= 0) return null
+
+        var sample = 1
+        val targetMax = maxOf(minW, minH)
+        if (targetMax > 0) {
+            while (options.outWidth / (sample * 2) >= targetMax && options.outHeight / (sample * 2) >= targetMax) {
+                sample *= 2
+            }
+        }
+
+        val decodeOptions = BitmapFactory.Options().apply {
+            inSampleSize = sample
+            inPreferredConfig = Bitmap.Config.ARGB_8888
+        }
+
+        openStream()?.use { input ->
+            BitmapFactory.decodeStream(input, null, decodeOptions)
+        }
+    } catch (e: Exception) {
+        ErrorLogger.log("Error in decodeFor ($pathOrUriStr): ${e.message}")
+        null
+    }
 }

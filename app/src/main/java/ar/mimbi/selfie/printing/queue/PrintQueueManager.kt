@@ -330,16 +330,15 @@ class PrintQueueManager(
     }
 
     private fun calculateInSampleSize(options: BitmapFactory.Options, reqWidth: Int, reqHeight: Int): Int {
-        val (height: Int, width: Int) = options.outHeight to options.outWidth
+        val photoMax = maxOf(options.outWidth, options.outHeight)
+        val photoMin = minOf(options.outWidth, options.outHeight)
+        val reqMax = maxOf(reqWidth, reqHeight)
+        val reqMin = minOf(reqWidth, reqHeight)
+
         var inSampleSize = 1
 
-        val targetMax = maxOf(reqWidth, reqHeight)
-
-        if (height > targetMax || width > targetMax) {
-            val halfHeight = height / 2
-            val halfWidth = width / 2
-
-            while ((halfHeight / inSampleSize) >= targetMax || (halfWidth / inSampleSize) >= targetMax) {
+        if (reqMax > 0 && reqMin > 0) {
+            while ((photoMax / (inSampleSize * 2)) >= reqMax && (photoMin / (inSampleSize * 2)) >= reqMin) {
                 inSampleSize *= 2
             }
         }
