@@ -60,23 +60,6 @@ This document is analysis only. No application code was changed.
 ---
 ## 3. Capture path — memory and quality
 
-### 3.3 Preview cost while the cover is displayed
-
-The preview is bound for the app's whole life and keeps streaming behind the opaque cover
-(`:209-250`, `:371`). That is CPU/GPU/ISP work for pixels nobody sees. It is a deliberate
-latency trade-off, but it can be improved without losing the warm shutter:
-
-- keep `imageCapture` bound and **unbind only the `Preview` use case** on `WELCOME`,
-  rebind at the start of `COUNTDOWN`; the 3 s countdown hides the re-attach. Measure the
-  rebind cost on the target tablet before shipping this.
-- add an explicit **preview resolution strategy** (currently only aspect ratio is set,
-  `:217-229`), sized to the on-screen preview box. Without it CameraX may pick a preview
-  resolution far above what the tablet can show, burning bandwidth.
-- `PreviewView` is left at its default `PERFORMANCE` (SurfaceView) mode. It is the right
-  choice, but SurfaceView is not clipped by Compose on all devices; verify the
-  `clipToBounds()` at `:348` actually clips the preview on the target tablet, otherwise
-  use `COMPATIBLE` (TextureView) — at a GPU cost.
-
 ### 3.4 Derive the crop from the real frame
 
 `outputRegion` is computed from `realSensorSize ?: selectedResolution`

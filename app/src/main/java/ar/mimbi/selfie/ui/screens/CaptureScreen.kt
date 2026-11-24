@@ -281,6 +281,12 @@ fun CaptureScreen(
             val rotation = getDisplayRotation(previewView, context)
             imageCapture.targetRotation = rotation
 
+            val displayMetrics = context.resources.displayMetrics
+            val screenTargetSize = Size(
+                maxOf(displayMetrics.widthPixels, displayMetrics.heightPixels),
+                minOf(displayMetrics.widthPixels, displayMetrics.heightPixels)
+            )
+
             val previewSelectorBuilder = ResolutionSelector.Builder()
             if (selectedResolution != null) {
                 val aspectStrategy = if (selectedResolution.is3To4) {
@@ -290,6 +296,9 @@ fun CaptureScreen(
                 }
                 previewSelectorBuilder.setAspectRatioStrategy(aspectStrategy)
             }
+            previewSelectorBuilder.setResolutionStrategy(
+                ResolutionStrategy(screenTargetSize, ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER)
+            )
 
             val preview = Preview.Builder()
                 .setTargetRotation(rotation)
@@ -306,6 +315,9 @@ fun CaptureScreen(
                 cameraProvider.bindToLifecycle(
                     lifecycleOwner, cameraSelector, preview, imageCapture
                 )
+                preview.resolutionInfo?.resolution?.let { res ->
+                    Log.d("CaptureScreen", "Bound Preview real resolution: ${res.width}x${res.height}")
+                }
                 imageCapture.resolutionInfo?.resolution?.let { res ->
                     realSensorSize = res
                     Log.d("CaptureScreen", "Bound ImageCapture real resolution: ${res.width}x${res.height}")
