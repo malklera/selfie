@@ -60,19 +60,6 @@ This document is analysis only. No application code was changed.
 ---
 ## 3. Capture path — memory and quality
 
-### 3.4 Derive the crop from the real frame
-
-`outputRegion` is computed from `realSensorSize ?: selectedResolution`
-(`:273-287`). `resolutionInfo` can be `null` immediately after binding, and the bound
-resolution is the result of `FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER`
-(`:175-177`) — it may not be the requested size. If the fallback differs in aspect, the
-crop will be wrong.
-
-**Fix:** compute the final crop from the **decoded, oriented** bitmap dimensions inside
-`loadProcessAndDecorateImageProxy` (or verify at capture time and correct), using the same
-`ImageGeometryHelper.calculateOutputRegion` with `screenAspect`. Keep the preview region
-calculation for display only.
-
 ### 3.5 Quality specifics
 
 - **Keep the 1:1 transform.** The current matrix pipeline (`:757-808`) rotates, mirrors and

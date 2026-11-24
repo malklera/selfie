@@ -69,8 +69,9 @@ import ar.mimbi.selfie.data.AppConfig
 import ar.mimbi.selfie.data.CameraResolutionHelper
 import ar.mimbi.selfie.data.DecorationFit
 import ar.mimbi.selfie.data.ErrorLogger
+import ar.mimbi.selfie.data.FixedAspect
 import ar.mimbi.selfie.data.ImageGeometryHelper
-import ar.mimbi.selfie.data.OutputRegion
+import ar.mimbi.selfie.data.PreviewFit
 import ar.mimbi.selfie.data.UserActionTracker
 import ar.mimbi.selfie.ui.components.SecretSettingsButton
 import coil.compose.AsyncImagePainter
@@ -416,7 +417,9 @@ fun CaptureScreen(
                     imageCapture = imageCapture,
                     captureBoxBitmap = captureBoxBitmap,
                     destinationPath = config.destinationPath,
-                    outputRegion = outputRegion,
+                    previewFit = config.previewFit,
+                    fixedAspect = config.fixedAspect,
+                    screenAspect = containerAspect,
                     decorationFit = config.decorationFit,
                     executor = cameraExecutor,
                     scope = scope,
@@ -1033,7 +1036,9 @@ private fun KioskDefaultMessage() {
 
 private fun loadProcessAndDecorateImageProxy(
     imageProxy: ImageProxy,
-    outputRegion: OutputRegion,
+    previewFit: PreviewFit,
+    fixedAspect: FixedAspect,
+    screenAspect: Float,
     decorationFit: DecorationFit,
     overlay: Bitmap? = null
 ): Bitmap? {
@@ -1084,8 +1089,21 @@ private fun loadProcessAndDecorateImageProxy(
         val totalTransform = Matrix(orientMatrix)
         totalTransform.postScale(-1f, 1f, orientedWidth / 2f, orientedHeight / 2f)
 
+        val outputRegion = ImageGeometryHelper.calculateOutputRegion(
+            frameW = orientedWidth,
+            frameH = orientedHeight,
+            previewFit = previewFit,
+            fixedAspect = fixedAspect,
+            screenAspect = screenAspect
+        )
+
         val outW = outputRegion.width
         val outH = outputRegion.height
+        if (outW <= 0 || outH <= 0) {
+            Log.e("CaptureScreen", "Calculated invalid output region dimensions: ${outW}x${outH}")
+            return null
+        }
+
         val srcCropRect = outputRegion.cropRect.toAndroidRect()
 
         // Clamp crop rect to oriented bounds
@@ -1094,7 +1112,7 @@ private fun loadProcessAndDecorateImageProxy(
         srcCropRect.right = srcCropRect.right.coerceIn(srcCropRect.left, orientedWidth)
         srcCropRect.bottom = srcCropRect.bottom.coerceIn(srcCropRect.top, orientedHeight)
 
-        Log.d("CaptureScreen", "Output region R: ${outW}x${outH} (aspect ${outputRegion.aspect})")
+        Log.d("CaptureScreen", "Output region R: ${outW}x${outH} (aspect ${outputRegion.aspect}) calculated from oriented frame ${orientedWidth}x${orientedHeight}")
 
         // Translate transform matrix so crop origin aligns with (0,0) of result bitmap
         totalTransform.postTranslate(-srcCropRect.left.toFloat(), -srcCropRect.top.toFloat())
@@ -1161,7 +1179,9 @@ private fun takePhoto(
     imageCapture: ImageCapture,
     captureBoxBitmap: Bitmap?,
     destinationPath: String,
-    outputRegion: OutputRegion,
+    previewFit: PreviewFit,
+    fixedAspect: FixedAspect,
+    screenAspect: Float,
     decorationFit: DecorationFit,
     executor: Executor,
     scope: kotlinx.coroutines.CoroutineScope,
@@ -1186,7 +1206,9 @@ private fun takePhoto(
                     Log.d("CaptureScreen", "Paso 2: Foto capturada en RAM. Procesando, recortando y decorando...")
                     val processedBitmap = loadProcessAndDecorateImageProxy(
                         imageProxy = image,
-                        outputRegion = outputRegion,
+                        previewFit = previewFit,
+                        fixedAspect = fixedAspect,
+                        screenAspect = screenAspect,
                         decorationFit = decorationFit,
                         overlay = captureBoxBitmap
                     )
