@@ -3,17 +3,23 @@ package ar.mimbi.selfie.data
 import android.content.Context
 import android.os.Environment
 import androidx.datastore.core.DataStore
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
-val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
+val Context.dataStore: DataStore<Preferences> by preferencesDataStore(
+    name = "settings",
+    corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() }
+)
 
 class ConfigDataStore(private val context: Context) {
     companion object {
@@ -81,6 +87,9 @@ class ConfigDataStore(private val context: Context) {
                 maxPrintCount = preferences[MAX_PRINT_COUNT] ?: 0,
                 printReq = preferences[PRINT_REQ] ?: 0
             )
+        }
+        .catch {
+            emit(AppConfig())
         }
 
     suspend fun saveConfig(config: AppConfig) {

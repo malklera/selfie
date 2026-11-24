@@ -61,19 +61,6 @@ This document is analysis only. No application code was changed.
 
 ## 2. P0 — things that break (or stall) the loop
 
-
-
-### 2.9 A DataStore failure leaves the app on the splash forever
-
-
-`MainActivity.kt:134` collects `appConfigFlow` with `initial = null`, and `null` keeps the
-splash visible (`:279-285`). If the DataStore file is corrupt or unreadable, the flow emits
-nothing and the kiosk never starts. There is no `corruptionHandler` on
-`preferencesDataStore` (`ConfigDataStore.kt:15`).
-
-**Fix:** add a `ReplaceFileCorruptionHandler { emptyPreferences() }`, plus
-`.catch { emit(defaultConfig) }` on the config flow so the app always reaches the cover.
-
 ### 2.10 Teardown blocks the main thread and can kill an in-flight capture
 
 ```kotlin
