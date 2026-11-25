@@ -44,6 +44,8 @@ The .apk file is at
 
 - [ ] Add option to cover or crop cover image like in decoration
 
+- [ ] Add metadata to the pictures and the pdf saved, see normal options, the config used, author
+
 ## Made for use of
 
 [Instagram Mimbi](https://www.instagram.com/mimbi_glitterbar)

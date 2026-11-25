@@ -1034,6 +1034,11 @@ private fun KioskDefaultMessage() {
     }
 }
 
+private data class ProcessedImageResult(
+    val bitmap: Bitmap,
+    val exif: ExifInterface?
+)
+
 private fun loadProcessAndDecorateImageProxy(
     imageProxy: ImageProxy,
     previewFit: PreviewFit,
@@ -1041,7 +1046,7 @@ private fun loadProcessAndDecorateImageProxy(
     screenAspect: Float,
     decorationFit: DecorationFit,
     overlay: Bitmap? = null
-): Bitmap? {
+): ProcessedImageResult? {
     try {
         val buffer = imageProxy.planes[0].buffer
         val bytes = ByteArray(buffer.remaining())
@@ -1049,11 +1054,16 @@ private fun loadProcessAndDecorateImageProxy(
 
         val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return null
 
-        val exif = ExifInterface(java.io.ByteArrayInputStream(bytes))
-        val orientation = exif.getAttributeInt(
+        val exif = try {
+            ExifInterface(java.io.ByteArrayInputStream(bytes))
+        } catch (e: Exception) {
+            Log.w("CaptureScreen", "Failed to parse EXIF from image bytes: ${e.message}")
+            null
+        }
+        val orientation = exif?.getAttributeInt(
             ExifInterface.TAG_ORIENTATION,
             ExifInterface.ORIENTATION_NORMAL
-        )
+        ) ?: ExifInterface.ORIENTATION_NORMAL
 
         Log.d("CaptureScreen", "In-Memory EXIF Orientation: $orientation, Raw Size: ${bitmap.width}x${bitmap.height}")
 
@@ -1143,7 +1153,7 @@ private fun loadProcessAndDecorateImageProxy(
         }
 
         Log.d("CaptureScreen", "In-Memory Bitmap processed & decorated. Final size: ${resultBitmap.width}x${resultBitmap.height}")
-        return resultBitmap
+        return ProcessedImageResult(resultBitmap, exif)
     } catch (e: Exception) {
         ErrorLogger.log("Error processing in-memory captured bitmap: ${e.message}")
         Log.e("CaptureScreen", "Error processing in-memory captured bitmap", e)
@@ -1204,7 +1214,7 @@ private fun takePhoto(
                 override fun onCaptureSuccess(image: ImageProxy) {
                 try {
                     Log.d("CaptureScreen", "Paso 2: Foto capturada en RAM. Procesando, recortando y decorando...")
-                    val processedBitmap = loadProcessAndDecorateImageProxy(
+                    val processedResult = loadProcessAndDecorateImageProxy(
                         imageProxy = image,
                         previewFit = previewFit,
                         fixedAspect = fixedAspect,
@@ -1214,11 +1224,14 @@ private fun takePhoto(
                     )
                     image.close()
 
-                    if (processedBitmap == null) {
+                    if (processedResult == null) {
                         Log.e("CaptureScreen", "Paso 2: Falló el procesamiento de la imagen en memoria")
                         onError("Paso 2: Falló el procesamiento de la imagen en memoria")
                         return
                     }
+
+                    val processedBitmap = processedResult.bitmap
+                    val originalExif = processedResult.exif
 
                     // Show result screen immediately!
                     onPhotoProcessed(processedBitmap)
@@ -1227,7 +1240,7 @@ private fun takePhoto(
                     scope.launch(Dispatchers.IO) {
                         saveMutex.withLock {
                             Log.d("CaptureScreen", "Paso 3: Guardando imagen final en destino (en segundo plano)...")
-                            val finalUri = saveBitmapToDestination(context, processedBitmap, destinationPath)
+                            val finalUri = saveBitmapToDestination(context, processedBitmap, originalExif, destinationPath)
                             if (finalUri != null) {
                                 val savedSizeBytes = getSavedFileSize(context, finalUri)
                                 Log.d("CaptureScreen", "Saved JPEG: ${processedBitmap.width}x${processedBitmap.height}, $savedSizeBytes bytes")
@@ -1278,7 +1291,12 @@ private fun getSavedFileSize(context: Context, uri: Uri): Long {
     }
 }
 
-private fun saveBitmapToDestination(context: Context, bitmap: Bitmap, destinationPath: String): Uri? {
+private fun saveBitmapToDestination(
+    context: Context,
+    bitmap: Bitmap,
+    originalExif: ExifInterface?,
+    destinationPath: String
+): Uri? {
     val checkError = checkDestinationWritable(context, destinationPath)
     if (checkError != null) {
         ErrorLogger.log("Paso 3: Verificación de carpeta falló antes de guardar: $checkError")
@@ -1306,8 +1324,13 @@ private fun saveBitmapToDestination(context: Context, bitmap: Bitmap, destinatio
         }
 
         context.contentResolver.openOutputStream(newFile.uri)?.use { output ->
-            bitmap.compress(Bitmap.CompressFormat.JPEG, 95, output)
+            if (!bitmap.compress(Bitmap.CompressFormat.JPEG, 95, output)) {
+                ErrorLogger.log("Paso 3: SAF - Falló compresión de bitmap")
+                Log.e("CaptureScreen", "Paso 3: SAF - Falló compresión de bitmap")
+                return null
+            }
         }
+        writeExifMetadata(context, newFile.uri, bitmap, originalExif)
         return newFile.uri
     } else {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -1343,6 +1366,7 @@ private fun saveBitmapToDestination(context: Context, bitmap: Bitmap, destinatio
                         return null
                     }
                 }
+                writeExifMetadata(context, imageUri, bitmap, originalExif)
                 values.clear()
                 values.put(MediaStore.Images.Media.IS_PENDING, 0)
                 context.contentResolver.update(imageUri, values, null, null)
@@ -1367,10 +1391,94 @@ private fun saveBitmapToDestination(context: Context, bitmap: Bitmap, destinatio
 
             val targetFile = File(dir, name)
             targetFile.outputStream().use { output ->
-                bitmap.compress(Bitmap.CompressFormat.JPEG, 95, output)
+                if (!bitmap.compress(Bitmap.CompressFormat.JPEG, 95, output)) {
+                    Log.e("CaptureScreen", "Paso 3: File - Falló compresión de bitmap")
+                    return null
+                }
             }
-            return Uri.fromFile(targetFile)
+            val fileUri = Uri.fromFile(targetFile)
+            writeExifMetadata(context, fileUri, bitmap, originalExif)
+            return fileUri
         }
+    }
+}
+
+private fun writeExifMetadata(
+    context: Context,
+    uri: Uri,
+    bitmap: Bitmap,
+    originalExif: ExifInterface? = null
+) {
+    try {
+        if (uri.scheme == "file") {
+            val path = uri.path ?: return
+            val exif = ExifInterface(File(path))
+            applyExifAttributes(exif, bitmap, originalExif)
+            exif.saveAttributes()
+        } else {
+            context.contentResolver.openFileDescriptor(uri, "rw")?.use { pfd ->
+                val exif = ExifInterface(pfd.fileDescriptor)
+                applyExifAttributes(exif, bitmap, originalExif)
+                exif.saveAttributes()
+            }
+        }
+    } catch (e: Exception) {
+        Log.w("CaptureScreen", "Failed to write EXIF metadata to $uri: ${e.message}", e)
+    }
+}
+
+@Suppress("DEPRECATION")
+private fun applyExifAttributes(
+    exif: ExifInterface,
+    bitmap: Bitmap,
+    originalExif: ExifInterface?
+) {
+    if (originalExif != null) {
+        val tagsToCopy = arrayOf(
+            ExifInterface.TAG_DATETIME,
+            ExifInterface.TAG_DATETIME_ORIGINAL,
+            ExifInterface.TAG_DATETIME_DIGITIZED,
+            ExifInterface.TAG_MAKE,
+            ExifInterface.TAG_MODEL,
+            ExifInterface.TAG_FLASH,
+            ExifInterface.TAG_FOCAL_LENGTH,
+            ExifInterface.TAG_WHITE_BALANCE,
+            ExifInterface.TAG_EXPOSURE_TIME,
+            ExifInterface.TAG_F_NUMBER,
+            ExifInterface.TAG_ISO_SPEED_RATINGS,
+            ExifInterface.TAG_PHOTOGRAPHIC_SENSITIVITY,
+            ExifInterface.TAG_SUBSEC_TIME_ORIGINAL,
+            ExifInterface.TAG_OFFSET_TIME_ORIGINAL,
+            ExifInterface.TAG_GPS_LATITUDE,
+            ExifInterface.TAG_GPS_LATITUDE_REF,
+            ExifInterface.TAG_GPS_LONGITUDE,
+            ExifInterface.TAG_GPS_LONGITUDE_REF,
+            ExifInterface.TAG_GPS_ALTITUDE,
+            ExifInterface.TAG_GPS_ALTITUDE_REF,
+            ExifInterface.TAG_GPS_DATESTAMP,
+            ExifInterface.TAG_GPS_TIMESTAMP
+        )
+        for (tag in tagsToCopy) {
+            val value = originalExif.getAttribute(tag)
+            if (!value.isNullOrEmpty()) {
+                exif.setAttribute(tag, value)
+            }
+        }
+    }
+
+    exif.setAttribute(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL.toString())
+    exif.setAttribute(ExifInterface.TAG_IMAGE_WIDTH, bitmap.width.toString())
+    exif.setAttribute(ExifInterface.TAG_IMAGE_LENGTH, bitmap.height.toString())
+
+    val nowFormatted = SimpleDateFormat("yyyy:MM:dd HH:mm:ss", Locale.US).format(Date())
+    if (exif.getAttribute(ExifInterface.TAG_DATETIME).isNullOrEmpty()) {
+        exif.setAttribute(ExifInterface.TAG_DATETIME, nowFormatted)
+    }
+    if (exif.getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL).isNullOrEmpty()) {
+        exif.setAttribute(ExifInterface.TAG_DATETIME_ORIGINAL, nowFormatted)
+    }
+    if (exif.getAttribute(ExifInterface.TAG_DATETIME_DIGITIZED).isNullOrEmpty()) {
+        exif.setAttribute(ExifInterface.TAG_DATETIME_DIGITIZED, nowFormatted)
     }
 }
 

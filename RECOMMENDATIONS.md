@@ -62,13 +62,7 @@ This document is analysis only. No application code was changed.
 
 ### 3.5 Quality specifics
 
-- **`DecorationFit.STRETCH` is the default** (`AppConfig.kt:16`) and distorts frame art at
-  `:813-817`. `COVER` preserves geometry; make it the default and label STRETCH as an
-  advanced option.
-- **EXIF handling is sound, but metadata is lost on save.** The buffer is decoded, then
-  `ExifInterface(ByteArrayInputStream(bytes))` is parsed (`:749`) — correct. On save,
-  `Bitmap.compress` drops all EXIF: if downstream apps inspect orientation/date, write it
-  back with `ExifInterface` after compression.
+- 
 - **Save is not fsync'd**: `outputStream().use { bitmap.compress(...) }` returns even if
   `compress` returned `false` (`:950-964`). Check the boolean and `fd.sync()` (or write to a
   temp name + rename) so a power cut cannot leave a truncated "successful" photo.
