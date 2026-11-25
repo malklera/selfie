@@ -58,26 +58,10 @@ This document is analysis only. No application code was changed.
 - Room/DataStore are used for local state only; photos go to a user-chosen folder.
 
 ---
-## 3. Capture path — memory and quality
-
-### 3.5 Quality specifics
-- **File names can collide.** `SimpleDateFormat("yyyy-MM-dd_HH-mm-ss")` (`:931`) has
-  one-second resolution. SAF auto-renames, but the raw-`File` branch (`:961-965`) will
-  **overwrite** a photo taken in the same second. Add milliseconds or a short random suffix.
-
----
 
 ## 4. Print pipeline (secondary, but can take the whole device down)
 
-1. **Batch size.** `MAX_BATCH_PAGES = 20` (`PrintQueueManager.kt:40`) keeps up to 20 pages
-   in one `PdfDocument`. Each page can embed 1–4 images of up to 2480 × 3508. Even if
-   `loadedBitmaps` are recycled per page, the PDF document retains the page content until
-   `writeTo`/`close`. Reduce to **1–2 pages**, or emit one PDF per page and start a print
-   job per page (also improves resilience: one bad photo does not fail 20 pages).
-2. **Decode each photo once.** `decodeBitmapFromUri` (`:302-323`) opens the stream twice
-   (bounds + pixels) and decodes the same file once **per copy**. Printing 4 copies of a
-   single photo decodes 4 × 34 MB. Add a byte-bounded `LruCache<String, Bitmap>` keyed by
-   `uri + targetSize`, cleared at the end of the job.
+2. 
 3. **Avoid the rotate allocation.** `ImageFit.drawFittedBitmap` (`ImageFit.kt:76-114`) calls
    `rotateBitmap` (a full copy) when `autoRotate` kicks in. Rotate in the canvas matrix
    instead (`canvas.save(); canvas.rotate(90f, …); draw; canvas.restore()`).

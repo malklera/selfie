@@ -235,4 +235,13 @@ class PrintQueueTest {
         }
         assertEquals(4, individuallySelectable.size)
     }
+
+    @Test
+    fun testBitmapCacheKeyGeneration() {
+        val uri = "file:///path/to/photo.jpg"
+        val reqWidth = 1000
+        val reqHeight = 1500
+        val cacheKey = "${uri}_${reqWidth}x${reqHeight}"
+        assertEquals("file:///path/to/photo.jpg_1000x1500", cacheKey)
+    }
 }

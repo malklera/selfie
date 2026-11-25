@@ -3,7 +3,9 @@ package ar.mimbi.selfie.printing.queue
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.ImageDecoder
 import android.graphics.pdf.PdfDocument
+import android.os.Build
 import android.os.Bundle
 import android.os.CancellationSignal
 import android.os.ParcelFileDescriptor
@@ -14,6 +16,7 @@ import android.print.PrintDocumentInfo
 import android.print.PrintJobInfo
 import android.print.PrintManager
 import android.util.Log
+import android.util.LruCache
 import ar.mimbi.selfie.data.ErrorLogger
 import ar.mimbi.selfie.printing.model.*
 import ar.mimbi.selfie.printing.template.DefaultTemplateRenderer
@@ -145,152 +148,162 @@ class PrintQueueManager(
 
             var anyJobStarted = false
 
-            for ((_, groupPages) in groupedPages) {
-                if (groupPages.isEmpty()) continue
+            // Byte-bounded cache for photos decoded during this print job
+            val maxCacheMemory = (Runtime.getRuntime().maxMemory() / 4).toInt().coerceAtLeast(32 * 1024 * 1024)
+            val bitmapCache = object : LruCache<String, Bitmap>(maxCacheMemory) {
+                override fun sizeOf(key: String, value: Bitmap): Int {
+                    return value.byteCount
+                }
+            }
 
-                // Order deterministically: createdAt ASC, pageNumber ASC, id ASC
-                val sortedPages = groupPages.sortedWith(
-                    compareBy<PrintPage> { it.createdAt }
-                        .thenBy { it.pageNumber }
-                        .thenBy { it.id }
-                )
+            try {
+                for ((_, groupPages) in groupedPages) {
+                    if (groupPages.isEmpty()) continue
 
-                // Process pages in bounded batches to bound PDF document memory footprint
-                val pageBatches = sortedPages.chunked(MAX_BATCH_PAGES)
+                    // Order deterministically: createdAt ASC, pageNumber ASC, id ASC
+                    val sortedPages = groupPages.sortedWith(
+                        compareBy<PrintPage> { it.createdAt }
+                            .thenBy { it.pageNumber }
+                            .thenBy { it.id }
+                    )
 
-                for (pageBatch in pageBatches) {
-                    val pdfDocument = PdfDocument()
-                    val renderedPages = mutableListOf<PrintPage>()
+                    // Process pages in bounded batches to bound PDF document memory footprint
+                    val pageBatches = sortedPages.chunked(MAX_BATCH_PAGES)
 
-                    for (page in pageBatch) {
-                        val template = page.getTemplateSnapshot() ?: continue
-                        val pdfWidth = (template.widthCm / 2.54f * 72f).roundToInt().coerceAtLeast(100)
-                        val pdfHeight = (template.heightCm / 2.54f * 72f).roundToInt().coerceAtLeast(100)
+                    for (pageBatch in pageBatches) {
+                        val pdfDocument = PdfDocument()
+                        val renderedPages = mutableListOf<PrintPage>()
 
-                        val loadedBitmaps = mutableListOf<Bitmap?>()
-                        var loadFailed = false
+                        for (page in pageBatch) {
+                            val template = page.getTemplateSnapshot() ?: continue
+                            val pdfWidth = (template.widthCm / 2.54f * 72f).roundToInt().coerceAtLeast(100)
+                            val pdfHeight = (template.heightCm / 2.54f * 72f).roundToInt().coerceAtLeast(100)
 
-                        val sortedItems = page.items.sortedBy { it.slotIndex }
+                            val loadedBitmaps = mutableListOf<Bitmap?>()
+                            var loadFailed = false
 
-                        for ((_, _, slotIndex, photoUri) in sortedItems) {
-                            val slot = template.slots.getOrNull(slotIndex)
-                            val slotWidthPx = ((slot?.width ?: 1f) * PageSize().widthPx).roundToInt().coerceAtLeast(100)
-                            val slotHeightPx = ((slot?.height ?: 1f) * PageSize().heightPx).roundToInt().coerceAtLeast(100)
+                            val sortedItems = page.items.sortedBy { it.slotIndex }
 
-                            val bitmap = decodeBitmapFromUri(appContext,
-                                photoUri, slotWidthPx, slotHeightPx)
-                            if (bitmap == null) {
-                                Log.e(TAG, "Failed to decode photo $photoUri for page ${page.id}")
-                                ErrorLogger.log("Failed to decode photo $photoUri for page ${page.id}")
-                                loadFailed = true
-                                break
+                            for ((_, _, slotIndex, photoUri) in sortedItems) {
+                                val slot = template.slots.getOrNull(slotIndex)
+                                val slotWidthPx = ((slot?.width ?: 1f) * PageSize().widthPx).roundToInt().coerceAtLeast(100)
+                                val slotHeightPx = ((slot?.height ?: 1f) * PageSize().heightPx).roundToInt().coerceAtLeast(100)
+
+                                val bitmap = decodeBitmapFromUri(appContext,
+                                    photoUri, slotWidthPx, slotHeightPx, bitmapCache)
+                                if (bitmap == null) {
+                                    Log.e(TAG, "Failed to decode photo $photoUri for page ${page.id}")
+                                    ErrorLogger.log("Failed to decode photo $photoUri for page ${page.id}")
+                                    loadFailed = true
+                                    break
+                                }
+                                loadedBitmaps.add(bitmap)
                             }
-                            loadedBitmaps.add(bitmap)
+
+                            if (loadFailed) {
+                                loadedBitmaps.clear()
+                                repository.updatePageStatuses(listOf(page.id), PrintPageStatus.FAILED, "Error al decodificar imagen")
+                                continue
+                            }
+
+                            try {
+                                val pageInfo = PdfDocument.PageInfo.Builder(pdfWidth, pdfHeight, renderedPages.size + 1).create()
+                                val pdfPage = pdfDocument.startPage(pageInfo)
+
+                                renderer.renderToCanvas(pdfPage.canvas, template, loadedBitmaps, pdfWidth, pdfHeight)
+
+                                pdfDocument.finishPage(pdfPage)
+                                renderedPages.add(page)
+                            } catch (e: Exception) {
+                                Log.e(TAG, "Render failed for page ${page.id}: ${e.message}", e)
+                                ErrorLogger.log("Render failed for page ${page.id}: ${e.message}")
+                                repository.updatePageStatuses(listOf(page.id), PrintPageStatus.FAILED, "Error de renderizado: ${e.message}")
+                            } finally {
+                                loadedBitmaps.clear()
+                            }
                         }
 
-                        if (loadFailed) {
-                            loadedBitmaps.forEach { it?.recycle() }
-                            repository.updatePageStatuses(listOf(page.id), PrintPageStatus.FAILED, "Error al decodificar imagen")
+                        if (renderedPages.isEmpty()) {
+                            try {
+                                pdfDocument.close()
+                            } catch (_: Exception) {}
                             continue
                         }
 
-                        try {
-                            val pageInfo = PdfDocument.PageInfo.Builder(pdfWidth, pdfHeight, renderedPages.size + 1).create()
-                            val pdfPage = pdfDocument.startPage(pageInfo)
-
-                            renderer.renderToCanvas(pdfPage.canvas, template, loadedBitmaps, pdfWidth, pdfHeight)
-
-                            pdfDocument.finishPage(pdfPage)
-                            renderedPages.add(page)
-                        } catch (e: Exception) {
-                            Log.e(TAG, "Render failed for page ${page.id}: ${e.message}", e)
-                            ErrorLogger.log("Render failed for page ${page.id}: ${e.message}")
-                            repository.updatePageStatuses(listOf(page.id), PrintPageStatus.FAILED, "Error de renderizado: ${e.message}")
-                        } finally {
-                            // Recycle photo bitmaps for this page immediately before processing next page
-                            loadedBitmaps.forEach { it?.recycle() }
-                            loadedBitmaps.clear()
+                        val printManager = context.getSystemService(Context.PRINT_SERVICE) as? PrintManager
+                        if (printManager == null) {
+                            try {
+                                pdfDocument.close()
+                            } catch (_: Exception) {}
+                            repository.updatePageStatuses(renderedPages.map { it.id }, PrintPageStatus.FAILED, "Servicio de impresión de Android no disponible")
+                            continue
                         }
-                    }
 
-                    if (renderedPages.isEmpty()) {
-                        try {
-                            pdfDocument.close()
-                        } catch (_: Exception) {}
-                        continue
-                    }
+                        val firstTemplate = renderedPages.first().getTemplateSnapshot() ?: DefaultTemplates.TEMPLATE_FULL_WIDTH_SINGLE
+                        val mediaSize = if (firstTemplate.widthCm > firstTemplate.heightCm) {
+                            PrintAttributes.MediaSize.ISO_A4.asLandscape()
+                        } else {
+                            PrintAttributes.MediaSize.ISO_A4.asPortrait()
+                        }
 
-                    val printManager = context.getSystemService(Context.PRINT_SERVICE) as? PrintManager
-                    if (printManager == null) {
-                        try {
-                            pdfDocument.close()
-                        } catch (_: Exception) {}
-                        repository.updatePageStatuses(renderedPages.map { it.id }, PrintPageStatus.FAILED, "Servicio de impresión de Android no disponible")
-                        continue
-                    }
+                        val resolutionDpi = if (firstTemplate.quality.contains("300")) 300 else 200
+                        val printAttributes = PrintAttributes.Builder()
+                            .setMediaSize(mediaSize)
+                            .setColorMode(PrintAttributes.COLOR_MODE_COLOR)
+                            .setMinMargins(PrintAttributes.Margins.NO_MARGINS)
+                            .setResolution(PrintAttributes.Resolution("res_id", "Default Resolution", resolutionDpi, resolutionDpi))
+                            .build()
 
-                    val firstTemplate = renderedPages.first().getTemplateSnapshot() ?: DefaultTemplates.TEMPLATE_FULL_WIDTH_SINGLE
-                    val mediaSize = if (firstTemplate.widthCm > firstTemplate.heightCm) {
-                        PrintAttributes.MediaSize.ISO_A4.asLandscape()
-                    } else {
-                        PrintAttributes.MediaSize.ISO_A4.asPortrait()
-                    }
+                        val jobName = "Impresión Selfie (${renderedPages.size} página(s))"
+                        val adapter = PdfDocumentPrintAdapter(pdfDocument, renderedPages.size, jobName)
 
-                    val resolutionDpi = if (firstTemplate.quality.contains("300")) 300 else 200
-                    val printAttributes = PrintAttributes.Builder()
-                        .setMediaSize(mediaSize)
-                        .setColorMode(PrintAttributes.COLOR_MODE_COLOR)
-                        .setMinMargins(PrintAttributes.Margins.NO_MARGINS)
-                        .setResolution(PrintAttributes.Resolution("res_id", "Default Resolution", resolutionDpi, resolutionDpi))
-                        .build()
+                        val renderedPageIds = renderedPages.map { it.id }
+                        repository.updatePageSentJob(renderedPageIds, null)
 
-                    val jobName = "Impresión Selfie (${renderedPages.size} página(s))"
-                    val adapter = PdfDocumentPrintAdapter(pdfDocument, renderedPages.size, jobName)
+                        val printJob = try {
+                            printManager.print(jobName, adapter, printAttributes)
+                        } catch (e: Exception) {
+                            Log.e(TAG, "Error starting print job: ${e.message}", e)
+                            ErrorLogger.log("Error starting print job: ${e.message}")
+                            repository.updatePageStatuses(renderedPageIds, PrintPageStatus.FAILED, "Error al iniciar impresión: ${e.message}")
+                            try {
+                                pdfDocument.close()
+                            } catch (_: Exception) {}
+                            null
+                        }
 
-                    val renderedPageIds = renderedPages.map { it.id }
-                    repository.updatePageSentJob(renderedPageIds, null)
+                        if (printJob != null) {
+                            anyJobStarted = true
+                            val jobIdString = printJob.id.toString()
+                            repository.updatePageSentJob(renderedPageIds, jobIdString)
 
-                    val printJob = try {
-                        printManager.print(jobName, adapter, printAttributes)
-                    } catch (e: Exception) {
-                        Log.e(TAG, "Error starting print job: ${e.message}", e)
-                        ErrorLogger.log("Error starting print job: ${e.message}")
-                        repository.updatePageStatuses(renderedPageIds, PrintPageStatus.FAILED, "Error al iniciar impresión: ${e.message}")
-                        try {
-                            pdfDocument.close()
-                        } catch (_: Exception) {}
-                        null
-                    }
-
-                    if (printJob != null) {
-                        anyJobStarted = true
-                        val jobIdString = printJob.id.toString()
-                        repository.updatePageSentJob(renderedPageIds, jobIdString)
-
-                        scope.launch {
-                            var waitedMs = 0
-                            while (waitedMs < 300000) {
-                                delay(1000.milliseconds)
-                                waitedMs += 1000
-                                val info = printJob.info
-                                val state = info.state
-                                if (state == PrintJobInfo.STATE_COMPLETED) {
-                                    repository.updatePagesPrinted(renderedPageIds)
-                                    break
-                                } else if (state == PrintJobInfo.STATE_FAILED) {
-                                    repository.updatePageStatuses(renderedPageIds, PrintPageStatus.FAILED, "Impresión fallida en Android")
-                                    break
-                                } else if (state == PrintJobInfo.STATE_CANCELED) {
-                                    repository.updatePageStatuses(renderedPageIds, PrintPageStatus.CANCELED, "Trabajo cancelado por el usuario")
-                                    break
+                            scope.launch {
+                                var waitedMs = 0
+                                while (waitedMs < 300000) {
+                                    delay(1000.milliseconds)
+                                    waitedMs += 1000
+                                    val info = printJob.info
+                                    val state = info.state
+                                    if (state == PrintJobInfo.STATE_COMPLETED) {
+                                        repository.updatePagesPrinted(renderedPageIds)
+                                        break
+                                    } else if (state == PrintJobInfo.STATE_FAILED) {
+                                        repository.updatePageStatuses(renderedPageIds, PrintPageStatus.FAILED, "Impresión fallida en Android")
+                                        break
+                                    } else if (state == PrintJobInfo.STATE_CANCELED) {
+                                        repository.updatePageStatuses(renderedPageIds, PrintPageStatus.CANCELED, "Trabajo cancelado por el usuario")
+                                        break
+                                    }
                                 }
                             }
                         }
                     }
                 }
-            }
 
-            return@withLock anyJobStarted
+                return@withLock anyJobStarted
+            } finally {
+                clearBitmapCache(bitmapCache)
+            }
         }
     }
 
@@ -306,32 +319,118 @@ class PrintQueueManager(
         repository.clearQueue()
     }
 
-    private fun decodeBitmapFromUri(context: Context, uriString: String, reqWidth: Int, reqHeight: Int): Bitmap? {
-        return try {
+    private fun clearBitmapCache(cache: LruCache<String, Bitmap>) {
+        val snapshot = cache.snapshot()
+        cache.evictAll()
+        snapshot.values.forEach { bitmap ->
+            if (!bitmap.isRecycled) {
+                bitmap.recycle()
+            }
+        }
+    }
+
+    internal fun decodeBitmapFromUri(
+        context: Context,
+        uriString: String,
+        reqWidth: Int,
+        reqHeight: Int,
+        cache: LruCache<String, Bitmap>? = null
+    ): Bitmap? {
+        val cacheKey = "${uriString}_${reqWidth}x$reqHeight"
+        if (cache != null) {
+            val cached = cache[cacheKey]
+            if (cached != null && !cached.isRecycled) {
+                return cached
+            }
+        }
+
+        val bitmap = try {
             val uri = uriString.toUri()
 
-            val options = BitmapFactory.Options().apply {
-                inJustDecodeBounds = true
-            }
-            context.contentResolver.openInputStream(uri)?.use { input ->
-                BitmapFactory.decodeStream(input, null, options)
-            }
-
-            options.inSampleSize = calculateInSampleSize(options, reqWidth, reqHeight)
-            options.inJustDecodeBounds = false
-
-            context.contentResolver.openInputStream(uri)?.use { input ->
-                BitmapFactory.decodeStream(input, null, options)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                try {
+                    val source = ImageDecoder.createSource(context.contentResolver, uri)
+                    ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
+                        val sampleSize = calculateInSampleSizeFromSize(
+                            info.size.width,
+                            info.size.height,
+                            reqWidth,
+                            reqHeight
+                        )
+                        if (sampleSize > 1) {
+                            decoder.setTargetSampleSize(sampleSize)
+                        }
+                        decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+                    }
+                } catch (e: Exception) {
+                    Log.w(TAG, "ImageDecoder failed for $uriString, falling back to BitmapFactory: ${e.message}")
+                    decodeWithBitmapFactory(context, uri, reqWidth, reqHeight)
+                }
+            } else {
+                decodeWithBitmapFactory(context, uri, reqWidth, reqHeight)
             }
         } catch (e: Exception) {
             Log.e(TAG, "Error decoding bitmap from $uriString: ${e.message}")
             null
         }
+
+        if (bitmap != null && cache != null) {
+            cache.put(cacheKey, bitmap)
+        }
+
+        return bitmap
     }
 
-    private fun calculateInSampleSize(options: BitmapFactory.Options, reqWidth: Int, reqHeight: Int): Int {
-        val photoMax = maxOf(options.outWidth, options.outHeight)
-        val photoMin = minOf(options.outWidth, options.outHeight)
+    private fun decodeWithBitmapFactory(
+        context: Context,
+        uri: android.net.Uri,
+        reqWidth: Int,
+        reqHeight: Int
+    ): Bitmap? {
+        // Attempt 1: openFileDescriptor (opens single descriptor, seeks native side for 2nd pass)
+        try {
+            context.contentResolver.openFileDescriptor(uri, "r")?.use { pfd ->
+                val fd = pfd.fileDescriptor
+                val options = BitmapFactory.Options().apply {
+                    inJustDecodeBounds = true
+                }
+                BitmapFactory.decodeFileDescriptor(fd, null, options)
+                if (options.outWidth > 0 && options.outHeight > 0) {
+                    options.inSampleSize = calculateInSampleSizeFromSize(
+                        options.outWidth,
+                        options.outHeight,
+                        reqWidth,
+                        reqHeight
+                    )
+                    options.inJustDecodeBounds = false
+                    return BitmapFactory.decodeFileDescriptor(fd, null, options)
+                }
+            }
+        } catch (_: Exception) {
+            // Fallback if openFileDescriptor is not supported for this URI
+        }
+
+        // Attempt 2: openInputStream (reads bytes once, decodes bounds + pixels from byte array in memory)
+        return context.contentResolver.openInputStream(uri)?.use { input ->
+            val bytes = input.readBytes()
+            val options = BitmapFactory.Options().apply {
+                inJustDecodeBounds = true
+            }
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
+            options.inSampleSize = calculateInSampleSizeFromSize(
+                options.outWidth,
+                options.outHeight,
+                reqWidth,
+                reqHeight
+            )
+            options.inJustDecodeBounds = false
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
+        }
+    }
+
+    private fun calculateInSampleSizeFromSize(outWidth: Int, outHeight: Int, reqWidth: Int, reqHeight: Int): Int {
+        val photoMax = maxOf(outWidth, outHeight)
+        val photoMin = minOf(outWidth, outHeight)
         val reqMax = maxOf(reqWidth, reqHeight)
         val reqMin = minOf(reqWidth, reqHeight)
 
