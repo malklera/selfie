@@ -84,6 +84,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.FileOutputStream
 import java.text.SimpleDateFormat
 import java.util.*
 import java.util.concurrent.Executor
@@ -1323,15 +1324,37 @@ private fun saveBitmapToDestination(
             return null
         }
 
-        context.contentResolver.openOutputStream(newFile.uri)?.use { output ->
-            if (!bitmap.compress(Bitmap.CompressFormat.JPEG, 95, output)) {
-                ErrorLogger.log("Paso 3: SAF - Falló compresión de bitmap")
-                Log.e("CaptureScreen", "Paso 3: SAF - Falló compresión de bitmap")
+        var writeSuccess = false
+        try {
+            context.contentResolver.openFileDescriptor(newFile.uri, "rw")?.use { pfd ->
+                FileOutputStream(pfd.fileDescriptor).use { output ->
+                    if (!bitmap.compress(Bitmap.CompressFormat.JPEG, 95, output)) {
+                        ErrorLogger.log("Paso 3: SAF - Falló compresión de bitmap")
+                        Log.e("CaptureScreen", "Paso 3: SAF - Falló compresión de bitmap")
+                        return@use
+                    }
+                    output.flush()
+                    pfd.fileDescriptor.sync()
+                    writeSuccess = true
+                }
+            } ?: run {
+                ErrorLogger.log("Paso 3: SAF - No se pudo abrir descriptor de archivo")
+                Log.e("CaptureScreen", "Paso 3: SAF - No se pudo abrir descriptor de archivo")
+            }
+
+            if (!writeSuccess) {
+                newFile.delete()
                 return null
             }
+
+            writeExifMetadata(context, newFile.uri, bitmap, originalExif)
+            return newFile.uri
+        } catch (e: Exception) {
+            ErrorLogger.log("Paso 3: SAF - Error al escribir archivo: ${e.message}")
+            Log.e("CaptureScreen", "Paso 3: SAF - Error al escribir archivo", e)
+            newFile.delete()
+            return null
         }
-        writeExifMetadata(context, newFile.uri, bitmap, originalExif)
-        return newFile.uri
     } else {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             val relativePath = if (destinationPath.contains("Pictures/")) {
@@ -1359,13 +1382,29 @@ private fun saveBitmapToDestination(
                     return null
                 }
 
+            var writeSuccess = false
             try {
-                context.contentResolver.openOutputStream(imageUri)?.use { output ->
-                    if (!bitmap.compress(Bitmap.CompressFormat.JPEG, 95, output)) {
-                        ErrorLogger.log("Paso 3: MediaStore - Falló compresión de bitmap")
-                        return null
+                context.contentResolver.openFileDescriptor(imageUri, "rw")?.use { pfd ->
+                    FileOutputStream(pfd.fileDescriptor).use { output ->
+                        if (!bitmap.compress(Bitmap.CompressFormat.JPEG, 95, output)) {
+                            ErrorLogger.log("Paso 3: MediaStore - Falló compresión de bitmap")
+                            Log.e("CaptureScreen", "Paso 3: MediaStore - Falló compresión de bitmap")
+                            return@use
+                        }
+                        output.flush()
+                        pfd.fileDescriptor.sync()
+                        writeSuccess = true
                     }
+                } ?: run {
+                    ErrorLogger.log("Paso 3: MediaStore - No se pudo abrir descriptor de archivo")
+                    Log.e("CaptureScreen", "Paso 3: MediaStore - No se pudo abrir descriptor de archivo")
                 }
+
+                if (!writeSuccess) {
+                    try { context.contentResolver.delete(imageUri, null, null) } catch (_: Exception) {}
+                    return null
+                }
+
                 writeExifMetadata(context, imageUri, bitmap, originalExif)
                 values.clear()
                 values.put(MediaStore.Images.Media.IS_PENDING, 0)
@@ -1389,16 +1428,43 @@ private fun saveBitmapToDestination(
                 return null
             }
 
+            val tempFile = File(dir, "$name.tmp")
             val targetFile = File(dir, name)
-            targetFile.outputStream().use { output ->
-                if (!bitmap.compress(Bitmap.CompressFormat.JPEG, 95, output)) {
-                    Log.e("CaptureScreen", "Paso 3: File - Falló compresión de bitmap")
+            var writeSuccess = false
+
+            try {
+                FileOutputStream(tempFile).use { output ->
+                    if (!bitmap.compress(Bitmap.CompressFormat.JPEG, 95, output)) {
+                        Log.e("CaptureScreen", "Paso 3: File - Falló compresión de bitmap")
+                        return@use
+                    }
+                    output.flush()
+                    output.fd.sync()
+                    writeSuccess = true
+                }
+
+                if (!writeSuccess) {
+                    tempFile.delete()
                     return null
                 }
+
+                val tempUri = Uri.fromFile(tempFile)
+                writeExifMetadata(context, tempUri, bitmap, originalExif)
+
+                if (!tempFile.renameTo(targetFile)) {
+                    Log.e("CaptureScreen", "Paso 3: File - Falló cambio de nombre de archivo temporal")
+                    tempFile.delete()
+                    return null
+                }
+
+                return Uri.fromFile(targetFile)
+            } catch (e: Exception) {
+                Log.e("CaptureScreen", "Paso 3: File - Error al escribir archivo", e)
+                if (tempFile.exists()) {
+                    tempFile.delete()
+                }
+                return null
             }
-            val fileUri = Uri.fromFile(targetFile)
-            writeExifMetadata(context, fileUri, bitmap, originalExif)
-            return fileUri
         }
     }
 }
@@ -1415,11 +1481,17 @@ private fun writeExifMetadata(
             val exif = ExifInterface(File(path))
             applyExifAttributes(exif, bitmap, originalExif)
             exif.saveAttributes()
+            try {
+                FileOutputStream(path, true).use { fos ->
+                    fos.fd.sync()
+                }
+            } catch (_: Exception) {}
         } else {
             context.contentResolver.openFileDescriptor(uri, "rw")?.use { pfd ->
                 val exif = ExifInterface(pfd.fileDescriptor)
                 applyExifAttributes(exif, bitmap, originalExif)
                 exif.saveAttributes()
+                pfd.fileDescriptor.sync()
             }
         }
     } catch (e: Exception) {

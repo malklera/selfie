@@ -61,11 +61,6 @@ This document is analysis only. No application code was changed.
 ## 3. Capture path — memory and quality
 
 ### 3.5 Quality specifics
-
-- 
-- **Save is not fsync'd**: `outputStream().use { bitmap.compress(...) }` returns even if
-  `compress` returned `false` (`:950-964`). Check the boolean and `fd.sync()` (or write to a
-  temp name + rename) so a power cut cannot leave a truncated "successful" photo.
 - **File names can collide.** `SimpleDateFormat("yyyy-MM-dd_HH-mm-ss")` (`:931`) has
   one-second resolution. SAF auto-renames, but the raw-`File` branch (`:961-965`) will
   **overwrite** a photo taken in the same second. Add milliseconds or a short random suffix.
