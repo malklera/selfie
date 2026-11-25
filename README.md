@@ -42,6 +42,8 @@ The .apk file is at
 
 - [x] Change default rotation to portrait
 
+- [ ] Add option to cover or crop cover image like in decoration
+
 ## Made for use of
 
 [Instagram Mimbi](https://www.instagram.com/mimbi_glitterbar)

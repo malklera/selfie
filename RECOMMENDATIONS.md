@@ -62,23 +62,9 @@ This document is analysis only. No application code was changed.
 
 ### 3.5 Quality specifics
 
-- **Keep the 1:1 transform.** The current matrix pipeline (`:757-808`) rotates, mirrors and
-  translates without scaling, so no resampling happens between sensor and file. Do not
-  "optimize" this into `createScaledBitmap` calls.
-- **JPEG 100**: visually lossless but 8–15 MB per 12 MP photo, slower to write and to
-  re-decode for print. 95–97 is visually indistinguishable for prints at 300 DPI and
-  roughly halves the file. If the operator wants 100, keep it — but expose it rather than
-  hard-coding it at `:188`, `:951`, `:963`.
 - **`DecorationFit.STRETCH` is the default** (`AppConfig.kt:16`) and distorts frame art at
   `:813-817`. `COVER` preserves geometry; make it the default and label STRETCH as an
   advanced option.
-- **Cover image uses `ContentScale.FillBounds`** (`:386`), which stretches the cover art
-  to the tablet's aspect ratio. Offer `Crop` (or per-image fit) so the "portada" is not
-  distorted; it is the most visible asset in the loop.
-- **Low-light quality:** front cameras on tablets are weak. Two cheap, high-impact wins:
-  set screen brightness to max during the countdown, and optionally flash a full-screen
-  white overlay as a fill light. Optionally use `Camera2Interop` to add +1 EV.
-  (Quality priority justifies the extra shutter time that `MAXIMIZE_QUALITY` already has.)
 - **EXIF handling is sound, but metadata is lost on save.** The buffer is decoded, then
   `ExifInterface(ByteArrayInputStream(bytes))` is parsed (`:749`) — correct. On save,
   `Bitmap.compress` drops all EXIF: if downstream apps inspect orientation/date, write it

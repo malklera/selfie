@@ -238,7 +238,7 @@ fun CaptureScreen(
 
         ImageCapture.Builder()
             .setCaptureMode(ImageCapture.CAPTURE_MODE_MAXIMIZE_QUALITY)
-            .setJpegQuality(100)
+            .setJpegQuality(95)
             .setFlashMode(ImageCapture.FLASH_MODE_OFF)
             .setResolutionSelector(resolutionSelectorBuilder.build())
             .build()
@@ -1306,7 +1306,7 @@ private fun saveBitmapToDestination(context: Context, bitmap: Bitmap, destinatio
         }
 
         context.contentResolver.openOutputStream(newFile.uri)?.use { output ->
-            bitmap.compress(Bitmap.CompressFormat.JPEG, 100, output)
+            bitmap.compress(Bitmap.CompressFormat.JPEG, 95, output)
         }
         return newFile.uri
     } else {
@@ -1338,7 +1338,7 @@ private fun saveBitmapToDestination(context: Context, bitmap: Bitmap, destinatio
 
             try {
                 context.contentResolver.openOutputStream(imageUri)?.use { output ->
-                    if (!bitmap.compress(Bitmap.CompressFormat.JPEG, 100, output)) {
+                    if (!bitmap.compress(Bitmap.CompressFormat.JPEG, 95, output)) {
                         ErrorLogger.log("Paso 3: MediaStore - Falló compresión de bitmap")
                         return null
                     }
@@ -1367,7 +1367,7 @@ private fun saveBitmapToDestination(context: Context, bitmap: Bitmap, destinatio
 
             val targetFile = File(dir, name)
             targetFile.outputStream().use { output ->
-                bitmap.compress(Bitmap.CompressFormat.JPEG, 100, output)
+                bitmap.compress(Bitmap.CompressFormat.JPEG, 95, output)
             }
             return Uri.fromFile(targetFile)
         }
