@@ -172,6 +172,26 @@ class PrintQueueTest {
         assertEquals(template.widthCm, parsed.widthCm, 0.01f)
         assertEquals(template.heightCm, parsed.heightCm, 0.01f)
         assertEquals(template.pageType, parsed.pageType)
+        assertEquals(template.dpi, parsed.dpi)
+    }
+
+    @Test
+    fun testTemplateSnapshotCustomDpiSerialization() {
+        val template = DefaultTemplates.TEMPLATE_FULL_WIDTH_SINGLE.copy(dpi = 600)
+        val json = PrintTemplateSnapshot.serialize(template)
+        val parsed = PrintTemplateSnapshot.deserialize(json)
+
+        assertNotNull(parsed)
+        assertEquals(600, parsed!!.dpi)
+    }
+
+    @Test
+    fun testTemplateSnapshotFallbackDefaultDpiWhenMissingInJson() {
+        val jsonWithoutDpi = "{\"id\":1,\"description\":\"A4\",\"version\":1,\"quality\":\"Alta (300 DPI)\",\"colorMode\":\"Color\",\"widthCm\":21.0,\"heightCm\":29.7,\"pageType\":\"A4\",\"slots\":[]}"
+        val parsed = PrintTemplateSnapshot.deserialize(jsonWithoutDpi)
+
+        assertNotNull(parsed)
+        assertEquals(300, parsed!!.dpi)
     }
 
     @Test

@@ -12,6 +12,7 @@ object DefaultTemplates {
         ),
         version = 1,
         quality = "Alta (300 DPI)",
+        dpi = 300,
         widthCm = 21.0f,
         heightCm = 29.7f
     )
@@ -28,6 +29,7 @@ object DefaultTemplates {
         ),
         version = 1,
         quality = "Alta (300 DPI)",
+        dpi = 300,
         widthCm = 21.0f,
         heightCm = 29.7f
     )
@@ -46,6 +48,7 @@ object DefaultTemplates {
         ),
         version = 1,
         quality = "Alta (300 DPI)",
+        dpi = 300,
         widthCm = 21.0f,
         heightCm = 29.7f
     )

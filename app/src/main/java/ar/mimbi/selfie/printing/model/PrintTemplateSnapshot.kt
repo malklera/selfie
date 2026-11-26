@@ -7,6 +7,7 @@ object PrintTemplateSnapshot {
         "description",
         "version",
         "quality",
+        "dpi",
         "colorMode",
         "widthCm",
         "heightCm",
@@ -28,6 +29,7 @@ object PrintTemplateSnapshot {
             append("\"description\":\"").append(escapeJson(template.description)).append("\",")
             append("\"version\":").append(template.version).append(",")
             append("\"quality\":\"").append(escapeJson(template.quality)).append("\",")
+            append("\"dpi\":").append(template.dpi).append(",")
             append("\"colorMode\":\"").append(escapeJson(template.colorMode)).append("\",")
             append("\"widthCm\":").append(template.widthCm).append(",")
             append("\"heightCm\":").append(template.heightCm).append(",")
@@ -63,6 +65,7 @@ object PrintTemplateSnapshot {
             val description = (parsedRoot["description"] as? String) ?: ""
             val version = (parsedRoot["version"] as? Number)?.toInt() ?: 1
             val quality = (parsedRoot["quality"] as? String) ?: "Alta (300 DPI)"
+            val dpi = (parsedRoot["dpi"] as? Number)?.toInt() ?: 300
             val colorMode = (parsedRoot["colorMode"] as? String) ?: "Color"
             val widthCm = (parsedRoot["widthCm"] as? Number)?.toFloat() ?: 21.0f
             val heightCm = (parsedRoot["heightCm"] as? Number)?.toFloat() ?: 29.7f
@@ -94,6 +97,7 @@ object PrintTemplateSnapshot {
                 slots = slots,
                 version = version,
                 quality = quality,
+                dpi = dpi,
                 colorMode = colorMode,
                 widthCm = widthCm,
                 heightCm = heightCm,

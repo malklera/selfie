@@ -10,10 +10,11 @@ data class PrintTemplate(
     val slots: List<PhotoSlot>,
     val version: Int = 1,
     val quality: String = "Alta (300 DPI)",
+    val dpi: Int = 300,
     val colorMode: String = "Color",
     val widthCm: Float = 21.0f,
     val heightCm: Float = 29.7f,
-    val pageType: String = "A4"
+    val pageType: String = "A4",
 ) {
     val slotCount: Int get() = slots.size
 }

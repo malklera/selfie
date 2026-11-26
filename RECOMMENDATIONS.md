@@ -61,14 +61,7 @@ This document is analysis only. No application code was changed.
 
 ## 4. Print pipeline (secondary, but can take the whole device down)
 
-3. 
-4. **`autoRotate` produces sideways prints.** For the two-up template (`DefaultTemplates.kt:22-33`)
-   slots are landscape while selfies are portrait; `autoRotate = true` rotates the customer
-   90°, so faces come out sideways. With quality as priority, **default `autoRotate = false`**
-   (contain/letterbox) or make it a per-template option. Verify with a real print.
-5. **Fragile DPI selection.** `template.quality.contains("300")` (`:232`) decides the
-   `PrintAttributes` resolution. Add an explicit `dpi: Int` field to `PrintTemplate` and
-   snapshot it; stop parsing a human-readable label.
+5. 
 6. **Print media is always ISO A4.** `MediaSize.ISO_A4` (`:226-230`) and only the
    orientation follow the template's `widthCm`/`heightCm`. All current templates are A4,
    so this is latent, not broken. Likewise `setColorMode(COLOR_MODE_COLOR)` is hard-coded

@@ -142,7 +142,7 @@ class PrintQueueManager(
             val groupedPages = eligiblePages.groupBy { page ->
                 val template = page.getTemplateSnapshot()
                 if (template != null) {
-                    "${template.widthCm}_${template.heightCm}_${template.quality}_${template.colorMode}"
+                    "${template.widthCm}_${template.heightCm}_${template.dpi}_${template.colorMode}"
                 } else ""
             }
 
@@ -246,7 +246,7 @@ class PrintQueueManager(
                             PrintAttributes.MediaSize.ISO_A4.asPortrait()
                         }
 
-                        val resolutionDpi = if (firstTemplate.quality.contains("300")) 300 else 200
+                        val resolutionDpi = firstTemplate.dpi
                         val printAttributes = PrintAttributes.Builder()
                             .setMediaSize(mediaSize)
                             .setColorMode(PrintAttributes.COLOR_MODE_COLOR)
