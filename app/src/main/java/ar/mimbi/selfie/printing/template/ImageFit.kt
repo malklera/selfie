@@ -8,6 +8,7 @@ import android.graphics.Rect
 import kotlin.math.min
 import kotlin.math.roundToInt
 import androidx.core.graphics.withClip
+import androidx.core.graphics.withSave
 
 data class FittedBitmapResult(
     val scaledWidth: Int,
@@ -87,29 +88,27 @@ object ImageFit {
             autoRotate = true
         )
 
-        var bmpToDraw = bitmap
-        var tempRotatedBmp: Bitmap? = null
-
-        if (fit.isRotated) {
-            tempRotatedBmp = rotateBitmap(bitmap, 90f)
-            bmpToDraw = tempRotatedBmp
-        }
-
         val destLeft = slotRect.left + fit.offsetX
         val destTop = slotRect.top + fit.offsetY
-        val destRect = Rect(
-            destLeft,
-            destTop,
-            destLeft + fit.scaledWidth,
-            destTop + fit.scaledHeight
-        )
 
         canvas.withClip(slotRect) {
-            val srcRect = Rect(0, 0, bmpToDraw.width, bmpToDraw.height)
-            canvas.drawBitmap(bmpToDraw, srcRect, destRect, paint)
-
+            val srcRect = Rect(0, 0, bitmap.width, bitmap.height)
+            if (fit.isRotated) {
+                withSave {
+                    translate((destLeft + fit.scaledWidth).toFloat(), destTop.toFloat())
+                    rotate(90f)
+                    val destRect = Rect(0, 0, fit.scaledHeight, fit.scaledWidth)
+                    drawBitmap(bitmap, srcRect, destRect, paint)
+                }
+            } else {
+                val destRect = Rect(
+                    destLeft,
+                    destTop,
+                    destLeft + fit.scaledWidth,
+                    destTop + fit.scaledHeight
+                )
+                drawBitmap(bitmap, srcRect, destRect, paint)
+            }
         }
-
-        tempRotatedBmp?.recycle()
     }
 }

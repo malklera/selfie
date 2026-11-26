@@ -61,10 +61,7 @@ This document is analysis only. No application code was changed.
 
 ## 4. Print pipeline (secondary, but can take the whole device down)
 
-2. 
-3. **Avoid the rotate allocation.** `ImageFit.drawFittedBitmap` (`ImageFit.kt:76-114`) calls
-   `rotateBitmap` (a full copy) when `autoRotate` kicks in. Rotate in the canvas matrix
-   instead (`canvas.save(); canvas.rotate(90f, …); draw; canvas.restore()`).
+3. 
 4. **`autoRotate` produces sideways prints.** For the two-up template (`DefaultTemplates.kt:22-33`)
    slots are landscape while selfies are portrait; `autoRotate = true` rotates the customer
    90°, so faces come out sideways. With quality as priority, **default `autoRotate = false`**
