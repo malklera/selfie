@@ -142,7 +142,7 @@ class PrintQueueManager(
             val groupedPages = eligiblePages.groupBy { page ->
                 val template = page.getTemplateSnapshot()
                 if (template != null) {
-                    "${template.widthCm}_${template.heightCm}_${template.dpi}_${template.colorMode}"
+                    "${template.mediaSize.name}_${template.widthCm}_${template.heightCm}_${template.dpi}_${template.colorMode.name}"
                 } else ""
             }
 
@@ -240,16 +240,14 @@ class PrintQueueManager(
                         }
 
                         val firstTemplate = renderedPages.first().getTemplateSnapshot() ?: DefaultTemplates.TEMPLATE_FULL_WIDTH_SINGLE
-                        val mediaSize = if (firstTemplate.widthCm > firstTemplate.heightCm) {
-                            PrintAttributes.MediaSize.ISO_A4.asLandscape()
-                        } else {
-                            PrintAttributes.MediaSize.ISO_A4.asPortrait()
-                        }
+                        val isLandscape = firstTemplate.widthCm > firstTemplate.heightCm
+                        val mediaSize = firstTemplate.mediaSize.toAndroidMediaSize(isLandscape)
+                        val colorMode = firstTemplate.colorMode.toAndroidColorMode()
 
                         val resolutionDpi = firstTemplate.dpi
                         val printAttributes = PrintAttributes.Builder()
                             .setMediaSize(mediaSize)
-                            .setColorMode(PrintAttributes.COLOR_MODE_COLOR)
+                            .setColorMode(colorMode)
                             .setMinMargins(PrintAttributes.Margins.NO_MARGINS)
                             .setResolution(PrintAttributes.Resolution("res_id", "Default Resolution", resolutionDpi, resolutionDpi))
                             .build()

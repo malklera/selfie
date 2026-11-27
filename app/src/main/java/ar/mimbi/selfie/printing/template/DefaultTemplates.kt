@@ -1,5 +1,7 @@
 package ar.mimbi.selfie.printing.template
 
+import ar.mimbi.selfie.printing.model.ColorMode
+import ar.mimbi.selfie.printing.model.MediaSize
 import ar.mimbi.selfie.printing.model.PhotoSlot
 import ar.mimbi.selfie.printing.model.PrintTemplate
 
@@ -13,8 +15,8 @@ object DefaultTemplates {
         version = 1,
         quality = "Alta (300 DPI)",
         dpi = 300,
-        widthCm = 21.0f,
-        heightCm = 29.7f
+        mediaSize = MediaSize.ISO_A4,
+        colorMode = ColorMode.COLOR
     )
 
     // 2 landscape photos arranged one above the other with 2mm separation
@@ -30,8 +32,8 @@ object DefaultTemplates {
         version = 1,
         quality = "Alta (300 DPI)",
         dpi = 300,
-        widthCm = 21.0f,
-        heightCm = 29.7f
+        mediaSize = MediaSize.ISO_A4,
+        colorMode = ColorMode.COLOR
     )
 
     // 4 photos with 2mm total separation between pictures (+) and 0mm outer edge margins
@@ -49,8 +51,8 @@ object DefaultTemplates {
         version = 1,
         quality = "Alta (300 DPI)",
         dpi = 300,
-        widthCm = 21.0f,
-        heightCm = 29.7f
+        mediaSize = MediaSize.ISO_A4,
+        colorMode = ColorMode.COLOR
     )
 
     val ALL_TEMPLATES = listOf(

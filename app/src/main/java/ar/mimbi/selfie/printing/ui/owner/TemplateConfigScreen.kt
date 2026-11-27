@@ -251,7 +251,7 @@ private fun TemplateItemCard(
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
-                    text = template.colorMode,
+                    text = template.colorMode.label,
                     style = MaterialTheme.typography.bodyMedium
                 )
                 Spacer(modifier = Modifier.height(2.dp))

@@ -172,6 +172,8 @@ class PrintQueueTest {
         assertEquals(template.widthCm, parsed.widthCm, 0.01f)
         assertEquals(template.heightCm, parsed.heightCm, 0.01f)
         assertEquals(template.pageType, parsed.pageType)
+        assertEquals(template.mediaSize, parsed.mediaSize)
+        assertEquals(template.colorMode, parsed.colorMode)
         assertEquals(template.dpi, parsed.dpi)
     }
 

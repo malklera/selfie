@@ -61,12 +61,7 @@ This document is analysis only. No application code was changed.
 
 ## 4. Print pipeline (secondary, but can take the whole device down)
 
-5. 
-6. **Print media is always ISO A4.** `MediaSize.ISO_A4` (`:226-230`) and only the
-   orientation follow the template's `widthCm`/`heightCm`. All current templates are A4,
-   so this is latent, not broken. Likewise `setColorMode(COLOR_MODE_COLOR)` is hard-coded
-   (`:235`) while `template.colorMode` is part of the grouping key — the snapshot's color
-   mode is effectively ignored.
+6. 
 7. **Stuck `SENT` pages.** `updatePageSentJob(renderedPageIds, null)` is called **before**
    `printManager.print` (`:244-247`). If `print()` throws or returns `null`, pages stay
    `SENT` forever: startup recovery only resets `PRINTING`

@@ -9,6 +9,7 @@ object PrintTemplateSnapshot {
         "quality",
         "dpi",
         "colorMode",
+        "mediaSize",
         "widthCm",
         "heightCm",
         "pageType",
@@ -30,7 +31,8 @@ object PrintTemplateSnapshot {
             append("\"version\":").append(template.version).append(",")
             append("\"quality\":\"").append(escapeJson(template.quality)).append("\",")
             append("\"dpi\":").append(template.dpi).append(",")
-            append("\"colorMode\":\"").append(escapeJson(template.colorMode)).append("\",")
+            append("\"colorMode\":\"").append(escapeJson(template.colorMode.name)).append("\",")
+            append("\"mediaSize\":\"").append(escapeJson(template.mediaSize.name)).append("\",")
             append("\"widthCm\":").append(template.widthCm).append(",")
             append("\"heightCm\":").append(template.heightCm).append(",")
             append("\"pageType\":\"").append(escapeJson(template.pageType)).append("\",")
@@ -66,10 +68,15 @@ object PrintTemplateSnapshot {
             val version = (parsedRoot["version"] as? Number)?.toInt() ?: 1
             val quality = (parsedRoot["quality"] as? String) ?: "Alta (300 DPI)"
             val dpi = (parsedRoot["dpi"] as? Number)?.toInt() ?: 300
-            val colorMode = (parsedRoot["colorMode"] as? String) ?: "Color"
-            val widthCm = (parsedRoot["widthCm"] as? Number)?.toFloat() ?: 21.0f
-            val heightCm = (parsedRoot["heightCm"] as? Number)?.toFloat() ?: 29.7f
-            val pageType = (parsedRoot["pageType"] as? String) ?: "A4"
+            val colorModeRaw = parsedRoot["colorMode"] as? String
+            val colorMode = ColorMode.fromString(colorModeRaw)
+
+            val mediaSizeRaw = (parsedRoot["mediaSize"] as? String) ?: (parsedRoot["pageType"] as? String)
+            val mediaSize = MediaSize.fromString(mediaSizeRaw)
+
+            val widthCm = (parsedRoot["widthCm"] as? Number)?.toFloat() ?: mediaSize.widthCm
+            val heightCm = (parsedRoot["heightCm"] as? Number)?.toFloat() ?: mediaSize.heightCm
+            val pageType = (parsedRoot["pageType"] as? String) ?: mediaSize.label
 
             val slots = mutableListOf<PhotoSlot>()
             val slotsRaw = parsedRoot["slots"]
@@ -99,6 +106,7 @@ object PrintTemplateSnapshot {
                 quality = quality,
                 dpi = dpi,
                 colorMode = colorMode,
+                mediaSize = mediaSize,
                 widthCm = widthCm,
                 heightCm = heightCm,
                 pageType = pageType
@@ -281,4 +289,3 @@ object PrintTemplateSnapshot {
         }
     }
 }
-
