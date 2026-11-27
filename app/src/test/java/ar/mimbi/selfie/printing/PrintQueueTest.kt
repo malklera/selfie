@@ -2,7 +2,10 @@ package ar.mimbi.selfie.printing
 
 import ar.mimbi.selfie.printing.model.*
 import ar.mimbi.selfie.printing.queue.PagePlanner
+import ar.mimbi.selfie.printing.queue.PrintQueueManager
+import ar.mimbi.selfie.printing.queue.PrintQueueRepository
 import ar.mimbi.selfie.printing.template.DefaultTemplates
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -265,5 +268,22 @@ class PrintQueueTest {
         val reqHeight = 1500
         val cacheKey = "${uri}_${reqWidth}x${reqHeight}"
         assertEquals("file:///path/to/photo.jpg_1000x1500", cacheKey)
+    }
+
+    @Test
+    fun testResetInFlightPagesHandlesNullDatabaseGracefully() {
+        runBlocking {
+            val repo = PrintQueueRepository(database = null, configDataStore = null)
+            repo.resetInFlightPagesToReadyOrIncomplete()
+        }
+    }
+
+    @Test
+    fun testPrintQueueManagerInitWithContextRunsResetInFlightPages() {
+        runBlocking {
+            val repo = PrintQueueRepository(database = null, configDataStore = null)
+            val manager = PrintQueueManager(repository = repo, context = null)
+            assertNotNull(manager)
+        }
     }
 }

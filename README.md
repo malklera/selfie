@@ -46,7 +46,6 @@ The .apk file is at
 
 - [ ] Add metadata to the pictures and the pdf saved, see normal options, the config used, author
 
-- [ ] Check if when i save as pdf the status gets updated
 
 ## Made for use of
 

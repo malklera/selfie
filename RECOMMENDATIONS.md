@@ -61,12 +61,7 @@ This document is analysis only. No application code was changed.
 
 ## 4. Print pipeline (secondary, but can take the whole device down)
 
-6. 
-7. **Stuck `SENT` pages.** `updatePageSentJob(renderedPageIds, null)` is called **before**
-   `printManager.print` (`:244-247`). If `print()` throws or returns `null`, pages stay
-   `SENT` forever: startup recovery only resets `PRINTING`
-   (`PrintQueueRepository.kt:254-267`). Move the `SENT` write after a non-null job, and
-   reconcile `SENT` on startup by matching `PrintManager.printJobs`.
+7. 
 8. **Polling.** One coroutine per print job polls every 1 s for up to 5 min (`:263-281`).
    Use backoff (1→2→4→…→30 s), stop when the app goes to background, and use
    `SupervisorJob` on the manager scope so one failed DB write does not cancel every job.

@@ -34,7 +34,8 @@ import androidx.core.net.toUri
 class PrintQueueManager(
     val repository: PrintQueueRepository,
     val renderer: TemplateRenderer = DefaultTemplateRenderer(),
-    private val scope: CoroutineScope = CoroutineScope(Dispatchers.IO)
+    private val scope: CoroutineScope = CoroutineScope(Dispatchers.IO),
+    private val context: Context? = null
 ) {
     private val mutex = Mutex()
 
@@ -53,7 +54,7 @@ class PrintQueueManager(
 
     init {
         scope.launch {
-            repository.resetInFlightPagesToReadyOrIncomplete()
+            repository.resetInFlightPagesToReadyOrIncomplete(context = context)
         }
     }
 
@@ -256,17 +257,14 @@ class PrintQueueManager(
                         val adapter = PdfDocumentPrintAdapter(pdfDocument, renderedPages.size, jobName)
 
                         val renderedPageIds = renderedPages.map { it.id }
-                        repository.updatePageSentJob(renderedPageIds, null)
 
+                        var printJobError: String? = null
                         val printJob = try {
                             printManager.print(jobName, adapter, printAttributes)
                         } catch (e: Exception) {
                             Log.e(TAG, "Error starting print job: ${e.message}", e)
                             ErrorLogger.log("Error starting print job: ${e.message}")
-                            repository.updatePageStatuses(renderedPageIds, PrintPageStatus.FAILED, "Error al iniciar impresión: ${e.message}")
-                            try {
-                                pdfDocument.close()
-                            } catch (_: Exception) {}
+                            printJobError = "Error al iniciar impresión: ${e.message}"
                             null
                         }
 
@@ -294,6 +292,12 @@ class PrintQueueManager(
                                     }
                                 }
                             }
+                        } else {
+                            val failureMsg = printJobError ?: "Error al iniciar impresión"
+                            repository.updatePageStatuses(renderedPageIds, PrintPageStatus.FAILED, failureMsg)
+                            try {
+                                pdfDocument.close()
+                            } catch (_: Exception) {}
                         }
                     }
                 }

@@ -123,7 +123,7 @@ fun SelfieApp(configDataStore: ConfigDataStore) {
     val printQueueManager = remember(context, configDataStore) {
         val database = AppDatabase.getDatabase(context)
         val repository = PrintQueueRepository(database, configDataStore)
-        PrintQueueManager(repository)
+        PrintQueueManager(repository, context = context)
     }
 
     val activeTemplate by printQueueManager.activeTemplateFlow.collectAsState(initial = DefaultTemplates.TEMPLATE_FULL_WIDTH_SINGLE)
