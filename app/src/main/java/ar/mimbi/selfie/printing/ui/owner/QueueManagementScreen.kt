@@ -118,7 +118,6 @@ fun QueueManagementScreen(
     var selectedPageIds by remember { mutableStateOf(setOf<Long>()) }
     var showMenu by remember { mutableStateOf(false) }
 
-    var partialPrintPageConfirm by remember { mutableStateOf<PrintPage?>(null) }
     var showDeleteConfirmDialog by remember { mutableStateOf(false) }
     var showClearConfirmDialog by remember { mutableStateOf(false) }
     var showClearPrintedConfirmDialog by remember { mutableStateOf(false) }
@@ -259,7 +258,7 @@ fun QueueManagementScreen(
                                 val pageIdsToPrint = selectedPageIds.toList()
                                 UserActionTracker.trackAction("Imprimir ${pageIdsToPrint.size} páginas seleccionadas")
                                 runPrintAction("Enviando ${pageIdsToPrint.size} página(s) a impresión...") {
-                                    val success = queueManager.printPages(context, pageIdsToPrint)
+                                    val success = queueManager.printPages(context, pageIdsToPrint, allowPartial = true)
                                     if (success) {
                                         selectedPageIds = emptySet()
                                         Pair(true, "Enviado al servicio de impresión de Android")
@@ -359,7 +358,8 @@ fun QueueManagementScreen(
                                     page.status == PrintPageStatus.FAILED ||
                                     page.status == PrintPageStatus.CANCELED ||
                                     page.status == PrintPageStatus.SENT ||
-                                    page.status == PrintPageStatus.PRINTED
+                                    page.status == PrintPageStatus.PRINTED ||
+                                    (page.status == PrintPageStatus.INCOMPLETE && page.itemCount > 0)
                                 ) {
                                     selectedPageIds = if (page.id in selectedPageIds) {
                                         selectedPageIds - page.id
@@ -367,9 +367,6 @@ fun QueueManagementScreen(
                                         selectedPageIds + page.id
                                     }
                                 }
-                            },
-                            onPrintPartial = {
-                                partialPrintPageConfirm = page
                             },
                             onRetryPage = {
                                 runPrintAction("Reintentando impresión de página...") {
@@ -400,39 +397,6 @@ fun QueueManagementScreen(
                 FloatingToast(state = state)
             }
         }
-    }
-
-    // Confirmation dialog for partial printing of INCOMPLETE page
-    partialPrintPageConfirm?.let { page ->
-        AlertDialog(
-            onDismissRequest = { partialPrintPageConfirm = null },
-            title = { Text("Imprimir página parcial") },
-            text = {
-                Text("¿Desea imprimir la Página ${page.pageNumber} con solo ${page.itemCount}/${page.slotCount} fotos?\n\nLa página se cerrará y no recibirá más fotos.")
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        partialPrintPageConfirm = null
-                        runPrintAction("Enviando página parcial a impresión...") {
-                            val success = queueManager.printPages(context, listOf(page.id), allowPartial = true)
-                            if (success) {
-                                Pair(true, "Enviado al servicio de impresión de Android")
-                            } else {
-                                Pair(false, "Error al imprimir página parcial")
-                            }
-                        }
-                    }
-                ) {
-                    Text("Imprimir parcial")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { partialPrintPageConfirm = null }) {
-                    Text("Cancelar")
-                }
-            }
-        )
     }
 
     // Confirmation dialog for deleting selected pages
@@ -550,7 +514,6 @@ private fun PrintPageCard(
     page: PrintPage,
     isSelected: Boolean,
     onToggleSelect: () -> Unit,
-    onPrintPartial: () -> Unit,
     onRetryPage: () -> Unit
 ) {
     val context = LocalContext.current
@@ -558,11 +521,13 @@ private fun PrintPageCard(
             page.status == PrintPageStatus.FAILED ||
             page.status == PrintPageStatus.CANCELED ||
             page.status == PrintPageStatus.SENT ||
-            page.status == PrintPageStatus.PRINTED
+            page.status == PrintPageStatus.PRINTED ||
+            (page.status == PrintPageStatus.INCOMPLETE && page.itemCount > 0)
 
     val requiresLongPressToSelect = page.status == PrintPageStatus.SENT ||
             page.status == PrintPageStatus.PRINTED ||
-            page.status == PrintPageStatus.CANCELED
+            page.status == PrintPageStatus.CANCELED ||
+            page.status == PrintPageStatus.INCOMPLETE
 
     OutlinedCard(
         colors = CardDefaults.outlinedCardColors(
@@ -649,43 +614,24 @@ private fun PrintPageCard(
                 }
             }
 
-            // Page Actions Row (if partial print or retry applies)
-            if ((page.status == PrintPageStatus.INCOMPLETE && page.itemCount < page.slotCount && page.itemCount > 0) ||
-                page.status == PrintPageStatus.FAILED || page.status == PrintPageStatus.CANCELED
-            ) {
+            // Page Actions Row (if retry applies)
+            if (page.status == PrintPageStatus.FAILED || page.status == PrintPageStatus.CANCELED) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    if (page.status == PrintPageStatus.INCOMPLETE && page.itemCount < page.slotCount && page.itemCount > 0) {
-                        OutlinedButton(
-                            onClick = onPrintPartial,
-                            colors = ButtonDefaults.outlinedButtonColors(
-                                containerColor = Color.Transparent,
-                                contentColor = MaterialTheme.colorScheme.onSurface,
-                                disabledContainerColor = Color.Transparent,
-                                disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-                            ),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-                        ) {
-                            Text("Imprimir página parcial", maxLines = 1)
-                        }
-                    }
-
-                    if (page.status == PrintPageStatus.FAILED || page.status == PrintPageStatus.CANCELED) {
-                        OutlinedButton(
-                            onClick = onRetryPage,
-                            colors = ButtonDefaults.outlinedButtonColors(
-                                containerColor = Color.Transparent,
-                                contentColor = MaterialTheme.colorScheme.onSurface,
-                                disabledContainerColor = Color.Transparent,
-                                disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-                            ),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-                        ) {
-                            Text("Reintentar página", maxLines = 1)
-                        }
+                    OutlinedButton(
+                        onClick = onRetryPage,
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            containerColor = Color.Transparent,
+                            contentColor = MaterialTheme.colorScheme.onSurface,
+                            disabledContainerColor = Color.Transparent,
+                            disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                        ),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+                    ) {
+                        Text("Reintentar página", maxLines = 1)
                     }
                 }
             }

@@ -30,11 +30,13 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlin.time.Duration.Companion.milliseconds
 import androidx.core.net.toUri
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ProcessLifecycleOwner
 
 class PrintQueueManager(
     val repository: PrintQueueRepository,
     val renderer: TemplateRenderer = DefaultTemplateRenderer(),
-    private val scope: CoroutineScope = CoroutineScope(Dispatchers.IO),
+    private val scope: CoroutineScope = CoroutineScope(Dispatchers.IO + SupervisorJob()),
     private val context: Context? = null
 ) {
     private val mutex = Mutex()
@@ -274,10 +276,24 @@ class PrintQueueManager(
                             repository.updatePageSentJob(renderedPageIds, jobIdString)
 
                             scope.launch {
-                                var waitedMs = 0
-                                while (waitedMs < 300000) {
-                                    delay(1000.milliseconds)
-                                    waitedMs += 1000
+                                var waitedMs = 0L
+                                var delayMs = 1000L
+                                val maxWaitMs = 300_000L
+
+                                while (waitedMs < maxWaitMs) {
+                                    if (!isAppInForeground()) {
+                                        Log.d(TAG, "Stopping print job polling for $jobIdString: app in background")
+                                        break
+                                    }
+
+                                    delay(delayMs)
+                                    waitedMs += delayMs
+
+                                    if (!isAppInForeground()) {
+                                        Log.d(TAG, "Stopping print job polling for $jobIdString: app went to background during delay")
+                                        break
+                                    }
+
                                     val info = printJob.info
                                     val state = info.state
                                     if (state == PrintJobInfo.STATE_COMPLETED) {
@@ -290,6 +306,8 @@ class PrintQueueManager(
                                         repository.updatePageStatuses(renderedPageIds, PrintPageStatus.CANCELED, "Trabajo cancelado por el usuario")
                                         break
                                     }
+
+                                    delayMs = (delayMs * 2).coerceAtMost(30_000L)
                                 }
                             }
                         } else {
@@ -306,6 +324,14 @@ class PrintQueueManager(
             } finally {
                 clearBitmapCache(bitmapCache)
             }
+        }
+    }
+
+    private fun isAppInForeground(): Boolean {
+        return try {
+            ProcessLifecycleOwner.get().lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+        } catch (_: Throwable) {
+            true
         }
     }
 

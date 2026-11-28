@@ -61,10 +61,7 @@ This document is analysis only. No application code was changed.
 
 ## 4. Print pipeline (secondary, but can take the whole device down)
 
-7. 
-8. **Polling.** One coroutine per print job polls every 1 s for up to 5 min (`:263-281`).
-   Use backoff (1→2→4→…→30 s), stop when the app goes to background, and use
-   `SupervisorJob` on the manager scope so one failed DB write does not cancel every job.
+8. 
 9. **Parse the template snapshot once per page.** `getTemplateSnapshot()` deserializes JSON
    each time it is called (`PrintPage.kt:27-33`) — it is called in grouping, in the render
    loop and again for `firstTemplate`. Cache the parsed template per page id for the job.

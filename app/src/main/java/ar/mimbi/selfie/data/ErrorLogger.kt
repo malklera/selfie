@@ -6,11 +6,12 @@ import ar.mimbi.selfie.data.db.AppDatabase
 import ar.mimbi.selfie.data.db.ErrorLog
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
 object ErrorLogger {
     private var database: AppDatabase? = null
-    private val scope = CoroutineScope(Dispatchers.IO)
+    private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
 
     fun init(context: Context) {
         database = AppDatabase.getDatabase(context)

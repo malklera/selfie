@@ -5,7 +5,7 @@ import ar.mimbi.selfie.printing.queue.PagePlanner
 import ar.mimbi.selfie.printing.queue.PrintQueueManager
 import ar.mimbi.selfie.printing.queue.PrintQueueRepository
 import ar.mimbi.selfie.printing.template.DefaultTemplates
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.*
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -242,23 +242,25 @@ class PrintQueueTest {
         val sentPage = PrintPage(id = 2L, templateId = 1, templateVersion = 1, templateSnapshotJson = "{}", pageNumber = 2, slotCount = 1, status = PrintPageStatus.SENT)
         val printedPage = PrintPage(id = 3L, templateId = 1, templateVersion = 1, templateSnapshotJson = "{}", pageNumber = 3, slotCount = 1, status = PrintPageStatus.PRINTED)
         val canceledPage = PrintPage(id = 4L, templateId = 1, templateVersion = 1, templateSnapshotJson = "{}", pageNumber = 4, slotCount = 1, status = PrintPageStatus.CANCELED)
+        val incompletePageWithItems = PrintPage(id = 5L, templateId = 1, templateVersion = 1, templateSnapshotJson = "{}", pageNumber = 5, slotCount = 2, status = PrintPageStatus.INCOMPLETE, items = listOf(PrintItem(1, 5, 0, "uri", 1)))
 
-        val pages = listOf(readyPage, sentPage, printedPage, canceledPage)
+        val pages = listOf(readyPage, sentPage, printedPage, canceledPage, incompletePageWithItems)
 
         // "Seleccionar todo" selects READY pages only
         val selectAllEligible = pages.filter { it.status == PrintPageStatus.READY }
         assertEquals(1, selectAllEligible.size)
         assertEquals(1L, selectAllEligible.first().id)
 
-        // Individual selection allows READY, FAILED, CANCELED, SENT, PRINTED
+        // Individual selection allows READY, FAILED, CANCELED, SENT, PRINTED, and INCOMPLETE with items
         val individuallySelectable = pages.filter {
             it.status == PrintPageStatus.READY ||
                     it.status == PrintPageStatus.FAILED ||
                     it.status == PrintPageStatus.CANCELED ||
                     it.status == PrintPageStatus.SENT ||
-                    it.status == PrintPageStatus.PRINTED
+                    it.status == PrintPageStatus.PRINTED ||
+                    (it.status == PrintPageStatus.INCOMPLETE && it.itemCount > 0)
         }
-        assertEquals(4, individuallySelectable.size)
+        assertEquals(5, individuallySelectable.size)
     }
 
     @Test
@@ -285,5 +287,29 @@ class PrintQueueTest {
             val manager = PrintQueueManager(repository = repo, context = null)
             assertNotNull(manager)
         }
+    }
+
+    @Test
+    fun testSupervisorJobPreventsScopeCancellationOnFailure() = runBlocking {
+        val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+        val child1 = scope.launch(CoroutineExceptionHandler { _, _ -> }) {
+            throw RuntimeException("Simulated DB write error")
+        }
+        child1.join()
+        assertTrue(scope.isActive)
+    }
+
+    @Test
+    fun testPollingBackoffSequence() {
+        var delayMs = 1000L
+        val expectedDelays = listOf(1000L, 2000L, 4000L, 8000L, 16000L, 30000L, 30000L)
+        val actualDelays = mutableListOf<Long>()
+
+        repeat(7) {
+            actualDelays.add(delayMs)
+            delayMs = (delayMs * 2).coerceAtMost(30_000L)
+        }
+
+        assertEquals(expectedDelays, actualDelays)
     }
 }
