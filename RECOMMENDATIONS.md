@@ -61,12 +61,7 @@ This document is analysis only. No application code was changed.
 
 ## 4. Print pipeline (secondary, but can take the whole device down)
 
-9. 
-10. **Enqueue is not transactional.** `PrintQueueRepository.enqueuePhotos`
-    (`:41-100`) performs `getLastItem`, `getLatestIncompletePage`, `insertItem`,
-    `updatePage` in a loop without a transaction. Wrap in `db.withTransaction { }` to avoid
-    duplicate page numbers / lost slots if two enqueues ever overlap (e.g. double tap on
-    print).
+10. 
 11. **Room indices.** `PrintItemEntity` has no index on `pageId`, and `PrintPageEntity`
     has none on `status` / `(templateId, templateVersion, status)`. Every queue flow scan
     is a full-table scan plus per-page item queries. Add `@Index` and a migration (bump

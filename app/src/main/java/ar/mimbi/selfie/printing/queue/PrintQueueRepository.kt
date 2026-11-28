@@ -42,64 +42,67 @@ open class PrintQueueRepository(
     }
 
     open suspend fun enqueuePhotos(template: PrintTemplate, photoUri: String, copies: Int): List<Long> = withContext(Dispatchers.IO) {
+        val db = database ?: return@withContext emptyList()
         val pDao = pageDao ?: return@withContext emptyList()
         val iDao = itemDao ?: return@withContext emptyList()
 
-        val insertedItemIds = mutableListOf<Long>()
-        val lastGlobalItem = iDao.getLastItem()
-        var currentSeq = (lastGlobalItem?.sequence ?: 0) + 1
+        db.withTransaction {
+            val insertedItemIds = mutableListOf<Long>()
+            val lastGlobalItem = iDao.getLastItem()
+            var currentSeq = (lastGlobalItem?.sequence ?: 0) + 1
 
-        val snapshotJson = PrintTemplateSnapshot.serialize(template)
+            val snapshotJson = PrintTemplateSnapshot.serialize(template)
 
-        repeat(copies) {
-            val incompletePage = pDao.getLatestIncompletePage(template.id, template.version)
-            var currentItemsInIncompletePage = if (incompletePage != null) iDao.getItemsByPageId(incompletePage.id) else emptyList()
+            repeat(copies) {
+                val incompletePage = pDao.getLatestIncompletePage(template.id, template.version)
+                var currentItemsInIncompletePage = if (incompletePage != null) iDao.getItemsByPageId(incompletePage.id) else emptyList()
 
-            val pageId: Long
-            val slotIndex: Int
+                val pageId: Long
+                val slotIndex: Int
 
-            if (incompletePage == null || currentItemsInIncompletePage.size >= template.slotCount) {
-                val maxPageNum = pDao.getMaxPageNumber(template.id, template.version) ?: 0
-                val newPageEntity = PrintPageEntity(
-                    templateId = template.id,
-                    templateVersion = template.version,
-                    templateSnapshotJson = snapshotJson,
-                    pageNumber = maxPageNum + 1,
-                    slotCount = template.slotCount,
-                    createdAt = System.currentTimeMillis(),
-                    status = PrintPageStatus.INCOMPLETE.name
+                if (incompletePage == null || currentItemsInIncompletePage.size >= template.slotCount) {
+                    val maxPageNum = pDao.getMaxPageNumber(template.id, template.version) ?: 0
+                    val newPageEntity = PrintPageEntity(
+                        templateId = template.id,
+                        templateVersion = template.version,
+                        templateSnapshotJson = snapshotJson,
+                        pageNumber = maxPageNum + 1,
+                        slotCount = template.slotCount,
+                        createdAt = System.currentTimeMillis(),
+                        status = PrintPageStatus.INCOMPLETE.name
+                    )
+                    pageId = pDao.insertPage(newPageEntity)
+                    slotIndex = 0
+                    currentItemsInIncompletePage = emptyList()
+                } else {
+                    pageId = incompletePage.id
+                    val occupiedSlots = currentItemsInIncompletePage.map { it.slotIndex }.toSet()
+                    slotIndex = (0 until template.slotCount).firstOrNull { it !in occupiedSlots } ?: currentItemsInIncompletePage.size
+                }
+
+                val itemEntity = PrintItemEntity(
+                    pageId = pageId,
+                    slotIndex = slotIndex,
+                    photoUri = photoUri,
+                    sequence = currentSeq++,
+                    status = PrintItemStatus.PENDING.name
                 )
-                pageId = pDao.insertPage(newPageEntity)
-                slotIndex = 0
-                currentItemsInIncompletePage = emptyList()
-            } else {
-                pageId = incompletePage.id
-                val occupiedSlots = currentItemsInIncompletePage.map { it.slotIndex }.toSet()
-                slotIndex = (0 until template.slotCount).firstOrNull { it !in occupiedSlots } ?: currentItemsInIncompletePage.size
-            }
+                val insertedId = iDao.insertItem(itemEntity)
+                insertedItemIds.add(insertedId)
 
-            val itemEntity = PrintItemEntity(
-                pageId = pageId,
-                slotIndex = slotIndex,
-                photoUri = photoUri,
-                sequence = currentSeq++,
-                status = PrintItemStatus.PENDING.name
-            )
-            val insertedId = iDao.insertItem(itemEntity)
-            insertedItemIds.add(insertedId)
-
-            val totalItemsNow = currentItemsInIncompletePage.size + 1
-            if (totalItemsNow >= template.slotCount) {
-                pDao.updatePageStatus(pageId, PrintPageStatus.READY.name)
-                val readyTime = System.currentTimeMillis()
-                val existingPage = pDao.getPageById(pageId)
-                if (existingPage != null) {
-                    pDao.updatePage(existingPage.copy(readyAt = readyTime, status = PrintPageStatus.READY.name))
+                val totalItemsNow = currentItemsInIncompletePage.size + 1
+                if (totalItemsNow >= template.slotCount) {
+                    pDao.updatePageStatus(pageId, PrintPageStatus.READY.name)
+                    val readyTime = System.currentTimeMillis()
+                    val existingPage = pDao.getPageById(pageId)
+                    if (existingPage != null) {
+                        pDao.updatePage(existingPage.copy(readyAt = readyTime, status = PrintPageStatus.READY.name))
+                    }
                 }
             }
-        }
 
-        insertedItemIds
+            insertedItemIds
+        }
     }
 
     open fun getQueueCountsFlow(): Flow<QueueCounts> {
