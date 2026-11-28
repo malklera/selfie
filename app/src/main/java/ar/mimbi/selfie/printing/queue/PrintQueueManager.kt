@@ -113,6 +113,7 @@ class PrintQueueManager(
             val pagesToProcess = repository.getPagesByIds(pageIds)
             if (pagesToProcess.isEmpty()) return@withLock false
 
+            val templateCache = mutableMapOf<Long, PrintTemplate>()
             val eligiblePages = mutableListOf<PrintPage>()
 
             for (page in pagesToProcess) {
@@ -136,6 +137,7 @@ class PrintQueueManager(
 
                 if (page.items.isEmpty()) continue
 
+                templateCache[page.id] = template
                 eligiblePages.add(page)
             }
 
@@ -143,7 +145,7 @@ class PrintQueueManager(
 
             // Group pages by compatible print attributes
             val groupedPages = eligiblePages.groupBy { page ->
-                val template = page.getTemplateSnapshot()
+                val template = templateCache[page.id] ?: page.getTemplateSnapshot()
                 if (template != null) {
                     "${template.mediaSize.name}_${template.widthCm}_${template.heightCm}_${template.dpi}_${template.colorMode.name}"
                 } else ""
@@ -178,7 +180,7 @@ class PrintQueueManager(
                         val renderedPages = mutableListOf<PrintPage>()
 
                         for (page in pageBatch) {
-                            val template = page.getTemplateSnapshot() ?: continue
+                            val template = templateCache[page.id] ?: page.getTemplateSnapshot() ?: continue
                             val pdfWidth = (template.widthCm / 2.54f * 72f).roundToInt().coerceAtLeast(100)
                             val pdfHeight = (template.heightCm / 2.54f * 72f).roundToInt().coerceAtLeast(100)
 
@@ -242,7 +244,8 @@ class PrintQueueManager(
                             continue
                         }
 
-                        val firstTemplate = renderedPages.first().getTemplateSnapshot() ?: DefaultTemplates.TEMPLATE_FULL_WIDTH_SINGLE
+                        val firstPage = renderedPages.firstOrNull()
+                        val firstTemplate = (firstPage?.id?.let { templateCache[it] } ?: firstPage?.getTemplateSnapshot()) ?: DefaultTemplates.TEMPLATE_FULL_WIDTH_SINGLE
                         val isLandscape = firstTemplate.widthCm > firstTemplate.heightCm
                         val mediaSize = firstTemplate.mediaSize.toAndroidMediaSize(isLandscape)
                         val colorMode = firstTemplate.colorMode.toAndroidColorMode()

@@ -61,10 +61,7 @@ This document is analysis only. No application code was changed.
 
 ## 4. Print pipeline (secondary, but can take the whole device down)
 
-8. 
-9. **Parse the template snapshot once per page.** `getTemplateSnapshot()` deserializes JSON
-   each time it is called (`PrintPage.kt:27-33`) — it is called in grouping, in the render
-   loop and again for `firstTemplate`. Cache the parsed template per page id for the job.
+9. 
 10. **Enqueue is not transactional.** `PrintQueueRepository.enqueuePhotos`
     (`:41-100`) performs `getLastItem`, `getLatestIncompletePage`, `insertItem`,
     `updatePage` in a loop without a transaction. Wrap in `db.withTransaction { }` to avoid

@@ -1,5 +1,7 @@
 package ar.mimbi.selfie.printing.model
 
+import ar.mimbi.selfie.printing.template.DefaultTemplates
+
 data class PrintPage(
     val id: Long = 0,
     val templateId: Int,
@@ -21,10 +23,13 @@ data class PrintPage(
     val headerText: String
         get() = "Página $pageNumber - Plantilla $templateId - $itemCount/$slotCount fotos - ${status.labelSpanish}"
 
-    fun getTemplateSnapshot(): PrintTemplate? {
+    private val cachedTemplateSnapshot: PrintTemplate? by lazy {
         if (templateSnapshotJson.isBlank()) {
-            return ar.mimbi.selfie.printing.template.DefaultTemplates.getById(templateId)
+            DefaultTemplates.getById(templateId)
+        } else {
+            PrintTemplateSnapshot.deserialize(templateSnapshotJson)
         }
-        return PrintTemplateSnapshot.deserialize(templateSnapshotJson)
     }
+
+    fun getTemplateSnapshot(): PrintTemplate? = cachedTemplateSnapshot
 }

@@ -9,6 +9,7 @@ import kotlinx.coroutines.*
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -234,6 +235,28 @@ class PrintQueueTest {
         )
 
         assertNull(page.getTemplateSnapshot())
+    }
+
+    @Test
+    fun testPrintPageGetTemplateSnapshotCachesInstance() {
+        val template = DefaultTemplates.TEMPLATE_4_PHOTOS
+        val validJson = PrintTemplateSnapshot.serialize(template)
+
+        val page = PrintPage(
+            id = 1L,
+            templateId = template.id,
+            templateVersion = template.version,
+            templateSnapshotJson = validJson,
+            pageNumber = 1,
+            slotCount = template.slotCount,
+            status = PrintPageStatus.READY
+        )
+
+        val snapshot1 = page.getTemplateSnapshot()
+        val snapshot2 = page.getTemplateSnapshot()
+
+        assertNotNull(snapshot1)
+        assertSame(snapshot1, snapshot2)
     }
 
     @Test
