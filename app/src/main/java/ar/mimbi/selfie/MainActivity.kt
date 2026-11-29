@@ -28,6 +28,9 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import ar.mimbi.selfie.data.AppConfig
 import ar.mimbi.selfie.data.CameraResolutionHelper
 import ar.mimbi.selfie.data.ConfigDataStore
@@ -124,6 +127,21 @@ fun SelfieApp(configDataStore: ConfigDataStore) {
         val database = AppDatabase.getDatabase(context)
         val repository = PrintQueueRepository(database, configDataStore)
         PrintQueueManager(repository, context = context)
+    }
+
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                scope.launch {
+                    printQueueManager.syncSentJobs(context)
+                }
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
     }
 
     val activeTemplate by printQueueManager.activeTemplateFlow.collectAsState(initial = DefaultTemplates.TEMPLATE_FULL_WIDTH_SINGLE)

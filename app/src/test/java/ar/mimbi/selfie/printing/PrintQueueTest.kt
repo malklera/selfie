@@ -335,4 +335,12 @@ class PrintQueueTest {
 
         assertEquals(expectedDelays, actualDelays)
     }
+
+    @Test
+    fun testSyncSentJobsHandlesNullDatabaseGracefully() {
+        runBlocking {
+            val repo = PrintQueueRepository(database = null, configDataStore = null)
+            repo.syncSentJobs()
+        }
+    }
 }

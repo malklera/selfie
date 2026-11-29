@@ -28,10 +28,7 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlin.time.Duration.Companion.milliseconds
 import androidx.core.net.toUri
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.ProcessLifecycleOwner
 
 class PrintQueueManager(
     val repository: PrintQueueRepository,
@@ -52,6 +49,10 @@ class PrintQueueManager(
 
     fun getPagesByFilterFlow(filterStatus: String?, limit: Int = 100): Flow<List<PrintPage>> {
         return repository.getPagesByFilterFlow(filterStatus, limit)
+    }
+
+    suspend fun syncSentJobs(context: Context) = withContext(Dispatchers.IO) {
+        repository.syncSentJobs(context)
     }
 
     init {
@@ -284,33 +285,27 @@ class PrintQueueManager(
                                 val maxWaitMs = 300_000L
 
                                 while (waitedMs < maxWaitMs) {
-                                    if (!isAppInForeground()) {
-                                        Log.d(TAG, "Stopping print job polling for $jobIdString: app in background")
-                                        break
-                                    }
-
                                     delay(delayMs)
                                     waitedMs += delayMs
 
-                                    if (!isAppInForeground()) {
-                                        Log.d(TAG, "Stopping print job polling for $jobIdString: app went to background during delay")
-                                        break
-                                    }
+                                    val info = try { printJob.info } catch (_: Exception) { null }
+                                    val state = info?.state ?: -1
 
-                                    val info = printJob.info
-                                    val state = info.state
-                                    if (state == PrintJobInfo.STATE_COMPLETED) {
+                                    if (state == PrintJobInfo.STATE_COMPLETED || printJob.isCompleted) {
+                                        Log.d(TAG, "Print job $jobIdString completed: updating status to PRINTED")
                                         repository.updatePagesPrinted(renderedPageIds)
                                         break
-                                    } else if (state == PrintJobInfo.STATE_FAILED) {
+                                    } else if (state == PrintJobInfo.STATE_FAILED || printJob.isFailed) {
+                                        Log.d(TAG, "Print job $jobIdString failed: updating status to FAILED")
                                         repository.updatePageStatuses(renderedPageIds, PrintPageStatus.FAILED, "Impresión fallida en Android")
                                         break
-                                    } else if (state == PrintJobInfo.STATE_CANCELED) {
+                                    } else if (state == PrintJobInfo.STATE_CANCELED || printJob.isCancelled) {
+                                        Log.d(TAG, "Print job $jobIdString canceled: updating status to CANCELED")
                                         repository.updatePageStatuses(renderedPageIds, PrintPageStatus.CANCELED, "Trabajo cancelado por el usuario")
                                         break
                                     }
 
-                                    delayMs = (delayMs * 2).coerceAtMost(30_000L)
+                                    delayMs = (delayMs * 2).coerceAtMost(3000L)
                                 }
                             }
                         } else {
@@ -327,14 +322,6 @@ class PrintQueueManager(
             } finally {
                 clearBitmapCache(bitmapCache)
             }
-        }
-    }
-
-    private fun isAppInForeground(): Boolean {
-        return try {
-            ProcessLifecycleOwner.get().lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
-        } catch (_: Throwable) {
-            true
         }
     }
 

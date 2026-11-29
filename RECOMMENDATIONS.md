@@ -61,11 +61,7 @@ This document is analysis only. No application code was changed.
 
 ## 4. Print pipeline (secondary, but can take the whole device down)
 
-10. 
-11. **Room indices.** `PrintItemEntity` has no index on `pageId`, and `PrintPageEntity`
-    has none on `status` / `(templateId, templateVersion, status)`. Every queue flow scan
-    is a full-table scan plus per-page item queries. Add `@Index` and a migration (bump
-    `AppDatabase` version).
+11. 
 12. **Five COUNT flows** for `QueueCounts` (`PrintQueueRepository.kt:102-115`) re-run on
     every page change. Combine into one `SELECT status, COUNT(*) … GROUP BY status` query.
 13. **Full-bleed vs printer margins.** Templates assume zero margins; drivers usually

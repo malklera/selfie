@@ -257,9 +257,58 @@ open class PrintQueueRepository(
         }
     }
 
-    open suspend fun resetInFlightPagesToReadyOrIncomplete(context: Context? = null, printManager: PrintManager? = null) {
+    open suspend fun syncSentJobs(context: Context? = null, printManager: PrintManager? = null) {
         val pDao = pageDao ?: return
         val pm = printManager ?: (context?.getSystemService(Context.PRINT_SERVICE) as? PrintManager)
+
+        val sentPages = pDao.getPagesWithItemsByStatus(PrintPageStatus.SENT.name)
+        if (sentPages.isEmpty()) return
+
+        val printJobs = try {
+            pm?.printJobs ?: emptyList()
+        } catch (_: Exception) {
+            emptyList()
+        }
+
+        val jobsById = printJobs.associateBy { it.id.toString() }
+
+        for ((page, items) in sentPages) {
+            val jobId = page.lastPrintJobId
+            val matchingJob = if (jobId != null) jobsById[jobId] else null
+
+            if (matchingJob != null) {
+                when {
+                    matchingJob.info.state == PrintJobInfo.STATE_COMPLETED || matchingJob.isCompleted -> {
+                        updatePagesPrinted(listOf(page.id))
+                    }
+                    matchingJob.info.state == PrintJobInfo.STATE_FAILED || matchingJob.isFailed -> {
+                        updatePageStatuses(listOf(page.id), PrintPageStatus.FAILED, "Impresión fallida en Android")
+                    }
+                    matchingJob.info.state == PrintJobInfo.STATE_CANCELED || matchingJob.isCancelled -> {
+                        updatePageStatuses(listOf(page.id), PrintPageStatus.CANCELED, "Trabajo cancelado por el usuario")
+                    }
+                    else -> {
+                        // Retain SENT state while job is active in Android PrintManager
+                    }
+                }
+            } else if (jobId != null) {
+                // Job was submitted to Android PrintManager and is no longer active in printJobs list
+                // (Android PrintManager purges completed jobs after finishing)
+                updatePagesPrinted(listOf(page.id))
+            } else {
+                val itemsCount = items.size
+                val newStatus = if (itemsCount >= page.slotCount || page.wasPartial) {
+                    PrintPageStatus.READY
+                } else {
+                    PrintPageStatus.INCOMPLETE
+                }
+                updatePageStatuses(listOf(page.id), newStatus)
+            }
+        }
+    }
+
+    open suspend fun resetInFlightPagesToReadyOrIncomplete(context: Context? = null, printManager: PrintManager? = null) {
+        val pDao = pageDao ?: return
 
         val printingPages = pDao.getPagesWithItemsByStatus(PrintPageStatus.PRINTING.name)
         for ((page, items) in printingPages) {
@@ -272,46 +321,7 @@ open class PrintQueueRepository(
             updatePageStatuses(listOf(page.id), newStatus)
         }
 
-        val sentPages = pDao.getPagesWithItemsByStatus(PrintPageStatus.SENT.name)
-        if (sentPages.isNotEmpty()) {
-            val printJobs = try {
-                pm?.printJobs ?: emptyList()
-            } catch (_: Exception) {
-                emptyList()
-            }
-
-            val jobsById = printJobs.associateBy { it.id.toString() }
-
-            for ((page, items) in sentPages) {
-                val jobId = page.lastPrintJobId
-                val matchingJob = if (jobId != null) jobsById[jobId] else null
-
-                if (matchingJob != null) {
-                    when (matchingJob.info.state) {
-                        PrintJobInfo.STATE_COMPLETED -> {
-                            updatePagesPrinted(listOf(page.id))
-                        }
-                        PrintJobInfo.STATE_FAILED -> {
-                            updatePageStatuses(listOf(page.id), PrintPageStatus.FAILED, "Impresión fallida en Android")
-                        }
-                        PrintJobInfo.STATE_CANCELED -> {
-                            updatePageStatuses(listOf(page.id), PrintPageStatus.CANCELED, "Trabajo cancelado por el usuario")
-                        }
-                        else -> {
-                            // Retain SENT state while job is active in Android PrintManager
-                        }
-                    }
-                } else {
-                    val itemsCount = items.size
-                    val newStatus = if (itemsCount >= page.slotCount || page.wasPartial) {
-                        PrintPageStatus.READY
-                    } else {
-                        PrintPageStatus.INCOMPLETE
-                    }
-                    updatePageStatuses(listOf(page.id), newStatus)
-                }
-            }
-        }
+        syncSentJobs(context = context, printManager = printManager)
     }
 
     private fun mapToDomainPage(withItems: PrintPageWithItems): PrintPage {
