@@ -17,7 +17,6 @@ This document is analysis only. No application code was changed.
 
 | Resource | Observation | Recommendation |
 |---|---|---|
-| Coil | Default caches; no explicit sizing/limit | Set an explicit `ImageLoader` with a memory cache sized to the device and `diskCache(null)` (or small) — only 2–3 local images are ever shown |
 | `getNativeSizes` | Runs on Main during composition (`MainActivity.kt:147`, `ConfigurationScreen.kt:107`) | Move to `Dispatchers.IO` behind a cached repository; it calls the camera service binder |
 | Recomposition | `SelfieApp` always collects `activeTemplateFlow` (`MainActivity.kt:145`) even on the cover | Collect only inside config screens |
 | Camera executor | Created and shut down with the screen | Use one app-scoped single-thread executor |
