@@ -11,7 +11,6 @@ import ar.mimbi.selfie.printing.persistence.*
 import ar.mimbi.selfie.printing.template.DefaultTemplates
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.flowOf
@@ -107,15 +106,24 @@ open class PrintQueueRepository(
 
     open fun getQueueCountsFlow(): Flow<QueueCounts> {
         val pDao = pageDao ?: return flowOf(QueueCounts())
-        return combine(
-            pDao.getTotalCountFlow(),
-            pDao.getReadyCountFlow(),
-            pDao.getIncompleteCountFlow(),
-            pDao.getPrintedCountFlow(),
-            pDao.getFailedOrCanceledCountFlow()
-        ) { total, ready, incomplete, printed, failed ->
-            QueueCounts(total = total, ready = ready, incomplete = incomplete, printed = printed, failed = failed)
-        }
+        return pDao.getStatusCountsFlow()
+            .map { list ->
+                var total = 0
+                var ready = 0
+                var incomplete = 0
+                var printed = 0
+                var failed = 0
+                for (item in list) {
+                    total += item.count
+                    when (item.status) {
+                        "READY" -> ready += item.count
+                        "INCOMPLETE" -> incomplete += item.count
+                        "PRINTED" -> printed += item.count
+                        "FAILED", "CANCELED" -> failed += item.count
+                    }
+                }
+                QueueCounts(total = total, ready = ready, incomplete = incomplete, printed = printed, failed = failed)
+            }
             .distinctUntilChanged()
             .flowOn(Dispatchers.Default)
     }

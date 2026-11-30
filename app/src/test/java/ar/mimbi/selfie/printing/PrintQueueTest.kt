@@ -6,6 +6,7 @@ import ar.mimbi.selfie.printing.queue.PrintQueueManager
 import ar.mimbi.selfie.printing.queue.PrintQueueRepository
 import ar.mimbi.selfie.printing.template.DefaultTemplates
 import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.first
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -341,6 +342,19 @@ class PrintQueueTest {
         runBlocking {
             val repo = PrintQueueRepository(database = null, configDataStore = null)
             repo.syncSentJobs()
+        }
+    }
+
+    @Test
+    fun testGetQueueCountsFlowWithNullDatabase() {
+        runBlocking {
+            val repo = PrintQueueRepository(database = null, configDataStore = null)
+            val counts = repo.getQueueCountsFlow().first()
+            assertEquals(0, counts.total)
+            assertEquals(0, counts.ready)
+            assertEquals(0, counts.incomplete)
+            assertEquals(0, counts.printed)
+            assertEquals(0, counts.failed)
         }
     }
 }

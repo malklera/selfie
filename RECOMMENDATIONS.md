@@ -61,9 +61,7 @@ This document is analysis only. No application code was changed.
 
 ## 4. Print pipeline (secondary, but can take the whole device down)
 
-11. 
-12. **Five COUNT flows** for `QueueCounts` (`PrintQueueRepository.kt:102-115`) re-run on
-    every page change. Combine into one `SELECT status, COUNT(*) … GROUP BY status` query.
+12. 
 13. **Full-bleed vs printer margins.** Templates assume zero margins; drivers usually
     reserve 3–5 mm, so photos are scaled/clipped at the edges. Add a configurable safe
     area (or document a borderless-capable printer requirement) for print quality.

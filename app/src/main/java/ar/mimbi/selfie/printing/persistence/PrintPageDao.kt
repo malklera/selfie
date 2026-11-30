@@ -8,6 +8,11 @@ import androidx.room.Transaction
 import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
 
+data class StatusCount(
+    val status: String,
+    val count: Int
+)
+
 @Dao
 interface PrintPageDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
@@ -37,20 +42,8 @@ interface PrintPageDao {
     @Query("SELECT MAX(pageNumber) FROM print_pages WHERE templateId = :templateId AND templateVersion = :templateVersion")
     suspend fun getMaxPageNumber(templateId: Int, templateVersion: Int): Int?
 
-    @Query("SELECT COUNT(*) FROM print_pages")
-    fun getTotalCountFlow(): Flow<Int>
-
-    @Query("SELECT COUNT(*) FROM print_pages WHERE status = 'READY'")
-    fun getReadyCountFlow(): Flow<Int>
-
-    @Query("SELECT COUNT(*) FROM print_pages WHERE status = 'INCOMPLETE'")
-    fun getIncompleteCountFlow(): Flow<Int>
-
-    @Query("SELECT COUNT(*) FROM print_pages WHERE status = 'PRINTED'")
-    fun getPrintedCountFlow(): Flow<Int>
-
-    @Query("SELECT COUNT(*) FROM print_pages WHERE status = 'FAILED' OR status = 'CANCELED'")
-    fun getFailedOrCanceledCountFlow(): Flow<Int>
+    @Query("SELECT status, COUNT(*) AS count FROM print_pages GROUP BY status")
+    fun getStatusCountsFlow(): Flow<List<StatusCount>>
 
     @Transaction
     @Query("SELECT * FROM print_pages ORDER BY createdAt DESC, pageNumber DESC, id DESC LIMIT :limit")
