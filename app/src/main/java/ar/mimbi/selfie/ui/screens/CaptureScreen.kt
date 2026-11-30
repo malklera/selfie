@@ -67,6 +67,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import ar.mimbi.selfie.data.AppConfig
 import ar.mimbi.selfie.data.CameraResolutionHelper
+import ar.mimbi.selfie.data.CameraResolutionRepository
 import ar.mimbi.selfie.data.DecorationFit
 import ar.mimbi.selfie.data.ErrorLogger
 import ar.mimbi.selfie.data.FixedAspect
@@ -160,9 +161,17 @@ fun CaptureScreen(
 
     val saveMutex = remember { Mutex() }
 
-    val selectedResolution = remember(config.inputResolution) {
-        CameraResolutionHelper.parseResolution(config.inputResolution)
-            ?: CameraResolutionHelper.getMaxResolution(context)
+    var selectedResolution by remember(config.inputResolution) {
+        mutableStateOf(
+            CameraResolutionHelper.parseResolution(config.inputResolution)
+                ?: CameraResolutionRepository.getMaxResolutionCached(context)
+        )
+    }
+
+    LaunchedEffect(config.inputResolution, context) {
+        if (selectedResolution == null) {
+            selectedResolution = CameraResolutionRepository.getMaxResolution(context)
+        }
     }
 
     var realSensorSize by remember { mutableStateOf<Size?>(null) }
@@ -221,15 +230,16 @@ fun CaptureScreen(
 
     val imageCapture = remember(selectedResolution) {
         val resolutionSelectorBuilder = ResolutionSelector.Builder()
-        if (selectedResolution != null) {
+        val res = selectedResolution
+        if (res != null) {
             val sensorSize = Size(
-                maxOf(selectedResolution.width, selectedResolution.height),
-                minOf(selectedResolution.width, selectedResolution.height)
+                maxOf(res.width, res.height),
+                minOf(res.width, res.height)
             )
             resolutionSelectorBuilder.setResolutionStrategy(
                 ResolutionStrategy(sensorSize, ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER)
             )
-            val aspectStrategy = if (selectedResolution.is3To4) {
+            val aspectStrategy = if (res.is3To4) {
                 AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY
             } else {
                 AspectRatioStrategy.RATIO_16_9_FALLBACK_AUTO_STRATEGY
@@ -290,8 +300,9 @@ fun CaptureScreen(
             )
 
             val previewSelectorBuilder = ResolutionSelector.Builder()
-            if (selectedResolution != null) {
-                val aspectStrategy = if (selectedResolution.is3To4) {
+            val res = selectedResolution
+            if (res != null) {
+                val aspectStrategy = if (res.is3To4) {
                     AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY
                 } else {
                     AspectRatioStrategy.RATIO_16_9_FALLBACK_AUTO_STRATEGY

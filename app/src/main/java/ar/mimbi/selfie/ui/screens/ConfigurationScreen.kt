@@ -56,11 +56,13 @@ import ar.mimbi.selfie.data.AppConfig
 import ar.mimbi.selfie.data.AppOrientation
 import ar.mimbi.selfie.data.CameraResolution
 import ar.mimbi.selfie.data.CameraResolutionHelper
+import ar.mimbi.selfie.data.CameraResolutionRepository
 import ar.mimbi.selfie.data.ConfigSessionState
 import ar.mimbi.selfie.data.DecorationFit
 import ar.mimbi.selfie.data.ErrorLogger
 import ar.mimbi.selfie.data.FixedAspect
 import ar.mimbi.selfie.data.ImageGeometryHelper
+import ar.mimbi.selfie.data.NativeSizes
 import ar.mimbi.selfie.data.PreviewFit
 import ar.mimbi.selfie.data.UserActionTracker
 import kotlinx.coroutines.Dispatchers
@@ -104,8 +106,13 @@ fun ConfigurationScreen(
         }
     }
 
-    val nativeSizes = remember { CameraResolutionHelper.getNativeSizes(context) }
-    val defaultResKey = remember { nativeSizes.sizes.firstOrNull()?.key }
+    var nativeSizes by remember {
+        mutableStateOf(CameraResolutionRepository.getNativeSizesCached() ?: NativeSizes(4.0f / 3.0f, emptyList()))
+    }
+    LaunchedEffect(context) {
+        nativeSizes = CameraResolutionRepository.getNativeSizes(context)
+    }
+    val defaultResKey = remember(nativeSizes) { nativeSizes.sizes.firstOrNull()?.key }
 
     val activeSession = session ?: remember(initialConfig) {
         ConfigSessionState(initialConfig, 0, defaultResKey)

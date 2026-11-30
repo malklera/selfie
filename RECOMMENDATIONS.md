@@ -17,7 +17,6 @@ This document is analysis only. No application code was changed.
 
 | Resource | Observation | Recommendation |
 |---|---|---|
-| `getNativeSizes` | Runs on Main during composition (`MainActivity.kt:147`, `ConfigurationScreen.kt:107`) | Move to `Dispatchers.IO` behind a cached repository; it calls the camera service binder |
 | Recomposition | `SelfieApp` always collects `activeTemplateFlow` (`MainActivity.kt:145`) even on the cover | Collect only inside config screens |
 | Camera executor | Created and shut down with the screen | Use one app-scoped single-thread executor |
 | Build | `org.gradle.jvmargs=-Xmx2048m` with AGP 9 + KSP | `-Xmx4g`, enable `org.gradle.parallel=true` |

@@ -32,10 +32,11 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import ar.mimbi.selfie.data.AppConfig
-import ar.mimbi.selfie.data.CameraResolutionHelper
+import ar.mimbi.selfie.data.CameraResolutionRepository
 import ar.mimbi.selfie.data.ConfigDataStore
 import ar.mimbi.selfie.data.ConfigSessionState
 import ar.mimbi.selfie.data.ErrorLogger
+import ar.mimbi.selfie.data.NativeSizes
 import ar.mimbi.selfie.data.UserActionTracker
 import ar.mimbi.selfie.data.db.AppDatabase
 import ar.mimbi.selfie.printing.queue.PrintQueueManager
@@ -162,7 +163,12 @@ fun SelfieApp(configDataStore: ConfigDataStore) {
 
     val activeTemplate by printQueueManager.activeTemplateFlow.collectAsState(initial = DefaultTemplates.TEMPLATE_FULL_WIDTH_SINGLE)
 
-    val nativeSizes = remember(context) { CameraResolutionHelper.getNativeSizes(context) }
+    var nativeSizes by remember {
+        mutableStateOf(CameraResolutionRepository.getNativeSizesCached() ?: NativeSizes(4.0f / 3.0f, emptyList()))
+    }
+    LaunchedEffect(context) {
+        nativeSizes = CameraResolutionRepository.getNativeSizes(context)
+    }
     val defaultResKey = remember(nativeSizes) { nativeSizes.sizes.firstOrNull()?.key }
 
     var configSession by remember { mutableStateOf<ConfigSessionState?>(null) }
