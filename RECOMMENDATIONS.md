@@ -63,8 +63,6 @@ This document is analysis only. No application code was changed.
 
 | Resource | Observation | Recommendation |
 |---|---|---|
-| Back | No `BackHandler` on the cover → back exits to the launcher | Swallow back on `main`; require the PIN path to exit |
-| Error log | `ErrorLogger.log` inserts a row per event with no retention (`ErrorLogger.kt:19-31`) | Keep last N (e.g. 1 000) rows; prune on insert or at startup |
 | Error logger scope | `CoroutineScope(Dispatchers.IO)` without `SupervisorJob` | A single DB failure cancels logging for the rest of the process |
 | Print manager | Same: `CoroutineScope(Dispatchers.IO)` (`PrintQueueManager.kt:34`) | Add `SupervisorJob()`; move to an application-scoped service |
 | Print polling | 1 Hz × 5 min per job | Backoff + cancel when not resumed |

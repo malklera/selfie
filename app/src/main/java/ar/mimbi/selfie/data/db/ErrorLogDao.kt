@@ -15,4 +15,7 @@ interface ErrorLogDao {
 
     @Query("DELETE FROM error_logs")
     suspend fun clearAll(): Int
+
+    @Query("DELETE FROM error_logs WHERE id NOT IN (SELECT id FROM error_logs ORDER BY id DESC LIMIT :maxEntries)")
+    suspend fun prune(maxEntries: Int): Int
 }

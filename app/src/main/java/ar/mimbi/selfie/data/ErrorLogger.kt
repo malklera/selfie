@@ -10,11 +10,20 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
 object ErrorLogger {
+    const val MAX_LOGS = 1000
+
     private var database: AppDatabase? = null
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
 
     fun init(context: Context) {
         database = AppDatabase.getDatabase(context)
+        prune()
+    }
+
+    fun prune(maxEntries: Int = MAX_LOGS) {
+        scope.launch {
+            database?.errorLogDao()?.prune(maxEntries)
+        }
     }
 
     fun log(message: String) {
@@ -23,7 +32,7 @@ object ErrorLogger {
             buildCommit = BuildConfig.GIT_COMMIT,
             lastAction = UserActionTracker.lastAction,
             screen = UserActionTracker.currentScreen,
-            errorMessage = message
+            errorMessage = message,
         )
         
         scope.launch {
