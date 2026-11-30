@@ -5,12 +5,14 @@ import android.print.PrintJobInfo
 import android.print.PrintManager
 import androidx.room.withTransaction
 import ar.mimbi.selfie.data.ConfigDataStore
+import ar.mimbi.selfie.data.ErrorLogger
 import ar.mimbi.selfie.data.db.AppDatabase
 import ar.mimbi.selfie.printing.model.*
 import ar.mimbi.selfie.printing.persistence.*
 import ar.mimbi.selfie.printing.template.DefaultTemplates
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.flowOf
@@ -45,62 +47,67 @@ open class PrintQueueRepository(
         val pDao = pageDao ?: return@withContext emptyList()
         val iDao = itemDao ?: return@withContext emptyList()
 
-        db.withTransaction {
-            val insertedItemIds = mutableListOf<Long>()
-            val lastGlobalItem = iDao.getLastItem()
-            var currentSeq = (lastGlobalItem?.sequence ?: 0) + 1
+        try {
+            db.withTransaction {
+                val insertedItemIds = mutableListOf<Long>()
+                val lastGlobalItem = iDao.getLastItem()
+                var currentSeq = (lastGlobalItem?.sequence ?: 0) + 1
 
-            val snapshotJson = PrintTemplateSnapshot.serialize(template)
+                val snapshotJson = PrintTemplateSnapshot.serialize(template)
 
-            repeat(copies) {
-                val incompletePage = pDao.getLatestIncompletePage(template.id, template.version)
-                var currentItemsInIncompletePage = if (incompletePage != null) iDao.getItemsByPageId(incompletePage.id) else emptyList()
+                repeat(copies) {
+                    val incompletePage = pDao.getLatestIncompletePage(template.id, template.version)
+                    var currentItemsInIncompletePage = if (incompletePage != null) iDao.getItemsByPageId(incompletePage.id) else emptyList()
 
-                val pageId: Long
-                val slotIndex: Int
+                    val pageId: Long
+                    val slotIndex: Int
 
-                if (incompletePage == null || currentItemsInIncompletePage.size >= template.slotCount) {
-                    val maxPageNum = pDao.getMaxPageNumber(template.id, template.version) ?: 0
-                    val newPageEntity = PrintPageEntity(
-                        templateId = template.id,
-                        templateVersion = template.version,
-                        templateSnapshotJson = snapshotJson,
-                        pageNumber = maxPageNum + 1,
-                        slotCount = template.slotCount,
-                        createdAt = System.currentTimeMillis(),
-                        status = PrintPageStatus.INCOMPLETE.name
+                    if (incompletePage == null || currentItemsInIncompletePage.size >= template.slotCount) {
+                        val maxPageNum = pDao.getMaxPageNumber(template.id, template.version) ?: 0
+                        val newPageEntity = PrintPageEntity(
+                            templateId = template.id,
+                            templateVersion = template.version,
+                            templateSnapshotJson = snapshotJson,
+                            pageNumber = maxPageNum + 1,
+                            slotCount = template.slotCount,
+                            createdAt = System.currentTimeMillis(),
+                            status = PrintPageStatus.INCOMPLETE.name
+                        )
+                        pageId = pDao.insertPage(newPageEntity)
+                        slotIndex = 0
+                        currentItemsInIncompletePage = emptyList()
+                    } else {
+                        pageId = incompletePage.id
+                        val occupiedSlots = currentItemsInIncompletePage.map { it.slotIndex }.toSet()
+                        slotIndex = (0 until template.slotCount).firstOrNull { it !in occupiedSlots } ?: currentItemsInIncompletePage.size
+                    }
+
+                    val itemEntity = PrintItemEntity(
+                        pageId = pageId,
+                        slotIndex = slotIndex,
+                        photoUri = photoUri,
+                        sequence = currentSeq++,
+                        status = PrintItemStatus.PENDING.name
                     )
-                    pageId = pDao.insertPage(newPageEntity)
-                    slotIndex = 0
-                    currentItemsInIncompletePage = emptyList()
-                } else {
-                    pageId = incompletePage.id
-                    val occupiedSlots = currentItemsInIncompletePage.map { it.slotIndex }.toSet()
-                    slotIndex = (0 until template.slotCount).firstOrNull { it !in occupiedSlots } ?: currentItemsInIncompletePage.size
-                }
+                    val insertedId = iDao.insertItem(itemEntity)
+                    insertedItemIds.add(insertedId)
 
-                val itemEntity = PrintItemEntity(
-                    pageId = pageId,
-                    slotIndex = slotIndex,
-                    photoUri = photoUri,
-                    sequence = currentSeq++,
-                    status = PrintItemStatus.PENDING.name
-                )
-                val insertedId = iDao.insertItem(itemEntity)
-                insertedItemIds.add(insertedId)
-
-                val totalItemsNow = currentItemsInIncompletePage.size + 1
-                if (totalItemsNow >= template.slotCount) {
-                    pDao.updatePageStatus(pageId, PrintPageStatus.READY.name)
-                    val readyTime = System.currentTimeMillis()
-                    val existingPage = pDao.getPageById(pageId)
-                    if (existingPage != null) {
-                        pDao.updatePage(existingPage.copy(readyAt = readyTime, status = PrintPageStatus.READY.name))
+                    val totalItemsNow = currentItemsInIncompletePage.size + 1
+                    if (totalItemsNow >= template.slotCount) {
+                        pDao.updatePageStatus(pageId, PrintPageStatus.READY.name)
+                        val readyTime = System.currentTimeMillis()
+                        val existingPage = pDao.getPageById(pageId)
+                        if (existingPage != null) {
+                            pDao.updatePage(existingPage.copy(readyAt = readyTime, status = PrintPageStatus.READY.name))
+                        }
                     }
                 }
-            }
 
-            insertedItemIds
+                insertedItemIds
+            }
+        } catch (e: Exception) {
+            ErrorLogger.log("Error al encolar fotos: ${e.message}")
+            emptyList()
         }
     }
 
@@ -125,6 +132,7 @@ open class PrintQueueRepository(
                 QueueCounts(total = total, ready = ready, incomplete = incomplete, printed = printed, failed = failed)
             }
             .distinctUntilChanged()
+            .catch { emit(QueueCounts()) }
             .flowOn(Dispatchers.Default)
     }
 
@@ -140,6 +148,7 @@ open class PrintQueueRepository(
         return sourceFlow
             .distinctUntilChanged()
             .map { list -> list.map { mapToDomainPage(it) } }
+            .catch { emit(emptyList()) }
             .flowOn(Dispatchers.Default)
     }
 
@@ -150,23 +159,37 @@ open class PrintQueueRepository(
     open suspend fun getPagesByIds(ids: List<Long>): List<PrintPage> {
         if (ids.isEmpty()) return emptyList()
         val pDao = pageDao ?: return emptyList()
-        return pDao.getPagesWithItemsByIds(ids).map { mapToDomainPage(it) }
+        return try {
+            pDao.getPagesWithItemsByIds(ids).map { mapToDomainPage(it) }
+        } catch (e: Exception) {
+            ErrorLogger.log("Error al obtener páginas por IDs: ${e.message}")
+            emptyList()
+        }
     }
 
     open suspend fun getAllReadyPages(): List<PrintPage> {
         val pDao = pageDao ?: return emptyList()
-        return pDao.getPagesWithItemsByStatus(PrintPageStatus.READY.name).map { mapToDomainPage(it) }
+        return try {
+            pDao.getPagesWithItemsByStatus(PrintPageStatus.READY.name).map { mapToDomainPage(it) }
+        } catch (e: Exception) {
+            ErrorLogger.log("Error al obtener páginas listas: ${e.message}")
+            emptyList()
+        }
     }
 
     open suspend fun getFailedOrCanceledPages(): List<PrintPage> {
         val pDao = pageDao ?: return emptyList()
-        return pDao.getFailedOrCanceledPagesWithItems().map { mapToDomainPage(it) }
+        return try {
+            pDao.getFailedOrCanceledPagesWithItems().map { mapToDomainPage(it) }
+        } catch (e: Exception) {
+            ErrorLogger.log("Error al obtener páginas fallidas/canceladas: ${e.message}")
+            emptyList()
+        }
     }
 
     open suspend fun updatePageStatuses(pageIds: List<Long>, status: PrintPageStatus, statusMessage: String? = null) {
         if (pageIds.isEmpty()) return
-        val db = database ?: run {
-            pageDao?.updatePageStatuses(pageIds, status.name, statusMessage)
+        try {
             val itemStatus = when (status) {
                 PrintPageStatus.INCOMPLETE, PrintPageStatus.READY -> PrintItemStatus.PENDING
                 PrintPageStatus.SENT -> PrintItemStatus.SENT
@@ -176,92 +199,111 @@ open class PrintQueueRepository(
                 PrintPageStatus.FAILED -> PrintItemStatus.FAILED
                 PrintPageStatus.CANCELED -> PrintItemStatus.CANCELED
             }
-            itemDao?.updateItemStatusesForPages(pageIds, itemStatus.name)
-            return
-        }
+            val db = database ?: run {
+                pageDao?.updatePageStatuses(pageIds, status.name, statusMessage)
+                itemDao?.updateItemStatusesForPages(pageIds, itemStatus.name)
+                return
+            }
 
-        val itemStatus = when (status) {
-            PrintPageStatus.INCOMPLETE, PrintPageStatus.READY -> PrintItemStatus.PENDING
-            PrintPageStatus.SENT -> PrintItemStatus.SENT
-            PrintPageStatus.PRINTING -> PrintItemStatus.PRINTING
-            PrintPageStatus.BLOCKED -> PrintItemStatus.BLOCKED
-            PrintPageStatus.PRINTED -> PrintItemStatus.PRINTED
-            PrintPageStatus.FAILED -> PrintItemStatus.FAILED
-            PrintPageStatus.CANCELED -> PrintItemStatus.CANCELED
-        }
-
-        db.withTransaction {
-            pageDao?.updatePageStatuses(pageIds, status.name, statusMessage)
-            itemDao?.updateItemStatusesForPages(pageIds, itemStatus.name)
+            db.withTransaction {
+                pageDao?.updatePageStatuses(pageIds, status.name, statusMessage)
+                itemDao?.updateItemStatusesForPages(pageIds, itemStatus.name)
+            }
+        } catch (e: Exception) {
+            ErrorLogger.log("Error al actualizar estados de páginas: ${e.message}")
         }
     }
 
     open suspend fun markPageWasPartial(pageId: Long) {
         val pDao = pageDao ?: return
-        val existing = pDao.getPageById(pageId) ?: return
-        pDao.updatePage(existing.copy(wasPartial = true, status = PrintPageStatus.READY.name))
+        try {
+            val existing = pDao.getPageById(pageId) ?: return
+            pDao.updatePage(existing.copy(wasPartial = true, status = PrintPageStatus.READY.name))
+        } catch (e: Exception) {
+            ErrorLogger.log("Error al marcar página parcial: ${e.message}")
+        }
     }
 
     open suspend fun updatePageSentJob(pageIds: List<Long>, jobId: String?) {
         if (pageIds.isEmpty()) return
-        val db = database ?: run {
-            pageDao?.updatePageSentJob(pageIds, PrintPageStatus.SENT.name, jobId)
-            itemDao?.updateItemStatusesForPages(pageIds, PrintItemStatus.SENT.name)
-            return
-        }
-        db.withTransaction {
-            pageDao?.updatePageSentJob(pageIds, PrintPageStatus.SENT.name, jobId)
-            itemDao?.updateItemStatusesForPages(pageIds, PrintItemStatus.SENT.name)
+        try {
+            val db = database ?: run {
+                pageDao?.updatePageSentJob(pageIds, PrintPageStatus.SENT.name, jobId)
+                itemDao?.updateItemStatusesForPages(pageIds, PrintItemStatus.SENT.name)
+                return
+            }
+            db.withTransaction {
+                pageDao?.updatePageSentJob(pageIds, PrintPageStatus.SENT.name, jobId)
+                itemDao?.updateItemStatusesForPages(pageIds, PrintItemStatus.SENT.name)
+            }
+        } catch (e: Exception) {
+            ErrorLogger.log("Error al actualizar trabajo enviado de páginas: ${e.message}")
         }
     }
 
     open suspend fun updatePagesPrinted(pageIds: List<Long>, printedAt: Long = System.currentTimeMillis()) {
         if (pageIds.isEmpty()) return
-        val db = database ?: run {
-            pageDao?.updatePagesPrintedInfo(pageIds, printedAt, PrintPageStatus.PRINTED.name)
-            itemDao?.updateItemStatusesForPages(pageIds, PrintItemStatus.PRINTED.name)
-            return
-        }
-        db.withTransaction {
-            pageDao?.updatePagesPrintedInfo(pageIds, printedAt, PrintPageStatus.PRINTED.name)
-            itemDao?.updateItemStatusesForPages(pageIds, PrintItemStatus.PRINTED.name)
+        try {
+            val db = database ?: run {
+                pageDao?.updatePagesPrintedInfo(pageIds, printedAt, PrintPageStatus.PRINTED.name)
+                itemDao?.updateItemStatusesForPages(pageIds, PrintItemStatus.PRINTED.name)
+                return
+            }
+            db.withTransaction {
+                pageDao?.updatePagesPrintedInfo(pageIds, printedAt, PrintPageStatus.PRINTED.name)
+                itemDao?.updateItemStatusesForPages(pageIds, PrintItemStatus.PRINTED.name)
+            }
+        } catch (e: Exception) {
+            ErrorLogger.log("Error al actualizar páginas impresas: ${e.message}")
         }
     }
 
     open suspend fun deletePages(pageIds: List<Long>) {
         if (pageIds.isEmpty()) return
-        val db = database ?: run {
-            itemDao?.deleteItemsByPageIds(pageIds)
-            pageDao?.deletePages(pageIds)
-            return
-        }
-        db.withTransaction {
-            itemDao?.deleteItemsByPageIds(pageIds)
-            pageDao?.deletePages(pageIds)
+        try {
+            val db = database ?: run {
+                itemDao?.deleteItemsByPageIds(pageIds)
+                pageDao?.deletePages(pageIds)
+                return
+            }
+            db.withTransaction {
+                itemDao?.deleteItemsByPageIds(pageIds)
+                pageDao?.deletePages(pageIds)
+            }
+        } catch (e: Exception) {
+            ErrorLogger.log("Error al eliminar páginas: ${e.message}")
         }
     }
 
     open suspend fun clearPrintedPages() {
-        val db = database ?: run {
-            itemDao?.deletePrintedItems()
-            pageDao?.deletePrintedPages()
-            return
-        }
-        db.withTransaction {
-            itemDao?.deletePrintedItems()
-            pageDao?.deletePrintedPages()
+        try {
+            val db = database ?: run {
+                itemDao?.deletePrintedItems()
+                pageDao?.deletePrintedPages()
+                return
+            }
+            db.withTransaction {
+                itemDao?.deletePrintedItems()
+                pageDao?.deletePrintedPages()
+            }
+        } catch (e: Exception) {
+            ErrorLogger.log("Error al limpiar páginas impresas: ${e.message}")
         }
     }
 
     open suspend fun clearQueue() {
-        val db = database ?: run {
-            itemDao?.deleteAllItems()
-            pageDao?.deleteAllPages()
-            return
-        }
-        db.withTransaction {
-            itemDao?.deleteAllItems()
-            pageDao?.deleteAllPages()
+        try {
+            val db = database ?: run {
+                itemDao?.deleteAllItems()
+                pageDao?.deleteAllPages()
+                return
+            }
+            db.withTransaction {
+                itemDao?.deleteAllItems()
+                pageDao?.deleteAllPages()
+            }
+        } catch (e: Exception) {
+            ErrorLogger.log("Error al limpiar la cola de impresión: ${e.message}")
         }
     }
 

@@ -63,7 +63,6 @@ This document is analysis only. No application code was changed.
 
 | Resource | Observation | Recommendation |
 |---|---|---|
-| Print manager | Same: `CoroutineScope(Dispatchers.IO)` (`PrintQueueManager.kt:34`) | Add `SupervisorJob()`; move to an application-scoped service |
 | Print polling | 1 Hz × 5 min per job | Backoff + cancel when not resumed |
 | URI grants | `takePersistableUriPermission` on every cover/box/folder pick (`ConfigurationScreen.kt:182-225`) with no release | Release the previous grant when replacing; the 128-grant quota is finite and silent failures follow |
 | Coil | Default caches; no explicit sizing/limit | Set an explicit `ImageLoader` with a memory cache sized to the device and `diskCache(null)` (or small) — only 2–3 local images are ever shown |

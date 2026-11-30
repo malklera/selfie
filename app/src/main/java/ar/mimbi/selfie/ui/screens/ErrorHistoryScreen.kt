@@ -24,6 +24,7 @@ import ar.mimbi.selfie.data.db.AppDatabase
 import ar.mimbi.selfie.data.db.ErrorLog
 import ar.mimbi.selfie.ui.components.EnforceAppOrientation
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
@@ -33,14 +34,17 @@ import java.util.*
 @Composable
 fun ErrorHistoryScreen(
     appOrientation: AppOrientation? = null,
-    onBack: () -> Unit
+    onBack: () -> Unit,
 ) {
     EnforceAppOrientation(appOrientation)
 
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val database = remember { AppDatabase.getDatabase(context) }
-    val logs by database.errorLogDao().getAllLogs().collectAsState(initial = emptyList())
+    val logsFlow = remember(database) {
+        database.errorLogDao().getAllLogs().catch { emit(emptyList()) }
+    }
+    val logs by logsFlow.collectAsState(initial = emptyList())
 
     Scaffold(
         topBar = {
@@ -55,10 +59,14 @@ fun ErrorHistoryScreen(
                     if (logs.isNotEmpty()) {
                         IconButton(onClick = {
                             scope.launch {
-                                withContext(Dispatchers.IO) {
-                                    database.errorLogDao().clearAll()
+                                try {
+                                    withContext(Dispatchers.IO) {
+                                        database.errorLogDao().clearAll()
+                                    }
+                                    Toast.makeText(context, "Historial borrado", Toast.LENGTH_SHORT).show()
+                                } catch (_: Exception) {
+                                    Toast.makeText(context, "Error al borrar historial", Toast.LENGTH_SHORT).show()
                                 }
-                                Toast.makeText(context, "Historial borrado", Toast.LENGTH_SHORT).show()
                             }
                         }) {
                             Icon(Icons.Default.Delete, contentDescription = "Borrar todo")
