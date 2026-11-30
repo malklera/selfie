@@ -178,15 +178,13 @@ fun ConfigurationScreen(
     ) { uri ->
         UserActionTracker.trackAction("Seleccionar imagen de portada")
         uri?.let {
-            try {
-                context.contentResolver.takePersistableUriPermission(
-                    it,
-                    Intent.FLAG_GRANT_READ_URI_PERMISSION
-                )
-            } catch (e: Exception) {
-                ErrorLogger.log("Error al tomar permisos de imagen: ${e.message}")
-                e.printStackTrace()
-            }
+            updatePersistableUriPermission(
+                context = context,
+                oldPath = activeSession.frontPath,
+                newUri = it,
+                modeFlags = Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                label = "imagen de portada"
+            )
             activeSession.frontPath = it.toString()
         }
     }
@@ -196,15 +194,13 @@ fun ConfigurationScreen(
     ) { uri ->
         UserActionTracker.trackAction("Seleccionar cuadro de captura")
         uri?.let {
-            try {
-                context.contentResolver.takePersistableUriPermission(
-                    it,
-                    Intent.FLAG_GRANT_READ_URI_PERMISSION
-                )
-            } catch (e: Exception) {
-                ErrorLogger.log("Error al tomar permisos de cuadro de captura: ${e.message}")
-                e.printStackTrace()
-            }
+            updatePersistableUriPermission(
+                context = context,
+                oldPath = activeSession.captureBoxPath,
+                newUri = it,
+                modeFlags = Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                label = "cuadro de captura"
+            )
             activeSession.captureBoxPath = it.toString()
         }
     }
@@ -214,15 +210,13 @@ fun ConfigurationScreen(
     ) { uri ->
         UserActionTracker.trackAction("Seleccionar carpeta de destino")
         uri?.let {
-            try {
-                context.contentResolver.takePersistableUriPermission(
-                    it,
-                    Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-                )
-            } catch (e: Exception) {
-                ErrorLogger.log("Error al tomar permisos de carpeta: ${e.message}")
-                e.printStackTrace()
-            }
+            updatePersistableUriPermission(
+                context = context,
+                oldPath = activeSession.destinationPath,
+                newUri = it,
+                modeFlags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+                label = "carpeta"
+            )
             activeSession.destinationPath = it.toString()
         }
     }
@@ -1314,5 +1308,31 @@ private fun openFolder(context: Context, path: String?) {
     if (!success) {
         ErrorLogger.log("No se pudo abrir la carpeta $path")
         Toast.makeText(context, "No se encontró una app para abrir la carpeta", Toast.LENGTH_SHORT).show()
+    }
+}
+
+private fun updatePersistableUriPermission(
+    context: Context,
+    oldPath: String?,
+    newUri: Uri,
+    modeFlags: Int,
+    label: String
+) {
+    if (!oldPath.isNullOrEmpty() && oldPath != newUri.toString()) {
+        try {
+            val oldUri = oldPath.toUri()
+            if (oldUri.scheme == "content") {
+                context.contentResolver.releasePersistableUriPermission(oldUri, modeFlags)
+            }
+        } catch (e: Exception) {
+            ErrorLogger.log("Error al liberar permisos de $label anterior: ${e.message}")
+            e.printStackTrace()
+        }
+    }
+    try {
+        context.contentResolver.takePersistableUriPermission(newUri, modeFlags)
+    } catch (e: Exception) {
+        ErrorLogger.log("Error al tomar permisos de $label: ${e.message}")
+        e.printStackTrace()
     }
 }

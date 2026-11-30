@@ -13,58 +13,10 @@ against speed.**
 This document is analysis only. No application code was changed.
 
 ---
-
-## 0. TL;DR — the ten things worth doing first
-
-| # | Finding | Area | Severity |
-|---|---------|------|----------|
-| 1 | Camera can bind **before** the CAMERA permission is granted; on a fresh install the loop stays broken until the screen is recreated | capture loop | **Critical** |
-| 2 | Result screen never returns to the cover by itself (needs a tap) | capture loop | **High** |
-| 3 | Default destination `/storage/emulated/0/Pictures/selfie` is unwritable on Android 10+; photo is shown then fails to save | capture loop | **Critical** |
-| 4 | "Print" can enqueue an **empty URI** because the result screen appears before the file write finishes | capture loop | **High** |
-| 5 | PDF rendering/decoding runs on the **main thread** when triggered from the queue screen → ANR | printing | **High** |
-| 6 | `targetRotation` is never updated after boot → rotated photos when a tablet is turned | capture loop | **High** |
-| 7 | Capture-box overlay is decoded at full resolution and kept in RAM for the whole session (~48 MB for 12 MP) | memory | **High** |
-| 8 | Full-size JPEG is decoded again for the result screen after navigating back from config | memory | **High** |
-| 9 | Config screen protected only by 5 taps on a 20 %-alpha icon; no PIN, no rate limiting | security | **High** |
-| 10 | `allowBackup=true` and release builds silently fall back to the **debug signing key** | security | **High** |
-
----
-
-## 1. Current priority-path map
-
-| Step | Where | Notes |
-|------|-------|-------|
-| App start | `MainActivity.kt:58-119` | permissions requested here, `setContent` immediately after |
-| Config load | `ConfigDataStore.appConfigFlow` at `MainActivity.kt:134` | `null` → splash stays |
-| Cover | `CaptureScreen.kt:371-407` | `SubcomposeAsyncImage`, `FillBounds`, tap starts countdown |
-| Camera bind | `CaptureScreen.kt:210-250` | binds preview + `ImageCapture` at composition time (behind the cover) |
-| Countdown | `CaptureScreen.kt:297-305` | `delay(1000)` loop, then `takePhoto` |
-| Capture | `CaptureScreen.kt:838-914` | in-memory JPEG (`OnImageCapturedCallback`) |
-| Transform | `CaptureScreen.kt:736-836` | EXIF rotate + selfie mirror + **1:1 crop** + decoration overlay |
-| Show result | `CaptureScreen.kt:316-321` | main-thread post, **before** the file exists |
-| Save | `CaptureScreen.kt:881-893`, `930-967` | IO coroutine, JPEG quality 100 |
-| Back to cover | `CaptureScreen.kt:610-616` | only on user tap ("OTRA FOTO") |
-
-**What is already good (keep it):**
-
-- Capture is done fully in memory; no double camera-triggered file write.
-- The crop/rotate path is **pixel-exact** (translate + rotate + mirror, no resampling) and only
-  allocates the final `outW × outH` bitmap — this is the right shape for image quality.
-- Camera is pre-bound while the cover is displayed, so the shutter is warm.
-- `CAPTURE_MODE_MAXIMIZE_QUALITY` + JPEG 100 is coherent with the stated quality priority.
-- The app has **no `INTERNET` permission**, no analytics, no ads, no network client. This is a
-  strong privacy posture and should be kept.
-- Room/DataStore are used for local state only; photos go to a user-chosen folder.
-
----
-
 ## 5. Resource utilization & lifecycle
 
 | Resource | Observation | Recommendation |
 |---|---|---|
-| Print polling | 1 Hz × 5 min per job | Backoff + cancel when not resumed |
-| URI grants | `takePersistableUriPermission` on every cover/box/folder pick (`ConfigurationScreen.kt:182-225`) with no release | Release the previous grant when replacing; the 128-grant quota is finite and silent failures follow |
 | Coil | Default caches; no explicit sizing/limit | Set an explicit `ImageLoader` with a memory cache sized to the device and `diskCache(null)` (or small) — only 2–3 local images are ever shown |
 | `getNativeSizes` | Runs on Main during composition (`MainActivity.kt:147`, `ConfigurationScreen.kt:107`) | Move to `Dispatchers.IO` behind a cached repository; it calls the camera service binder |
 | Recomposition | `SelfieApp` always collects `activeTemplateFlow` (`MainActivity.kt:145`) even on the cover | Collect only inside config screens |
@@ -87,30 +39,6 @@ This document is analysis only. No application code was changed.
 
 ## 6. Security & privacy
 
-### Strengths to preserve
-
-- **No network access at all** (`AndroidManifest.xml` has no `INTERNET`). No analytics, no
-  remote logging, no crash reporting to a third party. This makes the photo data
-  device-local and is the single best property of this app.
-- Photos are written through SAF / user-chosen storage, not to app-private-and-hidden places
-  the operator cannot find.
-- `local.properties` is git-ignored and contains only `sdk.dir`.
-
-### Findings
-
-1. **Config access is effectively public.** `SecretSettingsButton` (`SecretSettingsButton.kt:36-46`)
-   opens the configuration after 5 taps, from either the cover or the result screen, with a
-   20 %-alpha icon. The config screen can:
-   - change the destination folder (where all customer photos go),
-   - change resolution/aspect/orientation,
-   - reset the print counter,
-   - **clear the entire print queue**, and
-   - open the error history (which contains filesystem paths and screen/action names).
-   The README already lists a PIN as a TODO. Given the kiosk context, treat this as a
-   security item, not a convenience item: 4–6 digit PIN, salted hash
-   (PBKDF2/`MessageDigest` with a per-install salt in DataStore), attempt counter with a
-   lockout (e.g. 5 tries / 60 s), and a documented reset path (long-press the version label
-   for 10 s, or device-owner reset).
 2. **`allowBackup="true"`** (`AndroidManifest.xml:53`) with empty
    `backup_rules.xml`/`data_extraction_rules.xml` lets the system back up DataStore
    (folder path, print counters, config) and the Room DB (print queue, photo URIs, error
@@ -151,29 +79,6 @@ This document is analysis only. No application code was changed.
 10. **Error history integrity.** `error_logs` stores `lastAction` (Spanish UI strings) and
     `screen` routes; no PII beyond paths. Consider a "clear logs" action and a retention
     limit (also in §5).
-
----
-
-## 7. Quality-first checklist (given "quality over speed")
-
-| Item | Status | Action |
-|---|---|---|
-| Sensor → file is 1:1 crop, no resampling | ✅ good | Keep; add a regression test |
-| Capture mode maximize quality, flash off | ✅ good | Add optional fill-light / +EV for dim venues |
-| Chosen resolution honored | ⚠️ | Log the actually-bound `resolutionInfo`; handle fallback aspect |
-| Cover art not distorted | ❌ | `FillBounds` → offer `Crop`; default to `Crop` |
-| Decoration not distorted | ❌ | Default `COVER` instead of `STRETCH` |
-| Photos not sideways in multi-slot prints | ❌ | `autoRotate = false` by default |
-| Print DPI explicit, not string-sniffed | ⚠️ | Add `dpi` to the template model/snapshot |
-| Borderless/safe-area handling | ⚠️ | Add a 3 mm safe area option; test with the real printer |
-| EXIF/metadata in saved files | ⚠️ | Set orientation normal/date; consider `ExifInterface.saveAttributes` |
-| Truncated-file protection | ❌ | Check `compress` result + `fd.sync()`/temp-rename |
-| Auto-return keeps RAM free | ❌ | Add result timeout (§2.2) |
-
-A concrete acceptance test: print the same portrait selfie with the 1-photo, 2-photo and
-4-photo templates on the real printer, then compare 100 % crops to the on-screen result.
-This catches the auto-rotate and safe-area issues immediately.
-
 ---
 
 ## 8. Build & dependency hygiene
@@ -200,45 +105,3 @@ This catches the auto-rotate and safe-area issues immediately.
   The orientation/mirror matrix in `loadProcessAndDecorateImageProxy` is **not** covered;
   extract the matrix computation into a pure function and unit-test all 8 EXIF
   orientations × mirroring.
-
----
-
-## 9. Suggested order of work
-
-| Phase | Items | Expected outcome |
-|---|---|---|
-| **1 — Loop reliability** | 2.1 permission gate, 2.3 MediaStore/SAF destination, 2.7 folder check before countdown, 2.8 bounded retries, 2.9 DataStore fallback | First install works; no stuck states; photos always land on disk |
-| **2 — Loop timing & UX** | 2.2 auto-return, result-before-save gating, 2.6 rotation, back-button swallow | Unattended loop runs continuously, one customer at a time |
-| **3 — Memory** | 3.1 bounded overlay + bounded result decode, `largeHeap`, release on abandon, save queue | No OOM during long shifts; stable GC |
-| **4 — Print** | 2.5 IO dispatcher, batch 1–2, decode cache, no bitmap rotation, SENT reconciliation, indices | No ANR/ANR-adjacent freezes; predictable queue behavior |
-| **5 — Kiosk & security** | PIN + lockout, `allowBackup=false`, release signing guard, lock task, error-log retention, bar re-hide | Tamper-resistant, recoverable device |
-| **6 — Quality** | COVER defaults, `autoRotate=false`, explicit DPI, safe area, fill light/+EV, EXIF, fsync | Prints and files match the sensor image |
-| **7 — Hygiene** | stable Room, migrations, tests for transform, removal of dead permissions/paths | Lower long-term risk |
-
-### Budgets to instrument (log once per capture)
-
-- cover first frame: < 300 ms from process start (warm cache)
-- tap → countdown first tick: < 100 ms
-- shutter → result on screen: target < 1.5 s at 12 MP (record actual; it is the real
-  quality/latency dial — do not trade quality for it, but know the number)
-- result → cover (auto): configured timeout, no leak
-- `dumpsys meminfo ar.mimbi.selfie` before/after a 20-photo shift: peak should stay below
-  ~60 % of the heap limit
-- log the actual bound capture resolution and final crop rectangle for every shot; that
-  makes field reports actionable.
-
----
-
-## 10. Quick wins (≤ 1 hour each)
-
-1. Wrap `printPages`/`printReadyPages` in `Dispatchers.IO` (`PrintQueueManager.kt:94`).
-2. `MAX_BATCH_PAGES = 2` (`:40`).
-3. `Image(bitmap = remember(bmp) { bmp.asImageBitmap() })` (`CaptureScreen.kt:360, 471`).
-4. Remove the per-recomposition `Log.d` (`:95`).
-5. Default `DecorationFit.COVER` (`AppConfig.kt:16`).
-6. `allowBackup="false"` (`AndroidManifest.xml:53`).
-7. Add `SupervisorJob()` to the two long-lived scopes (`ErrorLogger.kt:13`,
-   `PrintQueueManager.kt:34`).
-8. Guard the print call against `capturedUriString == null` (`CaptureScreen.kt:518`).
-9. Add a `BackHandler` on the cover that does nothing.
-10. Gate `Log.d` calls with `BuildConfig.DEBUG`.
