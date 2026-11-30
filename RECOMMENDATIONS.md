@@ -63,7 +63,6 @@ This document is analysis only. No application code was changed.
 
 | Resource | Observation | Recommendation |
 |---|---|---|
-| Error logger scope | `CoroutineScope(Dispatchers.IO)` without `SupervisorJob` | A single DB failure cancels logging for the rest of the process |
 | Print manager | Same: `CoroutineScope(Dispatchers.IO)` (`PrintQueueManager.kt:34`) | Add `SupervisorJob()`; move to an application-scoped service |
 | Print polling | 1 Hz × 5 min per job | Backoff + cancel when not resumed |
 | URI grants | `takePersistableUriPermission` on every cover/box/folder pick (`ConfigurationScreen.kt:182-225`) with no release | Release the previous grant when replacing; the 128-grant quota is finite and silent failures follow |

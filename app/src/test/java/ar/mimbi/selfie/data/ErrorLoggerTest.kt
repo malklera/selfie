@@ -9,4 +9,11 @@ class ErrorLoggerTest {
     fun testMaxLogsConstant() {
         assertEquals(1000, ErrorLogger.MAX_LOGS)
     }
+
+    @Test
+    fun testLoggingUninitializedDoesNotCrash() {
+        // Safe execution when database is null
+        ErrorLogger.log("Test log message")
+        ErrorLogger.prune()
+    }
 }

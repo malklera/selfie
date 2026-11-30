@@ -22,7 +22,11 @@ object ErrorLogger {
 
     fun prune(maxEntries: Int = MAX_LOGS) {
         scope.launch {
-            database?.errorLogDao()?.prune(maxEntries)
+            try {
+                database?.errorLogDao()?.prune(maxEntries)
+            } catch (_: Exception) {
+                // Prevent DB errors from interrupting pruning
+            }
         }
     }
 
@@ -36,7 +40,11 @@ object ErrorLogger {
         )
         
         scope.launch {
-            database?.errorLogDao()?.insert(logEntry)
+            try {
+                database?.errorLogDao()?.insert(logEntry)
+            } catch (_: Exception) {
+                // Prevent DB errors from crashing app or stopping future logs
+            }
         }
     }
 }
