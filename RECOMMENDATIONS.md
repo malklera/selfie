@@ -59,28 +59,10 @@ This document is analysis only. No application code was changed.
 
 ---
 
-## 4. Print pipeline (secondary, but can take the whole device down)
-
-12. 
-13. **Full-bleed vs printer margins.** Templates assume zero margins; drivers usually
-    reserve 3–5 mm, so photos are scaled/clipped at the edges. Add a configurable safe
-    area (or document a borderless-capable printer requirement) for print quality.
-14. **Printing is never automatic.** The comment at `PrintQueueManager.kt:59-60` is
-    explicit: enqueue does not print. A customer's "IMPRIMIR" only fills a queue that an
-    operator must then open and print. If the kiosk is meant to be truly unattended, this
-    is an architectural gap: Android's framework printing goes through the system print UI.
-    Options: vendor/network print SDK (Esc/POS, Star, CUPS/IPP), or a dedicated
-    `PrintService`, or accept operator-driven printing and make that explicit in the UI.
-
----
-
 ## 5. Resource utilization & lifecycle
 
 | Resource | Observation | Recommendation |
 |---|---|---|
-| Camera | Preview streams while the cover is opaque | Unbind `Preview` on WELCOME (see 3.3), keep `ImageCapture` |
-| Screen | `FLAG_KEEP_SCREEN_ON` (`MainActivity.kt:68`) stays on forever | Fine for a plugged-in kiosk; note OLED burn-in, dim after idle if the panel is OLED |
-| System bars | Hidden once in `onCreate` (`:74-76`); dialogs/transient swipes can bring them back | Re-hide on `onWindowFocusChanged`/`ON_RESUME` so a customer cannot reach Settings |
 | Back | No `BackHandler` on the cover → back exits to the launcher | Swallow back on `main`; require the PIN path to exit |
 | Error log | `ErrorLogger.log` inserts a row per event with no retention (`ErrorLogger.kt:19-31`) | Keep last N (e.g. 1 000) rows; prune on insert or at startup |
 | Error logger scope | `CoroutineScope(Dispatchers.IO)` without `SupervisorJob` | A single DB failure cancels logging for the rest of the process |
