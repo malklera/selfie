@@ -13,38 +13,9 @@ against speed.**
 This document is analysis only. No application code was changed.
 
 ---
-## 5. Resource utilization & lifecycle
-
-| Resource | Observation | Recommendation |
-|---|---|---|
-
-### Kiosk hardening (relevant to both "resource" and "security")
-
-- Call `startLockTask()` behind a PIN/device-owner check, and add
-  `android:lockTaskMode="if_whitelisted"` to the activity; otherwise Home/Recents/back can
-  leave the app.
-- Register a crash handler that logs to `ErrorLogger` and restarts the activity after a
-  short delay; a kiosk should recover without an operator.
-- Add an optional `BOOT_COMPLETED` receiver if the tablet must come back after a power cut.
-- Keep `FLAG_KEEP_SCREEN_ON` only while resumed (it is per-window, so this is automatic).
-- The window currently cannot be rotated before config loads; consider a fixed default
-  orientation matching the mount.
-
----
-
 ## 6. Security & privacy
 
-2. **`allowBackup="true"`** (`AndroidManifest.xml:53`) with empty
-   `backup_rules.xml`/`data_extraction_rules.xml` lets the system back up DataStore
-   (folder path, print counters, config) and the Room DB (print queue, photo URIs, error
-   logs with paths) to the user's cloud backup — **the app's lack of `INTERNET` does not
-   prevent this**, the backup agent does it. For a kiosk, set `allowBackup="false"` (and
-   `dataExtractionRules`/`fullBackupContent` accordingly), or exclude both stores.
-3. **Release signing silently degrades to debug.** `app/build.gradle.kts:66-71`: if the
-   keystore is missing, the release variant is signed with the **debug** key. Also the
-   default keystore path is an absolute developer path (`:47`). Distribute such an APK and
-   any future update from a real key becomes impossible. Make `assembleRelease` fail when
-   `RELEASE_STORE_*` is absent, and read only from environment/CI (no fallback path).
+3. 
 4. **Unnecessary storage permissions.** `READ_EXTERNAL_STORAGE` (`maxSdkVersion=32`) is not
    needed: the app uses SAF (`OpenDocument`/`OpenDocumentTree`) and persisted grants.
    `WRITE_EXTERNAL_STORAGE` is only needed for the legacy raw-path destination. Removing

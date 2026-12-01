@@ -1,17 +1,7 @@
-import java.util.Properties
-
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
-}
-
-val localProperties = Properties()
-val localPropertiesFile = rootProject.file("local.properties")
-if (localPropertiesFile.exists()) {
-    localPropertiesFile.inputStream().use {
-        localProperties.load(it)
-    }
 }
 
 android {
@@ -44,15 +34,21 @@ android {
 
     signingConfigs {
         create("release") {
-            val storeFilePath = localProperties.getProperty("RELEASE_STORE_FILE") ?: "/home/malklera/study/kotlinLang/malklera.jks"
-            val storePass = localProperties.getProperty("RELEASE_STORE_PASSWORD") ?: System.getenv("RELEASE_STORE_PASSWORD")
-            val alias = localProperties.getProperty("RELEASE_KEY_ALIAS") ?: System.getenv("RELEASE_KEY_ALIAS") ?: "malklera"
-            val keyPass = localProperties.getProperty("RELEASE_KEY_PASSWORD") ?: System.getenv("RELEASE_KEY_PASSWORD")
+            val storeFilePath = System.getenv("RELEASE_STORE_FILE")
+            val storePass = System.getenv("RELEASE_STORE_PASSWORD")
+            val alias = System.getenv("RELEASE_KEY_ALIAS")
+            val keyPass = System.getenv("RELEASE_KEY_PASSWORD")
 
-            if (!storePass.isNullOrEmpty() && !keyPass.isNullOrEmpty() && file(storeFilePath).exists()) {
+            if (!storeFilePath.isNullOrEmpty()) {
                 storeFile = file(storeFilePath)
+            }
+            if (!storePass.isNullOrEmpty()) {
                 storePassword = storePass
+            }
+            if (!alias.isNullOrEmpty()) {
                 keyAlias = alias
+            }
+            if (!keyPass.isNullOrEmpty()) {
                 keyPassword = keyPass
             }
         }
@@ -63,12 +59,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            val releaseSigning = signingConfigs.getByName("release")
-            signingConfig = if (releaseSigning.storeFile?.exists() == true) {
-                releaseSigning
-            } else {
-                signingConfigs.getByName("debug")
-            }
+            signingConfig = signingConfigs.getByName("release")
         }
         debug {
             isMinifyEnabled = false
