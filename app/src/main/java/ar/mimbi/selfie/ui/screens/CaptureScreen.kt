@@ -89,7 +89,7 @@ import java.io.FileOutputStream
 import java.text.SimpleDateFormat
 import java.util.*
 import java.util.concurrent.Executor
-import kotlinx.coroutines.asExecutor
+import ar.mimbi.selfie.data.CameraExecutor
 import kotlin.time.Duration.Companion.milliseconds
 import androidx.core.net.toUri
 import androidx.core.graphics.createBitmap
@@ -220,7 +220,7 @@ fun CaptureScreen(
         }
     }
 
-    val cameraExecutor = remember { Dispatchers.Default.asExecutor() }
+    val cameraExecutor = CameraExecutor
     var cameraProviderState by remember { mutableStateOf<ProcessCameraProvider?>(null) }
     val previewView = remember {
         PreviewView(context).apply {
