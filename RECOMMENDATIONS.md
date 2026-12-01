@@ -17,8 +17,6 @@ This document is analysis only. No application code was changed.
 
 | Resource | Observation | Recommendation |
 |---|---|---|
-| Camera executor | Created and shut down with the screen | Use one app-scoped single-thread executor |
-| Build | `org.gradle.jvmargs=-Xmx2048m` with AGP 9 + KSP | `-Xmx4g`, enable `org.gradle.parallel=true` |
 
 ### Kiosk hardening (relevant to both "resource" and "security")
 
