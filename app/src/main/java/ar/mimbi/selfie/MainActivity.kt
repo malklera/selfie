@@ -161,8 +161,6 @@ fun SelfieApp(configDataStore: ConfigDataStore) {
         }
     }
 
-    val activeTemplate by printQueueManager.activeTemplateFlow.collectAsState(initial = DefaultTemplates.TEMPLATE_FULL_WIDTH_SINGLE)
-
     var nativeSizes by remember {
         mutableStateOf(CameraResolutionRepository.getNativeSizesCached() ?: NativeSizes(4.0f / 3.0f, emptyList()))
     }
@@ -173,10 +171,12 @@ fun SelfieApp(configDataStore: ConfigDataStore) {
 
     var configSession by remember { mutableStateOf<ConfigSessionState?>(null) }
 
-    fun getOrCreateSession(cfg: AppConfig, tmplId: Int): ConfigSessionState {
+    @Composable
+    fun getOrCreateSession(cfg: AppConfig): ConfigSessionState {
+        val activeTemplate by printQueueManager.activeTemplateFlow.collectAsState(initial = DefaultTemplates.TEMPLATE_FULL_WIDTH_SINGLE)
         var sess = configSession
         if (sess == null || sess.isSaved) {
-            sess = ConfigSessionState(cfg, tmplId, defaultResKey)
+            sess = ConfigSessionState(cfg, activeTemplate.id, defaultResKey)
             configSession = sess
         }
         return sess
@@ -209,7 +209,6 @@ fun SelfieApp(configDataStore: ConfigDataStore) {
                     CaptureScreen(
                         config = config,
                         onNavigateToConfig = {
-                            configSession = ConfigSessionState(config, activeTemplate.id, defaultResKey)
                             navController.navigate("config")
                         },
                         onImageReady = { isMainContentReady = true },
@@ -222,7 +221,7 @@ fun SelfieApp(configDataStore: ConfigDataStore) {
                     )
                 }
                 composable("config") {
-                    val session = getOrCreateSession(config, activeTemplate.id)
+                    val session = getOrCreateSession(config)
                     ConfigurationScreen(
                         initialConfig = config,
                         session = session,
@@ -250,7 +249,7 @@ fun SelfieApp(configDataStore: ConfigDataStore) {
                     )
                 }
                 composable("printing") {
-                    val session = getOrCreateSession(config, activeTemplate.id)
+                    val session = getOrCreateSession(config)
                     PrintingScreen(
                         initialConfig = config,
                         session = session,
@@ -267,7 +266,7 @@ fun SelfieApp(configDataStore: ConfigDataStore) {
                     )
                 }
                 composable("queue_management") {
-                    val session = getOrCreateSession(config, activeTemplate.id)
+                    val session = getOrCreateSession(config)
                     QueueManagementScreen(
                         queueManager = printQueueManager,
                         appOrientation = session.appOrientation,
@@ -275,7 +274,7 @@ fun SelfieApp(configDataStore: ConfigDataStore) {
                     )
                 }
                 composable("template_config") {
-                    val session = getOrCreateSession(config, activeTemplate.id)
+                    val session = getOrCreateSession(config)
                     TemplateConfigScreen(
                         queueManager = printQueueManager,
                         session = session,
@@ -284,14 +283,14 @@ fun SelfieApp(configDataStore: ConfigDataStore) {
                     )
                 }
                 composable("printer_config") {
-                    val session = getOrCreateSession(config, activeTemplate.id)
+                    val session = getOrCreateSession(config)
                     PrinterConfigScreen(
                         appOrientation = session.appOrientation,
                         onBack = { navController.popBackStack() }
                     )
                 }
                 composable("error_history") {
-                    val session = getOrCreateSession(config, activeTemplate.id)
+                    val session = getOrCreateSession(config)
                     ErrorHistoryScreen(
                         appOrientation = session.appOrientation,
                         onBack = { navController.popBackStack() }
