@@ -15,11 +15,7 @@ This document is analysis only. No application code was changed.
 ---
 ## 6. Security & privacy
 
-3. 
-4. **Unnecessary storage permissions.** `READ_EXTERNAL_STORAGE` (`maxSdkVersion=32`) is not
-   needed: the app uses SAF (`OpenDocument`/`OpenDocumentTree`) and persisted grants.
-   `WRITE_EXTERNAL_STORAGE` is only needed for the legacy raw-path destination. Removing
-   them shrinks the permission surface and Play review questions.
+4. 
 5. **Information disclosure in the UI.** Toasts/logs print real filesystem paths
    (`"Sin permiso de escritura en $path"`, `CaptureScreen.kt:982-987`) on a screen the
    public can see. Keep path detail in the log; show a generic message on the kiosk UI.
