@@ -17,6 +17,7 @@ import android.print.PrintJobInfo
 import android.print.PrintManager
 import android.util.Log
 import android.util.LruCache
+import ar.mimbi.selfie.BuildConfig
 import ar.mimbi.selfie.data.ErrorLogger
 import ar.mimbi.selfie.printing.model.*
 import ar.mimbi.selfie.printing.template.DefaultTemplateRenderer
@@ -72,7 +73,7 @@ class PrintQueueManager(
         }
         val activeTemplate = repository.getActiveTemplate()
         val insertedIds = repository.enqueuePhotos(activeTemplate, photoUri, copies)
-        Log.d(TAG, "Enqueued $copies copies for $photoUri with active template ${activeTemplate.id}")
+        if (BuildConfig.DEBUG) Log.d(TAG, "Enqueued $copies copies for $photoUri with active template ${activeTemplate.id}")
         insertedIds
     }
 
@@ -292,15 +293,15 @@ class PrintQueueManager(
                                     val state = info?.state ?: -1
 
                                     if (state == PrintJobInfo.STATE_COMPLETED || printJob.isCompleted) {
-                                        Log.d(TAG, "Print job $jobIdString completed: updating status to PRINTED")
+                                        if (BuildConfig.DEBUG) Log.d(TAG, "Print job $jobIdString completed: updating status to PRINTED")
                                         repository.updatePagesPrinted(renderedPageIds)
                                         break
                                     } else if (state == PrintJobInfo.STATE_FAILED || printJob.isFailed) {
-                                        Log.d(TAG, "Print job $jobIdString failed: updating status to FAILED")
+                                        if (BuildConfig.DEBUG) Log.d(TAG, "Print job $jobIdString failed: updating status to FAILED")
                                         repository.updatePageStatuses(renderedPageIds, PrintPageStatus.FAILED, "Impresión fallida en Android")
                                         break
                                     } else if (state == PrintJobInfo.STATE_CANCELED || printJob.isCancelled) {
-                                        Log.d(TAG, "Print job $jobIdString canceled: updating status to CANCELED")
+                                        if (BuildConfig.DEBUG) Log.d(TAG, "Print job $jobIdString canceled: updating status to CANCELED")
                                         repository.updatePageStatuses(renderedPageIds, PrintPageStatus.CANCELED, "Trabajo cancelado por el usuario")
                                         break
                                     }

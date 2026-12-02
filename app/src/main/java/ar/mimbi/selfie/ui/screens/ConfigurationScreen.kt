@@ -127,7 +127,7 @@ fun ConfigurationScreen(
                 AppOrientation.AUTO -> ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR
             }
             if (activity.requestedOrientation != targetOrientation) {
-                Log.d("ConfigScreen", "Applying live requestedOrientation=$targetOrientation for ${activeSession.appOrientation}")
+                if (BuildConfig.DEBUG) Log.d("ConfigScreen", "Applying live requestedOrientation=$targetOrientation for ${activeSession.appOrientation}")
                 activity.requestedOrientation = targetOrientation
             }
         }
@@ -933,7 +933,7 @@ fun ConfigurationScreen(
             confirmButton = {
                 TextButton(onClick = {
                     focusManager.clearFocus()
-                    Log.d("ConfigScreen", "Dialog Save clicked")
+                    if (BuildConfig.DEBUG) Log.d("ConfigScreen", "Dialog Save clicked")
                     activeSession.isSaved = true
                     onSave(activeSession.toAppConfig())
                     Toast.makeText(context, "Configuración guardada", Toast.LENGTH_SHORT).show()
@@ -947,7 +947,7 @@ fun ConfigurationScreen(
                 Row {
                     TextButton(onClick = {
                         focusManager.clearFocus()
-                        Log.d("ConfigScreen", "Dialog Discard clicked")
+                        if (BuildConfig.DEBUG) Log.d("ConfigScreen", "Dialog Discard clicked")
                         showUnsavedDialog = false
                         onClose()
                     }) {

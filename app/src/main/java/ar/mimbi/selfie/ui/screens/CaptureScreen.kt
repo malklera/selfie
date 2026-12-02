@@ -21,6 +21,7 @@ import android.app.Activity
 import android.provider.Settings
 import android.util.Log
 import android.util.Size
+import ar.mimbi.selfie.BuildConfig
 import android.view.Surface
 import android.view.View
 import android.widget.Toast
@@ -329,11 +330,11 @@ fun CaptureScreen(
                     lifecycleOwner, cameraSelector, preview, imageCapture
                 )
                 preview.resolutionInfo?.resolution?.let { res ->
-                    Log.d("CaptureScreen", "Bound Preview real resolution: ${res.width}x${res.height}")
+                    if (BuildConfig.DEBUG) Log.d("CaptureScreen", "Bound Preview real resolution: ${res.width}x${res.height}")
                 }
                 imageCapture.resolutionInfo?.resolution?.let { res ->
                     realSensorSize = res
-                    Log.d("CaptureScreen", "Bound ImageCapture real resolution: ${res.width}x${res.height}")
+                    if (BuildConfig.DEBUG) Log.d("CaptureScreen", "Bound ImageCapture real resolution: ${res.width}x${res.height}")
                 }
             } catch (exc: Exception) {
                 ErrorLogger.log("Use case binding failed: ${exc.message}")
@@ -345,7 +346,7 @@ fun CaptureScreen(
     // Unbind camera use cases when this screen is disposed (e.g. entering ConfigurationScreen)
     DisposableEffect(Unit) {
         onDispose {
-            Log.d("CaptureScreen", "CaptureScreen disposed: Unbinding camera use cases and freeing bitmaps")
+            if (BuildConfig.DEBUG) Log.d("CaptureScreen", "CaptureScreen disposed: Unbinding camera use cases and freeing bitmaps")
             capturedBitmap?.let { if (!it.isRecycled) it.recycle() }
             capturedBitmap = null
             captureBoxBitmap?.let { if (!it.isRecycled) it.recycle() }
@@ -1077,7 +1078,7 @@ private fun loadProcessAndDecorateImageProxy(
             ExifInterface.ORIENTATION_NORMAL
         ) ?: ExifInterface.ORIENTATION_NORMAL
 
-        Log.d("CaptureScreen", "In-Memory EXIF Orientation: $orientation, Raw Size: ${bitmap.width}x${bitmap.height}")
+        if (BuildConfig.DEBUG) Log.d("CaptureScreen", "In-Memory EXIF Orientation: $orientation, Raw Size: ${bitmap.width}x${bitmap.height}")
 
         val orientMatrix = Matrix()
         when (orientation) {
@@ -1134,7 +1135,7 @@ private fun loadProcessAndDecorateImageProxy(
         srcCropRect.right = srcCropRect.right.coerceIn(srcCropRect.left, orientedWidth)
         srcCropRect.bottom = srcCropRect.bottom.coerceIn(srcCropRect.top, orientedHeight)
 
-        Log.d("CaptureScreen", "Output region R: ${outW}x${outH} (aspect ${outputRegion.aspect}) calculated from oriented frame ${orientedWidth}x${orientedHeight}")
+        if (BuildConfig.DEBUG) Log.d("CaptureScreen", "Output region R: ${outW}x${outH} (aspect ${outputRegion.aspect}) calculated from oriented frame ${orientedWidth}x${orientedHeight}")
 
         // Translate transform matrix so crop origin aligns with (0,0) of result bitmap
         totalTransform.postTranslate(-srcCropRect.left.toFloat(), -srcCropRect.top.toFloat())
@@ -1164,7 +1165,7 @@ private fun loadProcessAndDecorateImageProxy(
             }
         }
 
-        Log.d("CaptureScreen", "In-Memory Bitmap processed & decorated. Final size: ${resultBitmap.width}x${resultBitmap.height}")
+        if (BuildConfig.DEBUG) Log.d("CaptureScreen", "In-Memory Bitmap processed & decorated. Final size: ${resultBitmap.width}x${resultBitmap.height}")
         return ProcessedImageResult(resultBitmap, exif)
     } catch (e: Exception) {
         ErrorLogger.log("Error processing in-memory captured bitmap: ${e.message}")
@@ -1213,19 +1214,19 @@ private fun takePhoto(
     onSaveFailed: (String) -> Unit,
     onError: (String) -> Unit
 ) {
-    Log.d("CaptureScreen", "Paso 1: Iniciando captura en memoria (RAM)")
+    if (BuildConfig.DEBUG) Log.d("CaptureScreen", "Paso 1: Iniciando captura en memoria (RAM)")
     try {
         imageCapture.takePicture(
             executor,
             object : ImageCapture.OnImageCapturedCallback() {
                 override fun onCaptureStarted() {
                     super.onCaptureStarted()
-                    Log.d("CaptureScreen", "Obturador activado en el sensor de la cámara")
+                    if (BuildConfig.DEBUG) Log.d("CaptureScreen", "Obturador activado en el sensor de la cámara")
                 }
 
                 override fun onCaptureSuccess(image: ImageProxy) {
                 try {
-                    Log.d("CaptureScreen", "Paso 2: Foto capturada en RAM. Procesando, recortando y decorando...")
+                    if (BuildConfig.DEBUG) Log.d("CaptureScreen", "Paso 2: Foto capturada en RAM. Procesando, recortando y decorando...")
                     val processedResult = loadProcessAndDecorateImageProxy(
                         imageProxy = image,
                         previewFit = previewFit,
@@ -1251,12 +1252,14 @@ private fun takePhoto(
                     // Save to disk asynchronously in background without blocking UI, serialized via saveMutex
                     scope.launch(Dispatchers.IO) {
                         saveMutex.withLock {
-                            Log.d("CaptureScreen", "Paso 3: Guardando imagen final en destino (en segundo plano)...")
+                            if (BuildConfig.DEBUG) Log.d("CaptureScreen", "Paso 3: Guardando imagen final en destino (en segundo plano)...")
                             val finalUri = saveBitmapToDestination(context, processedBitmap, originalExif, destinationPath)
                             if (finalUri != null) {
                                 val savedSizeBytes = getSavedFileSize(context, finalUri)
-                                Log.d("CaptureScreen", "Saved JPEG: ${processedBitmap.width}x${processedBitmap.height}, $savedSizeBytes bytes")
-                                Log.d("CaptureScreen", "Paso 3: Guardado completado con éxito")
+                                if (BuildConfig.DEBUG) {
+                                    Log.d("CaptureScreen", "Saved JPEG: ${processedBitmap.width}x${processedBitmap.height}, $savedSizeBytes bytes")
+                                    Log.d("CaptureScreen", "Paso 3: Guardado completado con éxito")
+                                }
                                 onPhotoSaved(finalUri)
                             } else {
                                 ErrorLogger.log("Paso 3: Falló la creación del archivo final")
@@ -1571,10 +1574,14 @@ private fun checkDestinationWritable(context: Context, path: String): String? {
         if (uri?.scheme == "content") {
             val documentFile = DocumentFile.fromTreeUri(context, uri)
             if (documentFile == null || !documentFile.exists()) {
+                ErrorLogger.log("Configuración: La carpeta elegida ya no existe ($path)")
+                Log.e("CaptureScreen", "Configuración: La carpeta elegida ya no existe ($path)")
                 return "Configuración: La carpeta elegida ya no existe"
             }
             if (!documentFile.canWrite()) {
-                return "Configuración: No tiene permiso para escribir en esa carpeta"
+                ErrorLogger.log("Configuración: No tiene permiso para escribir en esa carpeta ($path)")
+                Log.e("CaptureScreen", "Configuración: No tiene permiso para escribir en esa carpeta ($path)")
+                return "Configuración: No tiene permiso para escribir en la carpeta seleccionada"
             }
         } else {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -1587,15 +1594,21 @@ private fun checkDestinationWritable(context: Context, path: String): String? {
                 }
                 val dir = File(fullPath)
                 if (!dir.exists() && !dir.mkdirs()) {
-                    return "Configuración: No se puede crear la carpeta en $fullPath"
+                    ErrorLogger.log("Configuración: No se puede crear la carpeta en $fullPath")
+                    Log.e("CaptureScreen", "Configuración: No se puede crear la carpeta en $fullPath")
+                    return "Configuración: No se puede crear la carpeta de destino"
                 }
                 if (!dir.canWrite()) {
-                    return "Configuración: Sin permiso de escritura en $fullPath"
+                    ErrorLogger.log("Configuración: Sin permiso de escritura en $fullPath")
+                    Log.e("CaptureScreen", "Configuración: Sin permiso de escritura en $fullPath")
+                    return "Configuración: Sin permiso de escritura en la carpeta de destino"
                 }
             }
         }
     } catch (e: Exception) {
-        return "Error al verificar carpeta: ${e.localizedMessage}"
+        ErrorLogger.log("Error al verificar carpeta $path: ${e.localizedMessage}")
+        Log.e("CaptureScreen", "Error al verificar carpeta $path", e)
+        return "Error al verificar la carpeta de destino"
     }
     return null
 }

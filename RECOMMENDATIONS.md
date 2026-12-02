@@ -15,12 +15,7 @@ This document is analysis only. No application code was changed.
 ---
 ## 6. Security & privacy
 
-4. 
-5. **Information disclosure in the UI.** Toasts/logs print real filesystem paths
-   (`"Sin permiso de escritura en $path"`, `CaptureScreen.kt:982-987`) on a screen the
-   public can see. Keep path detail in the log; show a generic message on the kiosk UI.
-   `Log.d` calls also include folder paths in release builds — gate them with
-   `BuildConfig.DEBUG`.
+5. 
 6. **`file://` intents.** `openFolder` builds `file://` `ACTION_VIEW` intents
    (`ConfigurationScreen.kt:1270-1282`). On API 24+ these throw `FileUriExposedException`;
    they are caught and the loop moves on, but the behavior is undefined and the URI

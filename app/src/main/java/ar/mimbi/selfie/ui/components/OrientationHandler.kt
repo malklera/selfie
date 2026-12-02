@@ -8,6 +8,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import ar.mimbi.selfie.BuildConfig
 import ar.mimbi.selfie.data.AppOrientation
 import ar.mimbi.selfie.findActivity
 
@@ -25,7 +26,7 @@ fun EnforceAppOrientation(appOrientation: AppOrientation?) {
                 AppOrientation.AUTO -> ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR
             }
             if (activity.requestedOrientation != targetOrientation) {
-                android.util.Log.d("EnforceAppOrientation", "Setting requestedOrientation=$targetOrientation for $appOrientation")
+                if (BuildConfig.DEBUG) android.util.Log.d("EnforceAppOrientation", "Setting requestedOrientation=$targetOrientation for $appOrientation")
                 activity.requestedOrientation = targetOrientation
             }
         }
