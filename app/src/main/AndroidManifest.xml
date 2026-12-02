@@ -21,10 +21,6 @@
             <data android:scheme="content" />
         </intent>
         <intent>
-            <action android:name="android.intent.action.VIEW" />
-            <data android:scheme="file" />
-        </intent>
-        <intent>
             <action android:name="android.provider.action.BROWSE" />
         </intent>
         <intent>

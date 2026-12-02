@@ -15,12 +15,7 @@ This document is analysis only. No application code was changed.
 ---
 ## 6. Security & privacy
 
-5. 
-6. **`file://` intents.** `openFolder` builds `file://` `ACTION_VIEW` intents
-   (`ConfigurationScreen.kt:1270-1282`). On API 24+ these throw `FileUriExposedException`;
-   they are caught and the loop moves on, but the behavior is undefined and the URI
-   handling is dead weight. Remove them, or expose a `FileProvider` path if a file manager
-   really must be opened.
+6. 
 7. **Reflection on hidden APIs.** `PrinterInfoHelper.getPrintServices` and
    `Settings.Secure.getString("enabled_print_services")` (`:288-345`) use hidden APIs /
    restricted settings. They are wrapped in `try/catch`, so the failure mode is "no

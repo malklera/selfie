@@ -1267,20 +1267,6 @@ private fun openFolder(context: Context, path: String?) {
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
             })
         }
-
-        val fileUri = "file://$path".toUri()
-        intentsToTry.add(Intent(Intent.ACTION_VIEW).apply {
-            setDataAndType(fileUri, "resource/folder")
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        })
-        intentsToTry.add(Intent(Intent.ACTION_VIEW).apply {
-            setDataAndType(fileUri, "vnd.android.document/directory")
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        })
-        intentsToTry.add(Intent(Intent.ACTION_VIEW).apply {
-            setDataAndType(fileUri, "*/*")
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        })
     }
 
     val knownFileManagerPackages = listOf(
