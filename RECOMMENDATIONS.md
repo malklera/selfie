@@ -13,15 +13,9 @@ against speed.**
 This document is analysis only. No application code was changed.
 
 ---
-## 6. Security & privacy
-
-10. 
----
-
 ## 8. Build & dependency hygiene
 
-- `androidx.room:2.7.0-alpha01` (`gradle/libs.versions.toml`) is an alpha in a kiosk app.
-  Move to a stable Room release; schema/migration bugs here lose the print queue.
+- 
 - `fallbackToDestructiveMigration(dropAllTables = true)` (`AppDatabase.kt:50`) wipes the
   queue on any schema mismatch. Acceptable for a queue, but pair it with a log entry so
   operators know why the queue emptied. Real migrations are cheap for four tables.
