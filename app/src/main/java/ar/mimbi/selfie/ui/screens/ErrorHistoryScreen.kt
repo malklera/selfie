@@ -45,6 +45,7 @@ fun ErrorHistoryScreen(
         database.errorLogDao().getAllLogs().catch { emit(emptyList()) }
     }
     val logs by logsFlow.collectAsState(initial = emptyList())
+    var showClearConfirmDialog by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
@@ -57,7 +58,31 @@ fun ErrorHistoryScreen(
                 },
                 actions = {
                     if (logs.isNotEmpty()) {
-                        IconButton(onClick = {
+                        TextButton(
+                            onClick = { showClearConfirmDialog = true }
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Delete,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text("Borrar logs")
+                        }
+                    }
+                }
+            )
+        }
+    ) { padding ->
+        if (showClearConfirmDialog) {
+            AlertDialog(
+                onDismissRequest = { showClearConfirmDialog = false },
+                title = { Text("Borrar historial de errores") },
+                text = { Text("¿Está seguro de que desea eliminar todos los registros de error?") },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            showClearConfirmDialog = false
                             scope.launch {
                                 try {
                                     withContext(Dispatchers.IO) {
@@ -68,14 +93,18 @@ fun ErrorHistoryScreen(
                                     Toast.makeText(context, "Error al borrar historial", Toast.LENGTH_SHORT).show()
                                 }
                             }
-                        }) {
-                            Icon(Icons.Default.Delete, contentDescription = "Borrar todo")
                         }
+                    ) {
+                        Text("Borrar", color = MaterialTheme.colorScheme.error)
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showClearConfirmDialog = false }) {
+                        Text("Cancelar")
                     }
                 }
             )
         }
-    ) { padding ->
         if (logs.isEmpty()) {
             Box(modifier = Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
                 Text("No hay errores registrados", color = MaterialTheme.colorScheme.onSurfaceVariant)

@@ -46,6 +46,13 @@ The .apk file is at
 
 - [ ] Add metadata to the pictures and the pdf saved, see normal options, the config used, author
 
+- [ ] **Reflection on hidden APIs.** `PrinterInfoHelper.getPrintServices` and
+   `Settings.Secure.getString("enabled_print_services")` (`:288-345`) use hidden APIs /
+   restricted settings. They are wrapped in `try/catch`, so the failure mode is "no
+   printer list", not a crash — but this can break with any OS update and should not be
+   on the critical path. Keep it inside the printer config screen only (it is).
+
+   Get ride of the printer connection part, it do nothing in the app itself.
 
 ## Made for use of
 

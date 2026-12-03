@@ -15,22 +15,7 @@ This document is analysis only. No application code was changed.
 ---
 ## 6. Security & privacy
 
-6. 
-7. **Reflection on hidden APIs.** `PrinterInfoHelper.getPrintServices` and
-   `Settings.Secure.getString("enabled_print_services")` (`:288-345`) use hidden APIs /
-   restricted settings. They are wrapped in `try/catch`, so the failure mode is "no
-   printer list", not a crash — but this can break with any OS update and should not be
-   on the critical path. Keep it inside the printer config screen only (it is).
-8. **Debuggable/dev options.** For deployment: verify the shipping APK is not debuggable
-   (`assembleRelease` is), disable developer options and USB debugging on the tablet, and
-   lock the launcher via device-owner provisioning if the venue is untrusted.
-9. **No encryption at rest for the queue.** For a photo booth, customer photos in a shared
-   `Pictures` folder are readable by any app with storage access. That may be acceptable
-   (customers want to share them), but it should be a conscious decision. If not, write to
-   app-private storage and export on demand.
-10. **Error history integrity.** `error_logs` stores `lastAction` (Spanish UI strings) and
-    `screen` routes; no PII beyond paths. Consider a "clear logs" action and a retention
-    limit (also in §5).
+10. 
 ---
 
 ## 8. Build & dependency hygiene
