@@ -115,7 +115,7 @@ class PrintQueueTest {
         assertEquals(2, pages3.size)
         val t4Page = pages3.find { it.templateId == t4.id }
         assertNotNull(t4Page)
-        assertEquals(3, t4Page!!.itemCount)
+        assertEquals(3, (t4Page ?: return).itemCount)
         assertEquals(PrintPageStatus.INCOMPLETE, t4Page.status)
     }
 
@@ -146,7 +146,7 @@ class PrintQueueTest {
         val updatedPage = PagePlanner.reflowItemsAfterRemoval(readyPage, removedItemId)
 
         assertNotNull(updatedPage)
-        assertEquals(PrintPageStatus.INCOMPLETE, updatedPage!!.status)
+        assertEquals(PrintPageStatus.INCOMPLETE, (updatedPage ?: return).status)
         assertEquals(3, updatedPage.items.size)
         // Verify slots are contiguous: 0, 1, 2
         assertEquals(0, updatedPage.items[0].slotIndex)
@@ -171,7 +171,7 @@ class PrintQueueTest {
         val parsed = PrintTemplateSnapshot.deserialize(json)
 
         assertNotNull(parsed)
-        assertEquals(template.id, parsed!!.id)
+        assertEquals(template.id, (parsed ?: return).id)
         assertEquals(template.version, parsed.version)
         assertEquals(template.slots.size, parsed.slots.size)
         assertEquals(template.widthCm, parsed.widthCm, 0.01f)
@@ -189,7 +189,7 @@ class PrintQueueTest {
         val parsed = PrintTemplateSnapshot.deserialize(json)
 
         assertNotNull(parsed)
-        assertEquals(600, parsed!!.dpi)
+        assertEquals(600, (parsed ?: return).dpi)
     }
 
     @Test
@@ -198,7 +198,7 @@ class PrintQueueTest {
         val parsed = PrintTemplateSnapshot.deserialize(jsonWithoutDpi)
 
         assertNotNull(parsed)
-        assertEquals(300, parsed!!.dpi)
+        assertEquals(300, (parsed ?: return).dpi)
     }
 
     @Test
@@ -299,7 +299,7 @@ class PrintQueueTest {
     @Test
     fun testResetInFlightPagesHandlesNullDatabaseGracefully() {
         runBlocking {
-            val repo = PrintQueueRepository(database = null, configDataStore = null)
+            val repo = PrintQueueRepository()
             repo.resetInFlightPagesToReadyOrIncomplete()
         }
     }
@@ -307,14 +307,14 @@ class PrintQueueTest {
     @Test
     fun testPrintQueueManagerInitWithContextRunsResetInFlightPages() {
         runBlocking {
-            val repo = PrintQueueRepository(database = null, configDataStore = null)
-            val manager = PrintQueueManager(repository = repo, context = null)
+            val repo = PrintQueueRepository()
+            val manager = PrintQueueManager(repository = repo)
             assertNotNull(manager)
         }
     }
 
     @Test
-    fun testSupervisorJobPreventsScopeCancellationOnFailure() = runBlocking {
+    fun testSupervisorJobPreventsScopeCancellationOnFailure(): Unit = runBlocking {
         val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
         val child1 = scope.launch(CoroutineExceptionHandler { _, _ -> }) {
             throw RuntimeException("Simulated DB write error")
@@ -340,7 +340,7 @@ class PrintQueueTest {
     @Test
     fun testSyncSentJobsHandlesNullDatabaseGracefully() {
         runBlocking {
-            val repo = PrintQueueRepository(database = null, configDataStore = null)
+            val repo = PrintQueueRepository()
             repo.syncSentJobs()
         }
     }
@@ -348,7 +348,7 @@ class PrintQueueTest {
     @Test
     fun testGetQueueCountsFlowWithNullDatabase() {
         runBlocking {
-            val repo = PrintQueueRepository(database = null, configDataStore = null)
+            val repo = PrintQueueRepository()
             val counts = repo.getQueueCountsFlow().first()
             assertEquals(0, counts.total)
             assertEquals(0, counts.ready)

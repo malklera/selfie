@@ -38,13 +38,34 @@ interface TemplateRenderer {
     }
 }
 
+/**
+ *
+ */
 class DefaultTemplateRenderer : TemplateRenderer {
 
+    /**
+     *
+     */
     override fun renderToCanvas(
+        /**
+         *
+         */
         canvas: Canvas,
+        /**
+         *
+         */
         template: PrintTemplate,
+        /**
+         *
+         */
         photos: List<Bitmap?>,
+        /**
+         *
+         */
         widthPx: Int,
+        /**
+         *
+         */
         heightPx: Int
     ) {
         // Blank page background (white)
@@ -52,7 +73,13 @@ class DefaultTemplateRenderer : TemplateRenderer {
 
         val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
 
-        template.slots.forEachIndexed { index, slot ->
+        template.slots.forEachIndexed { /**
+                                         *
+                                         */
+                                        index, /**
+         *
+         */
+                                        slot ->
             val slotLeft = (slot.left * widthPx).roundToInt()
             val slotTop = (slot.top * heightPx).roundToInt()
             val slotWidth = (slot.width * widthPx).roundToInt()
@@ -73,9 +100,21 @@ class DefaultTemplateRenderer : TemplateRenderer {
         }
     }
 
+    /**
+     *
+     */
     override fun render(
+        /**
+         *
+         */
         template: PrintTemplate,
+        /**
+         *
+         */
         photos: List<Bitmap?>,
+        /**
+         *
+         */
         pageSize: PageSize
     ): PrintablePage {
         val pageBitmap = createBitmap(pageSize.widthPx, pageSize.heightPx)

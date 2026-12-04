@@ -18,7 +18,7 @@ class TemplateRendererTest {
         val template4 = DefaultTemplates.TEMPLATE_4_PHOTOS
         assertEquals(4, template4.slotCount)
 
-        val pageSize = PageSize(2480, 3508)
+        val pageSize = PageSize()
         assertEquals(2480, pageSize.widthPx)
         assertEquals(3508, pageSize.heightPx)
     }

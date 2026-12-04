@@ -11,7 +11,7 @@ class CameraResolutionHelperTest {
     fun testParseResolution_valid() {
         val res = CameraResolutionHelper.parseResolution("1080x1920")
         assertNotNull(res)
-        assertEquals(1080, res!!.width)
+        assertEquals(1080, (res ?: return).width)
         assertEquals(1920, res.height)
         assertEquals("1080 x 1920", res.displayText)
         assertEquals("1080x1920", res.key)
@@ -23,7 +23,7 @@ class CameraResolutionHelperTest {
     fun testParseResolution_withUppercaseX() {
         val res = CameraResolutionHelper.parseResolution("1920X1080")
         assertNotNull(res)
-        assertEquals(1080, res!!.width)
+        assertEquals(1080, (res ?: return).width)
         assertEquals(1920, res.height)
     }
 
@@ -94,10 +94,10 @@ class CameraResolutionHelperTest {
     @Test
     fun testEstimateFileSize() {
         val pixels = 12_192_768L // 4032 x 3024
-        val estimatedMb = CameraResolutionHelper.estimateFileSize(pixels, 0.35)
+        val estimatedMb = CameraResolutionHelper.estimateFileSize(pixels)
         assertEquals(4.069, estimatedMb, 0.01)
 
-        assertEquals(0.0, CameraResolutionHelper.estimateFileSize(0, 0.35), 0.001)
-        assertEquals(0.0, CameraResolutionHelper.estimateFileSize(-100, 0.35), 0.001)
+        assertEquals(0.0, CameraResolutionHelper.estimateFileSize(0), 0.001)
+        assertEquals(0.0, CameraResolutionHelper.estimateFileSize(-100), 0.001)
     }
 }

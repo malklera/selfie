@@ -10,7 +10,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
 object ErrorLogger {
-    const val MAX_LOGS = 1000
+    const val MAX_LOGS: Int = 1000
 
     private var database: AppDatabase? = null
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())

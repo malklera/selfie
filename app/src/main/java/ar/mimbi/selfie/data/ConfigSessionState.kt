@@ -5,33 +5,90 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
+/**
+ *
+ */
 class ConfigSessionState(
-    val initialConfig: AppConfig,
+    /**
+     *
+     */
+    private val initialConfig: AppConfig,
+    /**
+     *
+     */
     val initialTemplateId: Int,
+    /**
+     *
+     */
     private val defaultResKey: String?
 ) {
-    // ConfigurationScreen state
-    var frontPath by mutableStateOf(initialConfig.frontPath)
-    var captureBoxPath by mutableStateOf(initialConfig.captureBoxPath)
-    var countdownSeconds by mutableStateOf(initialConfig.countdownSeconds.toString())
-    var destinationPath by mutableStateOf(initialConfig.destinationPath)
-    var pictureResolution by mutableStateOf(initialConfig.inputResolution ?: defaultResKey)
-    var previewFit by mutableStateOf(initialConfig.previewFit)
-    var fixedAspect by mutableStateOf(initialConfig.fixedAspect)
-    var decorationFit by mutableStateOf(initialConfig.decorationFit)
-    var appOrientation by mutableStateOf(initialConfig.appOrientation)
+    /**
+     *
+     */// ConfigurationScreen state
+    var frontPath: String? by mutableStateOf(initialConfig.frontPath)
+    /**
+     *
+     */
+    var captureBoxPath: String? by mutableStateOf(initialConfig.captureBoxPath)
+    /**
+     *
+     */
+    var countdownSeconds: String by mutableStateOf(initialConfig.countdownSeconds.toString())
+    /**
+     *
+     */
+    var destinationPath: String by mutableStateOf(initialConfig.destinationPath)
+    /**
+     *
+     */
+    var pictureResolution: String? by mutableStateOf(initialConfig.inputResolution ?: defaultResKey)
+    /**
+     *
+     */
+    var previewFit: PreviewFit by mutableStateOf(initialConfig.previewFit)
+    /**
+     *
+     */
+    var fixedAspect: FixedAspect by mutableStateOf(initialConfig.fixedAspect)
+    /**
+     *
+     */
+    var decorationFit: DecorationFit by mutableStateOf(initialConfig.decorationFit)
+    /**
+     *
+     */
+    var appOrientation: AppOrientation by mutableStateOf(initialConfig.appOrientation)
 
-    // PrintingScreen state
-    var showPrintButton by mutableStateOf(initialConfig.showPrintButton)
-    var maxPrintCount by mutableStateOf(initialConfig.maxPrintCount.toString())
-    var printReq by mutableIntStateOf(initialConfig.printReq)
-    var wasResetToZero by mutableStateOf(false)
+    /**
+     *
+     */// PrintingScreen state
+    var showPrintButton: Boolean by mutableStateOf(initialConfig.showPrintButton)
+    /**
+     *
+     */
+    var maxPrintCount: String by mutableStateOf(initialConfig.maxPrintCount.toString())
+    /**
+     *
+     */
+    var printReq: Int by mutableIntStateOf(initialConfig.printReq)
+    /**
+     *
+     */
+    var wasResetToZero: Boolean by mutableStateOf(false)
 
-    // TemplateConfigScreen state
-    var selectedTemplateId by mutableIntStateOf(initialTemplateId)
+    /**
+     *
+     */// TemplateConfigScreen state
+    var selectedTemplateId: Int by mutableIntStateOf(initialTemplateId)
 
-    var isSaved by mutableStateOf(false)
+    /**
+     *
+     */
+    var isSaved: Boolean by mutableStateOf(false)
 
+    /**
+     *
+     */
     fun hasChanges(): Boolean {
         if (isSaved) return false
         val finalCountdown = countdownSeconds.toIntOrNull() ?: initialConfig.countdownSeconds
@@ -54,6 +111,9 @@ class ConfigSessionState(
                 selectedTemplateId != initialTemplateId
     }
 
+    /**
+     *
+     */
     fun toAppConfig(): AppConfig {
         val finalSeconds = countdownSeconds.toIntOrNull() ?: 3
         val finalMaxPrintCount = maxPrintCount.toIntOrNull() ?: 0

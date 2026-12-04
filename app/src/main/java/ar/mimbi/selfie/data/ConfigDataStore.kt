@@ -16,43 +16,117 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
+/**
+ *
+ */
 val Context.dataStore: DataStore<Preferences> by preferencesDataStore(
     name = "settings",
     corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() }
 )
 
-class ConfigDataStore(private val context: Context) {
+/**
+ *
+ */
+class ConfigDataStore(
+    /**
+     *
+     */
+    private val context: Context) {
     companion object {
-        val FRONT_PATH = stringPreferencesKey("portada_path")
-        val CAPTURE_BOX_PATH = stringPreferencesKey("capture_box_path")
-        val COUNTDOWN_SECONDS = intPreferencesKey("countdown_seconds")
-        val DESTINATION_PATH = stringPreferencesKey("destination_path")
-        val PICTURE_RESOLUTION = stringPreferencesKey("picture_resolution")
-        val PREVIEW_FIT = stringPreferencesKey("preview_fit")
-        val FIXED_ASPECT = stringPreferencesKey("fixed_aspect")
-        val DECORATION_FIT = stringPreferencesKey("decoration_fit")
-        val APP_ORIENTATION = stringPreferencesKey("app_orientation")
-        val SHOW_PRINT_BUTTON = booleanPreferencesKey("show_print_button")
-        val MAX_PRINT_COUNT = intPreferencesKey("max_print_count")
-        val PRINT_REQ = intPreferencesKey("print_count")
-        val ACTIVE_TEMPLATE_ID = intPreferencesKey("active_template_id")
+        /**
+         *
+         */
+        val FRONT_PATH: Preferences.Key<String> = stringPreferencesKey("portada_path")
+        /**
+         *
+         */
+        val CAPTURE_BOX_PATH: Preferences.Key<String> = stringPreferencesKey("capture_box_path")
+        /**
+         *
+         */
+        val COUNTDOWN_SECONDS: Preferences.Key<Int> = intPreferencesKey("countdown_seconds")
+        /**
+         *
+         */
+        val DESTINATION_PATH: Preferences.Key<String> = stringPreferencesKey("destination_path")
+        /**
+         *
+         */
+        val PICTURE_RESOLUTION: Preferences.Key<String> = stringPreferencesKey("picture_resolution")
+        /**
+         *
+         */
+        val PREVIEW_FIT: Preferences.Key<String> = stringPreferencesKey("preview_fit")
+        /**
+         *
+         */
+        val FIXED_ASPECT: Preferences.Key<String> = stringPreferencesKey("fixed_aspect")
+        /**
+         *
+         */
+        val DECORATION_FIT: Preferences.Key<String> = stringPreferencesKey("decoration_fit")
+        /**
+         *
+         */
+        val APP_ORIENTATION: Preferences.Key<String> = stringPreferencesKey("app_orientation")
+        /**
+         *
+         */
+        val SHOW_PRINT_BUTTON: Preferences.Key<Boolean> = booleanPreferencesKey("show_print_button")
+        /**
+         *
+         */
+        val MAX_PRINT_COUNT: Preferences.Key<Int> = intPreferencesKey("max_print_count")
+        /**
+         *
+         */
+        val PRINT_REQ: Preferences.Key<Int> = intPreferencesKey("print_count")
+        /**
+         *
+         */
+        val ACTIVE_TEMPLATE_ID: Preferences.Key<Int> = intPreferencesKey("active_template_id")
     }
 
+    /**
+     *
+     */
     val activeTemplateIdFlow: Flow<Int?> = context.dataStore.data
-        .map { preferences -> preferences[ACTIVE_TEMPLATE_ID] }
+        .map { /**
+                *
+                */
+               preferences -> preferences[ACTIVE_TEMPLATE_ID] }
 
+    /**
+     *
+     */
     suspend fun getActiveTemplateId(): Int? {
         return context.dataStore.data.first()[ACTIVE_TEMPLATE_ID]
     }
 
-    suspend fun setActiveTemplateId(templateId: Int) {
-        context.dataStore.edit { preferences ->
+    /**
+     *
+     */
+    suspend fun setActiveTemplateId(
+        /**
+         *
+         */
+        templateId: Int) {
+        context.dataStore.edit { /**
+                                  *
+                                  */
+                                 preferences ->
             preferences[ACTIVE_TEMPLATE_ID] = templateId
         }
     }
 
+    /**
+     *
+     */
     val appConfigFlow: Flow<AppConfig> = context.dataStore.data
-        .map { preferences ->
+        .map { /**
+                *
+                */
+               preferences ->
             val previewFitStr = preferences[PREVIEW_FIT]
             val previewFit = previewFitStr?.let {
                 runCatching { PreviewFit.valueOf(it) }.getOrNull()
@@ -92,8 +166,18 @@ class ConfigDataStore(private val context: Context) {
             emit(AppConfig())
         }
 
-    suspend fun saveConfig(config: AppConfig) {
-        context.dataStore.edit { preferences ->
+    /**
+     *
+     */
+    suspend fun saveConfig(
+        /**
+         *
+         */
+        config: AppConfig) {
+        context.dataStore.edit { /**
+                                  *
+                                  */
+                                 preferences ->
             if (config.frontPath != null) {
                 preferences[FRONT_PATH] = config.frontPath
             } else {
@@ -121,8 +205,18 @@ class ConfigDataStore(private val context: Context) {
         }
     }
 
-    suspend fun incrementPrintReq(copies: Int) {
-        context.dataStore.edit { preferences ->
+    /**
+     *
+     */
+    suspend fun incrementPrintReq(
+        /**
+         *
+         */
+        copies: Int) {
+        context.dataStore.edit { /**
+                                  *
+                                  */
+                                 preferences ->
             val current = preferences[PRINT_REQ] ?: 0
             preferences[PRINT_REQ] = current + copies
         }

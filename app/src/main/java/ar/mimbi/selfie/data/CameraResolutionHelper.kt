@@ -7,19 +7,40 @@ import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
 import kotlin.math.abs
 
+/**
+ *
+ */
 data class CameraResolution(
+    /**
+     *
+     */
     val width: Int,
+    /**
+     *
+     */
     val height: Int
 ) {
+    /**
+     *
+     */
     val displayText: String
         get() = "$width x $height"
 
+    /**
+     *
+     */
     val key: String
         get() = "${width}x${height}"
 
+    /**
+     *
+     */
     val totalPixels: Long
         get() = width.toLong() * height.toLong()
 
+    /**
+     *
+     */
     val is9To16: Boolean
         get() {
             val maxDim = maxOf(width, height).toDouble()
@@ -27,6 +48,9 @@ data class CameraResolution(
             return if (minDim > 0) abs(maxDim / minDim - 16.0 / 9.0) < 0.05 else false
         }
 
+    /**
+     *
+     */
     val is3To4: Boolean
         get() {
             val maxDim = maxOf(width, height).toDouble()
@@ -40,9 +64,16 @@ data class NativeSizes(
     val sizes: List<CameraResolution>
 )
 
+/**
+ *
+ */
 object CameraResolutionHelper {
 
-    internal fun filterNativeSizes(resolutions: List<CameraResolution>): NativeSizes {
+    internal fun filterNativeSizes(
+        /**
+         *
+         */
+        resolutions: List<CameraResolution>): NativeSizes {
         if (resolutions.isEmpty()) return NativeSizes(4.0f / 3.0f, emptyList())
 
         val maxSize = resolutions.maxByOrNull { it.totalPixels }
@@ -50,7 +81,10 @@ object CameraResolutionHelper {
 
         val nativeAspect = maxSize.height.toFloat() / maxSize.width.toFloat()
 
-        val filtered = resolutions.asSequence().filter { res ->
+        val filtered = resolutions.asSequence().filter { /**
+                                                          *
+                                                          */
+                                                         res ->
             val resAspect = res.height.toFloat() / res.width.toFloat()
             abs(resAspect - nativeAspect) / nativeAspect <= 0.02f
         }.sortedByDescending { it.totalPixels }.toList()
@@ -58,7 +92,14 @@ object CameraResolutionHelper {
         return NativeSizes(aspect = nativeAspect, sizes = filtered)
     }
 
-    fun getNativeSizes(context: Context): NativeSizes {
+    /**
+     *
+     */
+    fun getNativeSizes(
+        /**
+         *
+         */
+        context: Context): NativeSizes {
         try {
             val cameraManager = context.getSystemService(Context.CAMERA_SERVICE) as? CameraManager
                 ?: return NativeSizes(4.0f / 3.0f, emptyList())
@@ -88,7 +129,10 @@ object CameraResolutionHelper {
                 ?: map?.getOutputSizes(SurfaceTexture::class.java)
                 ?: emptyArray()
 
-            val cameraResolutions = sizes.asSequence().map { size ->
+            val cameraResolutions = sizes.asSequence().map { /**
+                                                              *
+                                                              */
+                                                             size ->
                 val portraitW = minOf(size.width, size.height)
                 val portraitH = maxOf(size.width, size.height)
                 CameraResolution(portraitW, portraitH)
@@ -101,13 +145,27 @@ object CameraResolutionHelper {
         }
     }
 
-    fun estimateFileSize(pixels: Long, bytesPerPixel: Double = 0.35): Double {
+    /**
+     *
+     */
+    fun estimateFileSize(
+        /**
+         *
+         */
+        pixels: Long,/**
+     *
+     */
+    bytesPerPixel: Double = 0.35): Double {
         if (pixels <= 0) return 0.0
         val bytes = pixels * bytesPerPixel
         return bytes / (1024.0 * 1024.0)
     }
 
-    fun getSupportedResolutions(context: Context): Pair<List<CameraResolution>, List<CameraResolution>> {
+    private fun getSupportedResolutions(
+        /**
+         *
+         */
+        context: Context): Pair<List<CameraResolution>, List<CameraResolution>> {
         try {
             val cameraManager = context.getSystemService(Context.CAMERA_SERVICE) as? CameraManager
                 ?: return Pair(emptyList(), emptyList())
@@ -140,11 +198,17 @@ object CameraResolutionHelper {
             val list9To16 = mutableListOf<CameraResolution>()
             val list3To4 = mutableListOf<CameraResolution>()
 
-            sizes.asSequence().map { size ->
+            sizes.asSequence().map { /**
+                                      *
+                                      */
+                                     size ->
                 val portraitW = minOf(size.width, size.height)
                 val portraitH = maxOf(size.width, size.height)
                 CameraResolution(portraitW, portraitH)
-            }.distinctBy { "${it.width}x${it.height}" }.forEach { res ->
+            }.distinctBy { "${it.width}x${it.height}" }.forEach { /**
+                                                                               *
+                                                                               */
+                                                                              res ->
                 if (res.is9To16) {
                     list9To16.add(res)
                 } else if (res.is3To4) {
@@ -162,12 +226,26 @@ object CameraResolutionHelper {
         }
     }
 
-    fun getDefaultResolution(context: Context): CameraResolution? {
+    /**
+     *
+     */
+    fun getDefaultResolution(
+        /**
+         *
+         */
+        context: Context): CameraResolution? {
         val (list9To16, list3To4) = getSupportedResolutions(context)
         return list9To16.firstOrNull() ?: list3To4.firstOrNull()
     }
 
-    fun parseResolution(str: String?): CameraResolution? {
+    /**
+     *
+     */
+    fun parseResolution(
+        /**
+         *
+         */
+        str: String?): CameraResolution? {
         if (str.isNullOrBlank()) return null
         val parts = str.split("x", "X")
         if (parts.size == 2) {

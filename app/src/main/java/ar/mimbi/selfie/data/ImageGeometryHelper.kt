@@ -3,14 +3,38 @@ package ar.mimbi.selfie.data
 import android.graphics.Rect
 import kotlin.math.roundToInt
 
+/**
+ *
+ */
 data class CropRect(
+    /**
+     *
+     */
     val left: Int,
+    /**
+     *
+     */
     val top: Int,
+    /**
+     *
+     */
     val right: Int,
+    /**
+     *
+     */
     val bottom: Int
 ) {
+    /**
+     *
+     */
     val width: Int get() = right - left
+    /**
+     *
+     */
     val height: Int get() = bottom - top
+    /**
+     *
+     */
     fun toAndroidRect(): Rect = Rect(left, top, right, bottom)
 }
 

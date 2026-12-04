@@ -34,7 +34,7 @@ import kotlin.time.Duration.Companion.milliseconds
 
 class PrintQueueManager(
     val repository: PrintQueueRepository,
-    val renderer: TemplateRenderer = DefaultTemplateRenderer(),
+    private val renderer: TemplateRenderer = DefaultTemplateRenderer(),
     private val scope: CoroutineScope = CoroutineScope(Dispatchers.IO + SupervisorJob()),
     private val context: Context? = null
 ) {
@@ -52,7 +52,7 @@ class PrintQueueManager(
         return repository.getPagesByFilterFlow(filterStatus, limit)
     }
 
-    suspend fun syncSentJobs(context: Context) = withContext(Dispatchers.IO) {
+    suspend fun syncSentJobs(context: Context): Unit = withContext(Dispatchers.IO) {
         repository.syncSentJobs(context)
     }
 
@@ -348,7 +348,7 @@ class PrintQueueManager(
         }
     }
 
-    internal fun decodeBitmapFromUri(
+    private fun decodeBitmapFromUri(
         context: Context,
         uriString: String,
         reqWidth: Int,

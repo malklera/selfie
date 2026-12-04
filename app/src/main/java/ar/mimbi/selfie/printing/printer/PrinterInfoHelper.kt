@@ -13,10 +13,25 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+/**
+ *
+ */
 data class ConnectedPrinterDetails(
+    /**
+     *
+     */
     val isAvailable: Boolean,
+    /**
+     *
+     */
     val enabledServices: List<String> = emptyList(),
+    /**
+     *
+     */
     val activePrinters: List<String> = emptyList(),
+    /**
+     *
+     */
     val activeJobsInfo: List<PrintJobSummary> = emptyList()
 )
 
@@ -29,20 +44,65 @@ data class PrintJobSummary(
     val resolutionText: String?
 )
 
+/**
+ *
+ */
 data class DetailedJobInfo(
+    /**
+     *
+     */
     val jobId: String,
+    /**
+     *
+     */
     val label: String,
+    /**
+     *
+     */
     val stateName: String,
+    /**
+     *
+     */
     val stateCode: Int,
+    /**
+     *
+     */
     val printerIdRaw: String,
+    /**
+     *
+     */
     val printerNameFormatted: String,
+    /**
+     *
+     */
     val copies: Int,
+    /**
+     *
+     */
     val mediaSizeLabel: String?,
+    /**
+     *
+     */
     val mediaWidthMm: Float?,
+    /**
+     *
+     */
     val mediaHeightMm: Float?,
+    /**
+     *
+     */
     val resolutionDpi: String?,
+    /**
+     *
+     */
     val colorMode: String,
+    /**
+     *
+     */
     val duplexMode: String,
+    /**
+     *
+     */
     val minMarginsMils: String?
 )
 

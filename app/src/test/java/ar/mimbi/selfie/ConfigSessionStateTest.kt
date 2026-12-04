@@ -11,7 +11,6 @@ class ConfigSessionStateTest {
     @Test
     fun testInitialStateHasNoChanges() {
         val initialConfig = AppConfig(
-            showPrintButton = false,
             maxPrintCount = 10,
             printReq = 2
         )
@@ -37,7 +36,7 @@ class ConfigSessionStateTest {
 
     @Test
     fun testPrintConfigChangesDetectedAndSavedInAppConfig() {
-        val initialConfig = AppConfig(showPrintButton = false, maxPrintCount = 5, printReq = 3)
+        val initialConfig = AppConfig(maxPrintCount = 5, printReq = 3)
         val session = ConfigSessionState(initialConfig, initialTemplateId = 1, defaultResKey = null)
 
         session.showPrintButton = true
