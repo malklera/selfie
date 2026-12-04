@@ -30,6 +30,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import androidx.core.net.toUri
+import kotlin.time.Duration.Companion.milliseconds
 
 class PrintQueueManager(
     val repository: PrintQueueRepository,
@@ -44,7 +45,6 @@ class PrintQueueManager(
         private const val MAX_BATCH_PAGES = 20
     }
 
-    val allPagesFlow: Flow<List<PrintPage>> = repository.getAllPagesFlow()
     val queueCountsFlow: Flow<QueueCounts> = repository.getQueueCountsFlow()
     val activeTemplateFlow: Flow<PrintTemplate> = repository.getActiveTemplateFlow()
 
@@ -286,7 +286,7 @@ class PrintQueueManager(
                                 val maxWaitMs = 300_000L
 
                                 while (waitedMs < maxWaitMs) {
-                                    delay(delayMs)
+                                    delay(delayMs.milliseconds)
                                     waitedMs += delayMs
 
                                     val info = try { printJob.info } catch (_: Exception) { null }

@@ -2,7 +2,6 @@ package ar.mimbi.selfie.printing.template
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
-import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Rect
 import kotlin.math.min
@@ -22,15 +21,6 @@ data class FittedBitmapResult(
  * Image aspect-preserving FIT utility functions with orientation matching.
  */
 object ImageFit {
-
-    /**
-     * Rotates [source] by [degrees] clockwise.
-     */
-    fun rotateBitmap(source: Bitmap, degrees: Float): Bitmap {
-        if (degrees == 0f) return source
-        val matrix = Matrix().apply { postRotate(degrees) }
-        return Bitmap.createBitmap(source, 0, 0, source.width, source.height, matrix, true)
-    }
 
     /**
      * Calculates scaled dimensions and offsets to fit the whole image inside a slot,

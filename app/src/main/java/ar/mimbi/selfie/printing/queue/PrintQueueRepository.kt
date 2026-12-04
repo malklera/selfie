@@ -120,13 +120,13 @@ open class PrintQueueRepository(
                 var incomplete = 0
                 var printed = 0
                 var failed = 0
-                for (item in list) {
-                    total += item.count
-                    when (item.status) {
-                        "READY" -> ready += item.count
-                        "INCOMPLETE" -> incomplete += item.count
-                        "PRINTED" -> printed += item.count
-                        "FAILED", "CANCELED" -> failed += item.count
+                for ((status, count) in list) {
+                    total += count
+                    when (status) {
+                        "READY" -> ready += count
+                        "INCOMPLETE" -> incomplete += count
+                        "PRINTED" -> printed += count
+                        "FAILED", "CANCELED" -> failed += count
                     }
                 }
                 QueueCounts(total = total, ready = ready, incomplete = incomplete, printed = printed, failed = failed)
@@ -150,10 +150,6 @@ open class PrintQueueRepository(
             .map { list -> list.map { mapToDomainPage(it) } }
             .catch { emit(emptyList()) }
             .flowOn(Dispatchers.Default)
-    }
-
-    open fun getAllPagesFlow(): Flow<List<PrintPage>> {
-        return getPagesByFilterFlow(filterStatus = null)
     }
 
     open suspend fun getPagesByIds(ids: List<Long>): List<PrintPage> {

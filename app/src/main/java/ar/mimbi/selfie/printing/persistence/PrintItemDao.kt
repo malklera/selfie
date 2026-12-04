@@ -16,9 +16,6 @@ interface PrintItemDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertItem(item: PrintItemEntity): Long
 
-    @Query("UPDATE print_items SET status = :status WHERE pageId = :pageId")
-    suspend fun updateItemStatusesForPage(pageId: Long, status: String): Int
-
     @Query("UPDATE print_items SET status = :status WHERE pageId IN (:pageIds)")
     suspend fun updateItemStatusesForPages(pageIds: List<Long>, status: String): Int
 

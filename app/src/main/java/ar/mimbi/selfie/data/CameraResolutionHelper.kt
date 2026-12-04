@@ -101,10 +101,6 @@ object CameraResolutionHelper {
         }
     }
 
-    fun getMaxResolution(context: Context): CameraResolution? {
-        return getNativeSizes(context).sizes.firstOrNull() ?: getDefaultResolution(context)
-    }
-
     fun estimateFileSize(pixels: Long, bytesPerPixel: Double = 0.35): Double {
         if (pixels <= 0) return 0.0
         val bytes = pixels * bytesPerPixel

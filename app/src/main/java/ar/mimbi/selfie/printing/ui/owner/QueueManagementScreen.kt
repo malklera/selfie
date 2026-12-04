@@ -42,6 +42,7 @@ import coil.compose.AsyncImage
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.milliseconds
 
 private enum class PageStatusFilter(val label: String) {
     ALL("Todas"),
@@ -101,7 +102,7 @@ fun QueueManagementScreen(
                 Pair(false, "Error: ${e.message ?: "Desconocido"}")
             }
             toastState = FloatingToastState.Finished(finishedMessage, isError = !success)
-            delay(3000L)
+            delay(3000L.milliseconds)
             toastState = null
         }
     }
@@ -239,10 +240,10 @@ fun QueueManagementScreen(
                     ) {
                         OutlinedButton(
                             onClick = {
-                                if (hasSelectedPages) {
-                                    selectedPageIds = emptySet()
+                                selectedPageIds = if (hasSelectedPages) {
+                                    emptySet()
                                 } else {
-                                    selectedPageIds = eligibleSelectableIds
+                                    eligibleSelectableIds
                                 }
                             },
                             enabled = hasSelectedPages || eligibleSelectablePages.isNotEmpty(),
