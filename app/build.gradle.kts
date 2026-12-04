@@ -92,7 +92,6 @@ dependencies {
     implementation(libs.androidx.camera.view)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.navigation.compose)
-    implementation(libs.androidx.compose.material.icons.extended)
     implementation(libs.androidx.exifinterface)
     implementation(libs.coil.compose)
     implementation(libs.androidx.documentfile)

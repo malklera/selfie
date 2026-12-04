@@ -16,15 +16,6 @@ This document is analysis only. No application code was changed.
 ## 8. Build & dependency hygiene
 
 - 
-- `fallbackToDestructiveMigration(dropAllTables = true)` (`AppDatabase.kt:50`) wipes the
-  queue on any schema mismatch. Acceptable for a queue, but pair it with a log entry so
-  operators know why the queue emptied. Real migrations are cheap for four tables.
-- `exportSchema = false` (`AppDatabase.kt:23`) leaves no schema history. Enable schema
-  export + Room migration tests, especially once the indices below are added.
-- Add `@Index`es (see §4.11) — this requires a version bump and a migration.
-- `material-icons-extended` is pinned at 1.7.8 outside the BOM; it is a very large
-  dependency for a handful of icons. Shrinking handles it in release, but debug builds and
-  build time pay for it. Consider vendoring the 5–8 icons used.
 - Release minify is on, but there are **no keep rules** (`proguard-rules.pro` is empty,
   `rules.keep` is a template). R8 + Room/Compose consumer rules cover the app today; add a
   smoke test of the release APK (capture + print) to the release checklist.

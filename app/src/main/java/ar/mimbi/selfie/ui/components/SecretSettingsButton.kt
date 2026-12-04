@@ -1,8 +1,7 @@
 package ar.mimbi.selfie.ui.components
 
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Settings
+import ar.mimbi.selfie.ui.icons.AppIcons
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
@@ -48,7 +47,7 @@ fun SecretSettingsButton(
         modifier = modifier
     ) {
         Icon(
-            imageVector = Icons.Default.Settings,
+            imageVector = AppIcons.Settings,
             contentDescription = "Configuración",
             tint = Color.White.copy(alpha = 0.2f),
             modifier = Modifier.size(43.dp)

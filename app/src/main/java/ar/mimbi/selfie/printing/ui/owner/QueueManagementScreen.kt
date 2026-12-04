@@ -14,15 +14,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Print
-import androidx.compose.material.icons.filled.Refresh
+import ar.mimbi.selfie.ui.icons.AppIcons
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -160,12 +152,12 @@ fun QueueManagementScreen(
                             UserActionTracker.trackAction("Volver desde gestión de cola")
                             onBack()
                         }) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver")
+                            Icon(AppIcons.ArrowBack, contentDescription = "Volver")
                         }
                     },
                     actions = {
                         IconButton(onClick = { showMenu = !showMenu }) {
-                            Icon(Icons.Default.MoreVert, contentDescription = "Opciones")
+                            Icon(AppIcons.MoreVert, contentDescription = "Opciones")
                         }
                         DropdownMenu(
                             expanded = showMenu,
@@ -173,7 +165,7 @@ fun QueueManagementScreen(
                         ) {
                             DropdownMenuItem(
                                 text = { Text("Imprimir páginas listas") },
-                                leadingIcon = { Icon(Icons.Default.Print, contentDescription = null) },
+                                leadingIcon = { Icon(AppIcons.Print, contentDescription = null) },
                                 onClick = {
                                     showMenu = false
                                     runPrintAction("Enviando páginas listas a impresión...") {
@@ -188,7 +180,7 @@ fun QueueManagementScreen(
                             )
                             DropdownMenuItem(
                                 text = { Text("Reintentar fallidas") },
-                                leadingIcon = { Icon(Icons.Default.Refresh, contentDescription = null) },
+                                leadingIcon = { Icon(AppIcons.Refresh, contentDescription = null) },
                                 onClick = {
                                     showMenu = false
                                     runPrintAction("Reintentando páginas fallidas...") {
@@ -203,7 +195,7 @@ fun QueueManagementScreen(
                             )
                             DropdownMenuItem(
                                 text = { Text("Limpiar impresos") },
-                                leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null) },
+                                leadingIcon = { Icon(AppIcons.Delete, contentDescription = null) },
                                 onClick = {
                                     showMenu = false
                                     showClearPrintedConfirmDialog = true
@@ -212,7 +204,7 @@ fun QueueManagementScreen(
                             HorizontalDivider()
                             DropdownMenuItem(
                                 text = { Text("Vaciar cola completa", color = MaterialTheme.colorScheme.error) },
-                                leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
+                                leadingIcon = { Icon(AppIcons.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
                                 onClick = {
                                     showMenu = false
                                     showClearConfirmDialog = true
@@ -700,7 +692,7 @@ private fun SlotThumbnailBox(
                 verticalArrangement = Arrangement.Center
             ) {
                 Icon(
-                    Icons.Default.Add,
+                    AppIcons.Add,
                     contentDescription = "Ranura libre",
                     tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
                     modifier = Modifier.size(24.dp)
@@ -770,14 +762,14 @@ private fun FloatingToast(
                 is FloatingToastState.Finished -> {
                     if (state.isError) {
                         Icon(
-                            imageVector = Icons.Default.Info,
+                            imageVector = AppIcons.Info,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.error,
                             modifier = Modifier.size(20.dp)
                         )
                     } else {
                         Icon(
-                            imageVector = Icons.Default.CheckCircle,
+                            imageVector = AppIcons.CheckCircle,
                             contentDescription = null,
                             tint = Color(0xFF4CAF50),
                             modifier = Modifier.size(20.dp)

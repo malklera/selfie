@@ -28,10 +28,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.DisableSelection
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Save
+import ar.mimbi.selfie.ui.icons.AppIcons
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.produceState
@@ -242,7 +239,7 @@ fun ConfigurationScreen(
                                 onSave(activeSession.toAppConfig())
                                 Toast.makeText(context, "Configuración guardada", Toast.LENGTH_SHORT).show()
                             }) {
-                                Icon(Icons.Default.Save, contentDescription = "Guardar")
+                                Icon(AppIcons.Save, contentDescription = "Guardar")
                             }
                             IconButton(onClick = {
                                 focusManager.clearFocus()
@@ -253,7 +250,7 @@ fun ConfigurationScreen(
                                     onClose()
                                 }
                             }) {
-                                Icon(Icons.Default.Close, contentDescription = "Cerrar")
+                                Icon(AppIcons.Close, contentDescription = "Cerrar")
                             }
                         }
                     )
@@ -563,7 +560,7 @@ fun ConfigurationScreen(
                                             trailingIcon = {
                                                 if (isSelected) {
                                                     Icon(
-                                                        Icons.Default.Check,
+                                                        AppIcons.Check,
                                                         contentDescription = "Seleccionado",
                                                         tint = MaterialTheme.colorScheme.primary
                                                     )
@@ -673,7 +670,7 @@ fun ConfigurationScreen(
                                             trailingIcon = {
                                                 if (isSelected) {
                                                     Icon(
-                                                        Icons.Default.Check,
+                                                        AppIcons.Check,
                                                         contentDescription = "Seleccionado",
                                                         tint = MaterialTheme.colorScheme.primary
                                                     )

@@ -59,3 +59,37 @@ The .apk file is at
 [Instagram Mimbi](https://www.instagram.com/mimbi_glitterbar)
 
 WhatsApp: 343-5362802
+
+---
+
+## Vendored Material Icons
+
+The dependency `androidx.compose.material:material-icons-extended` was dropped to improve build times and decrease debug build sizes.
+The following icons were vendored locally into `app/src/main/java/ar/mimbi/selfie/ui/icons/AppIcons.kt`:
+
+### Vendored Icons List
+- **ArrowBack** (`AutoMirrored.Filled.ArrowBack`)
+- **Add** (`Icons.Default.Add`)
+- **CheckCircle** (`Icons.Default.CheckCircle`)
+- **Delete** (`Icons.Default.Delete`)
+- **Info** (`Icons.Default.Info`)
+- **MoreVert** (`Icons.Default.MoreVert`)
+- **Print** (`Icons.Default.Print`)
+- **Refresh** (`Icons.Default.Refresh`)
+- **Settings** (`Icons.Default.Settings`)
+- **Check** (`Icons.Default.Check`)
+- **Close** (`Icons.Default.Close`)
+- **Save** (`Icons.Default.Save`)
+- **ContentCopy** (`Icons.Default.ContentCopy`)
+
+- **Original Library Version:** `1.7.8` (`androidx.compose.material:material-icons-extended:1.7.8`)
+- **Date Vendored:** 2026-11-20
+
+### How to Add or Update Icons
+- **Location of Icons:** `app/src/main/java/ar/mimbi/selfie/ui/icons/AppIcons.kt`
+- **Upstream Source:** [Google Material Symbols & Icons](https://fonts.google.com/icons) or standard AndroidX Compose Material Icons source definitions (`androidx.compose.material:material-icons-core` / `material-icons-extended`).
+- **To add a new icon:**
+  1. Find the desired Material Icon vector path data or SVG.
+  2. Add a new `val <IconName>: ImageVector` property to `AppIcons` in `AppIcons.kt` using `ImageVector.Builder` (24x24 dp / viewport) with `path(fill = SolidColor(Color.Black))`.
+  3. Reference the icon in your Composable as `AppIcons.<IconName>`.
+

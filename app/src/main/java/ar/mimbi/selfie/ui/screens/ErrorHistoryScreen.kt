@@ -7,10 +7,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.Delete
+import ar.mimbi.selfie.ui.icons.AppIcons
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -53,7 +50,7 @@ fun ErrorHistoryScreen(
                 title = { Text("Historial de Errores") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Atrás")
+                        Icon(AppIcons.ArrowBack, contentDescription = "Atrás")
                     }
                 },
                 actions = {
@@ -62,7 +59,7 @@ fun ErrorHistoryScreen(
                             onClick = { showClearConfirmDialog = true }
                         ) {
                             Icon(
-                                imageVector = Icons.Default.Delete,
+                                imageVector = AppIcons.Delete,
                                 contentDescription = null,
                                 modifier = Modifier.size(18.dp)
                             )
@@ -159,7 +156,7 @@ fun ErrorLogItem(log: ErrorLog) {
                     modifier = Modifier.size(24.dp)
                 ) {
                     Icon(
-                        Icons.Default.ContentCopy,
+                        AppIcons.ContentCopy,
                         contentDescription = "Copiar",
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(16.dp)
