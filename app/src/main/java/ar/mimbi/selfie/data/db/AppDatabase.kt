@@ -10,16 +10,14 @@ import ar.mimbi.selfie.printing.persistence.PrintItemDao
 import ar.mimbi.selfie.printing.persistence.PrintItemEntity
 import ar.mimbi.selfie.printing.persistence.PrintPageDao
 import ar.mimbi.selfie.printing.persistence.PrintPageEntity
-import ar.mimbi.selfie.printing.persistence.PrinterConfigEntity
 
 @Database(
     entities = [
         ErrorLog::class,
         PrintPageEntity::class,
-        PrintItemEntity::class,
-        PrinterConfigEntity::class
+        PrintItemEntity::class
     ],
-    version = 10,
+    version = 11,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -49,6 +47,13 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_10_11: Migration = object : Migration(10, 11) {
+            override fun migrate(
+                db: SupportSQLiteDatabase) {
+                db.execSQL("DROP TABLE IF EXISTS `printer_configs`")
+            }
+        }
+
         fun getDatabase(
             context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
@@ -57,7 +62,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "selfie_database"
                 )
-                    .addMigrations(MIGRATION_8_9, MIGRATION_9_10)
+                    .addMigrations(MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11)
                     .fallbackToDestructiveMigration(dropAllTables = true)
                     .build()
                 INSTANCE = instance

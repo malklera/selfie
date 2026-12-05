@@ -15,7 +15,6 @@ import android.print.PrintDocumentAdapter
 import android.print.PrintDocumentInfo
 import android.print.PrintManager
 import android.provider.Settings
-import android.widget.Toast
 import ar.mimbi.selfie.ui.components.showErrorToast
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -48,22 +47,7 @@ fun PrinterConfigScreen(
     EnforceAppOrientation(appOrientation)
 
     val context = LocalContext.current
-    val lifecycleOwner = LocalLifecycleOwner.current
     val scrollState = rememberScrollState()
-
-    var printerInfo by remember { mutableStateOf(PrinterInfoHelper.queryPrinterDetails(context)) }
-
-    DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) {
-                printerInfo = PrinterInfoHelper.queryPrinterDetails(context)
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose {
-            lifecycleOwner.lifecycle.removeObserver(observer)
-        }
-    }
 
     val printManager = context.getSystemService(Context.PRINT_SERVICE) as? PrintManager
     val isPrintServiceAvailable = printManager != null

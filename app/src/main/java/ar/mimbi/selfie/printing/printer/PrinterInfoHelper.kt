@@ -13,22 +13,6 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-data class ConnectedPrinterDetails(
-    val isAvailable: Boolean,
-    val enabledServices: List<String> = emptyList(),
-    val activePrinters: List<String> = emptyList(),
-    val activeJobsInfo: List<PrintJobSummary> = emptyList()
-)
-
-data class PrintJobSummary(
-    val jobName: String,
-    val printerName: String,
-    val stateText: String,
-    val copies: Int,
-    val mediaSizeText: String?,
-    val resolutionText: String?
-)
-
 data class DetailedJobInfo(
     val jobId: String,
     val label: String,
@@ -54,8 +38,6 @@ data class FullPrinterQueryResult(
     val totalJobsInQueue: Int,
     val activePrinters: List<String>,
     val jobsDetails: List<DetailedJobInfo>,
-    val appPrinterStatus: String,
-    val appPrinterName: String?,
     val rawFormattedOutput: String,
     val rawJsonOutput: String
 )
@@ -73,49 +55,6 @@ object PrinterInfoHelper {
         }
         name = name.trim('?', ' ', ':', '\t', '\n')
         return name.ifBlank { rawId }
-    }
-
-    fun queryPrinterDetails(context: Context): ConnectedPrinterDetails {
-        val printManager = context.getSystemService(Context.PRINT_SERVICE) as? PrintManager
-            ?: return ConnectedPrinterDetails(isAvailable = false)
-
-        val enabledServices = getEnabledPrintServices(context, printManager)
-        val printJobs = try { printManager.printJobs } catch (_: Exception) { emptyList() }
-
-        val activeJobs = printJobs.filter { job ->
-            val state = job.info.state
-            state == PrintJobInfo.STATE_QUEUED ||
-                    state == PrintJobInfo.STATE_STARTED ||
-                    state == PrintJobInfo.STATE_BLOCKED
-        }
-
-        val activePrinters = activeJobs.asSequence().mapNotNull { job ->
-            job.info.printerId?.localId?.takeIf { it.isNotBlank() }?.let { formatPrinterName(it) }
-        }.distinct().toList()
-
-        val jobSummaries = activeJobs.map { job ->
-            val info = job.info
-            val stateStr = mapJobStateToString(info.state)
-            val pName = info.printerId?.localId?.let { formatPrinterName(it) } ?: "Impresora del sistema"
-            val mediaSize = info.attributes.mediaSize?.getLabel(context.packageManager)
-            val res = info.attributes.resolution?.let { "${it.horizontalDpi}x${it.verticalDpi} dpi" }
-
-            PrintJobSummary(
-                jobName = info.label,
-                printerName = pName,
-                stateText = stateStr,
-                copies = info.copies,
-                mediaSizeText = mediaSize,
-                resolutionText = res
-            )
-        }
-
-        return ConnectedPrinterDetails(
-            isAvailable = true,
-            enabledServices = enabledServices,
-            activePrinters = activePrinters,
-            activeJobsInfo = jobSummaries
-        )
     }
 
     fun queryFullPrinterDetails(
@@ -139,8 +78,6 @@ Estado del Servicio: NO DISPONIBLE (PrintManager es nulo)
                 totalJobsInQueue = 0,
                 activePrinters = emptyList(),
                 jobsDetails = emptyList(),
-                appPrinterStatus = "Disconnected",
-                appPrinterName = null,
                 rawFormattedOutput = emptyFormatted,
                 rawJsonOutput = emptyJson
             )
@@ -194,8 +131,6 @@ Estado del Servicio: NO DISPONIBLE (PrintManager es nulo)
         }
 
         val activePrinters = detailedJobs.asSequence().map { it.printerNameFormatted }.distinct().toList()
-        val appPrinterStatus = "Desconectada / No configurada"
-        val appPrinterName: String? = null
 
         val sb = StringBuilder()
         sb.appendLine("Fecha y Hora: $timestamp")
@@ -238,9 +173,6 @@ Estado del Servicio: NO DISPONIBLE (PrintManager es nulo)
             }
         }
 
-        sb.appendLine("  - Impresora Seleccionada: ${appPrinterName ?: "Ninguna asignada explícitamente"}")
-        sb.appendLine("  - Estado Interno: $appPrinterStatus")
-
         val formattedText = sb.toString()
 
         val servicesJson = enabledServices.joinToString(",", "[", "]") { "\"$it\"" }
@@ -257,11 +189,7 @@ Estado del Servicio: NO DISPONIBLE (PrintManager es nulo)
   "enabledServices": $servicesJson,
   "activePrinters": $printersJson,
   "totalJobsInQueue": ${printJobs.size},
-  "jobs": $jobsJson,
-  "appPrinter": {
-    "name": null,
-    "status": "$appPrinterStatus"
-  }
+  "jobs": $jobsJson
 }
 """.trimIndent()
 
@@ -273,8 +201,6 @@ Estado del Servicio: NO DISPONIBLE (PrintManager es nulo)
             totalJobsInQueue = printJobs.size,
             activePrinters = activePrinters,
             jobsDetails = detailedJobs,
-            appPrinterStatus = appPrinterStatus,
-            appPrinterName = appPrinterName,
             rawFormattedOutput = formattedText,
             rawJsonOutput = jsonText
         )
