@@ -14,6 +14,7 @@ import android.provider.MediaStore
 import android.provider.OpenableColumns
 import android.util.Log
 import android.widget.Toast
+import ar.mimbi.selfie.ui.components.showErrorToast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -1168,7 +1169,7 @@ private fun getImageDimensions(
 private fun openFolder(
     context: Context,path: String?) {
     if (path.isNullOrEmpty()) {
-        Toast.makeText(context, "No hay carpeta seleccionada", Toast.LENGTH_SHORT).show()
+        showErrorToast(context, "No hay carpeta seleccionada", isLongDuration = false)
         return
     }
 
@@ -1302,7 +1303,7 @@ private fun openFolder(
 
     if (!success) {
         ErrorLogger.log("No se pudo abrir la carpeta $path")
-        Toast.makeText(context, "No se encontró una app para abrir la carpeta", Toast.LENGTH_SHORT).show()
+        showErrorToast(context, "No se encontró una app para abrir la carpeta", isLongDuration = false)
     }
 }
 

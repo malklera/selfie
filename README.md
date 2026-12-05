@@ -38,7 +38,7 @@ The .apk file is at
 
 - [ ] Add option to go back to welcome screen automatically, allow to set the time.
 
-- [ ] Go through the app and ensure all error toast have their text visible, wrap it if it do not fit, increase the time they are show to 5 seconds more than now
+- [x] Go through the app and ensure all error toast have their text visible, wrap it if it do not fit, increase the time they are show to 5 seconds more than now
 
 - [x] Change default rotation to portrait
 

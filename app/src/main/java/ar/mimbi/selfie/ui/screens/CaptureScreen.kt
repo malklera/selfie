@@ -77,6 +77,7 @@ import ar.mimbi.selfie.data.ImageGeometryHelper
 import ar.mimbi.selfie.data.PreviewFit
 import ar.mimbi.selfie.data.UserActionTracker
 import ar.mimbi.selfie.ui.components.SecretSettingsButton
+import ar.mimbi.selfie.ui.components.showErrorToast
 import coil.compose.AsyncImagePainter
 import coil.compose.SubcomposeAsyncImage
 import coil.compose.SubcomposeAsyncImageContent
@@ -481,7 +482,7 @@ fun CaptureScreen(
                                 captureErrorMessage = "Error al tomar la foto tras $MAX_CAPTURE_ATTEMPTS intentos: $error"
                                 captureAttempt = 0
                                 kioskState = KioskState.WELCOME
-                                Toast.makeText(context, "No se pudo tomar la foto. Volviendo al inicio.", Toast.LENGTH_LONG).show()
+                                showErrorToast(context, "No se pudo tomar la foto. Volviendo al inicio.", isLongDuration = true)
                             } else {
                                 Log.w("CaptureScreen", "Capture error on attempt $currentAttempt of $MAX_CAPTURE_ATTEMPTS: $error. Retrying...")
                                 captureAttempt = currentAttempt
@@ -1175,28 +1176,11 @@ private fun loadProcessAndDecorateImageProxy(
     }
 }
 
-@Suppress("DEPRECATION")
 private fun showRedToast(
-    context: Context,message: String) {
-    ContextCompat.getMainExecutor(context).execute {
-        try {
-            val textView = android.widget.TextView(context).apply {
-                text = message
-                setTextColor(android.graphics.Color.WHITE)
-                setBackgroundColor(0xFFD32F2F.toInt())
-                setPadding(32, 24, 32, 24)
-                textSize = 16f
-                typeface = android.graphics.Typeface.DEFAULT_BOLD
-            }
-            val toast = Toast(context.applicationContext).apply {
-                duration = Toast.LENGTH_LONG
-                view = textView
-            }
-            toast.show()
-        } catch (_: Exception) {
-            Toast.makeText(context, message, Toast.LENGTH_LONG).show()
-        }
-    }
+    context: Context,
+    message: String
+) {
+    showErrorToast(context, message, isLongDuration = true)
 }
 
 private fun takePhoto(

@@ -3,6 +3,7 @@ package ar.mimbi.selfie.ui.screens
 import android.content.ClipData
 import android.os.Build
 import android.widget.Toast
+import ar.mimbi.selfie.ui.components.showErrorToast
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -87,7 +88,7 @@ fun ErrorHistoryScreen(
                                     }
                                     Toast.makeText(context, "Historial borrado", Toast.LENGTH_SHORT).show()
                                 } catch (_: Exception) {
-                                    Toast.makeText(context, "Error al borrar historial", Toast.LENGTH_SHORT).show()
+                                    showErrorToast(context, "Error al borrar historial", isLongDuration = false)
                                 }
                             }
                         }

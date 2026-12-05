@@ -102,7 +102,8 @@ fun QueueManagementScreen(
                 Pair(false, "Error: ${e.message ?: "Desconocido"}")
             }
             toastState = FloatingToastState.Finished(finishedMessage, isError = !success)
-            delay(3000L.milliseconds)
+            val duration = if (!success) 8000L.milliseconds else 3000L.milliseconds
+            delay(duration)
             toastState = null
         }
     }
@@ -781,7 +782,8 @@ private fun FloatingToast(
             Text(
                 text = state.message,
                 style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.Medium
+                fontWeight = FontWeight.Medium,
+                modifier = Modifier.weight(1f, fill = false)
             )
         }
     }

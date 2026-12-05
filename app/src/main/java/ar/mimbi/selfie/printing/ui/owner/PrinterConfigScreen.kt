@@ -16,6 +16,7 @@ import android.print.PrintDocumentInfo
 import android.print.PrintManager
 import android.provider.Settings
 import android.widget.Toast
+import ar.mimbi.selfie.ui.components.showErrorToast
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -163,11 +164,11 @@ fun PrinterConfigScreen(
                                 val intent = Intent(Settings.ACTION_PRINT_SETTINGS)
                                 context.startActivity(intent)
                             } catch (_: Exception) {
-                                Toast.makeText(
+                                showErrorToast(
                                     context,
                                     "No se pudieron abrir los ajustes de impresión del sistema",
-                                    Toast.LENGTH_SHORT
-                                ).show()
+                                    isLongDuration = false
+                                )
                             }
                         },
                         modifier = Modifier.fillMaxWidth()
@@ -210,18 +211,18 @@ fun PrinterConfigScreen(
                                         null
                                     )
                                 } catch (e: Exception) {
-                                    Toast.makeText(
+                                    showErrorToast(
                                         context,
                                         "Error al iniciar trabajo de impresión: ${e.message}",
-                                        Toast.LENGTH_SHORT
-                                    ).show()
+                                        isLongDuration = false
+                                    )
                                 }
                             } else {
-                                Toast.makeText(
+                                showErrorToast(
                                     context,
                                     "Servicio de impresión no disponible",
-                                    Toast.LENGTH_SHORT
-                                ).show()
+                                    isLongDuration = false
+                                )
                             }
                         },
                         enabled = isPrintServiceAvailable,
