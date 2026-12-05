@@ -394,10 +394,6 @@ forces the suite to run on changes.
 
 ### 7.1 Immediate cleanup (delete or rewrite)
 
-1. **Delete** `PrintQueueTest.testSupervisorJobPreventsScopeCancellationOnFailure` — it tests the
-   coroutines library, not the app.
-2. **Delete** `AppConfigTest.testEnumValues` and `PrintQueueTest.testPrintPageStatusEnumValues` —
-   compiler-guaranteed facts.
 3. **Replace** `PrintQueueTest.testPollingBackoffSequence` with a test of an extracted
    `PrintJobPollingPolicy` (real 3 s cap and 5 min max wait).
 4. **Replace** `testSentPrintedAndCanceledPagesSelectionAndSelectAllBehavior` with either:
@@ -412,8 +408,6 @@ forces the suite to run on changes.
    and a failing DAO that must not cancel subsequent logging.
 9. **Rewrite** `CameraResolutionRepositoryTest` with an injectable resolver/fake: cache miss ->
    load -> cache hit; `getMaxResolutionCached` fallback; `clearCache`.
-10. **Delete or extend** `TemplateRendererTest` and `AppIconsTest`; if kept, assert actual
-    rendering/path data, not counts.
 
 ### 7.2 Test infrastructure to add
 
@@ -750,7 +744,6 @@ fixture is useful.
 
 ### Short term (1–2 days)
 
-- Delete the fake/tautological tests listed in §7.1 (items 1, 2 and 10).
 - Fix the stale backoff test by extracting `PrintJobPollingPolicy`.
 - Rewrite `ErrorLoggerTest` and `CameraResolutionRepositoryTest` with real dependencies.
 - Add `PrintTemplateSnapshotTest` escaping/malformed cases.

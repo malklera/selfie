@@ -2,6 +2,7 @@ package ar.mimbi.selfie.printing
 
 import ar.mimbi.selfie.printing.model.*
 import ar.mimbi.selfie.printing.queue.PagePlanner
+import ar.mimbi.selfie.printing.queue.PrintJobPollingPolicy
 import ar.mimbi.selfie.printing.queue.PrintQueueManager
 import ar.mimbi.selfie.printing.queue.PrintQueueRepository
 import ar.mimbi.selfie.printing.template.DefaultTemplates
@@ -301,14 +302,12 @@ class PrintQueueTest {
 
     @Test
     fun testPollingBackoffSequence() {
-        var delayMs = 1000L
-        val expectedDelays = listOf(1000L, 2000L, 4000L, 8000L, 16000L, 30000L, 30000L)
-        val actualDelays = mutableListOf<Long>()
+        assertEquals(1000L, PrintJobPollingPolicy.INITIAL_DELAY_MS)
+        assertEquals(3000L, PrintJobPollingPolicy.MAX_DELAY_MS)
+        assertEquals(300_000L, PrintJobPollingPolicy.MAX_WAIT_MS)
 
-        repeat(7) {
-            actualDelays.add(delayMs)
-            delayMs = (delayMs * 2).coerceAtMost(30_000L)
-        }
+        val expectedDelays = listOf(1000L, 2000L, 3000L, 3000L, 3000L, 3000L, 3000L)
+        val actualDelays = PrintJobPollingPolicy.sequence(7)
 
         assertEquals(expectedDelays, actualDelays)
     }

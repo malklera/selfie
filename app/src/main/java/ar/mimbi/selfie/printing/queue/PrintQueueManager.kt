@@ -282,10 +282,9 @@ class PrintQueueManager(
 
                             scope.launch {
                                 var waitedMs = 0L
-                                var delayMs = 1000L
-                                val maxWaitMs = 300_000L
+                                var delayMs = PrintJobPollingPolicy.INITIAL_DELAY_MS
 
-                                while (waitedMs < maxWaitMs) {
+                                while (waitedMs < PrintJobPollingPolicy.MAX_WAIT_MS) {
                                     delay(delayMs.milliseconds)
                                     waitedMs += delayMs
 
@@ -306,7 +305,7 @@ class PrintQueueManager(
                                         break
                                     }
 
-                                    delayMs = (delayMs * 2).coerceAtMost(3000L)
+                                    delayMs = PrintJobPollingPolicy.nextDelay(delayMs)
                                 }
                             }
                         } else {
