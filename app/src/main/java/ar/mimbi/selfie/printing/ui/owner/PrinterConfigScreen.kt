@@ -91,72 +91,6 @@ fun PrinterConfigScreen(
                 .verticalScroll(scrollState),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Search and Connect Card
-            OutlinedCard(
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(
-                    modifier = Modifier
-                        .padding(16.dp)
-                        .fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Text(
-                        text = "Buscar y Conectar Impresoras",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-
-                    Text(
-                        text = "Abra los ajustes de impresión del sistema para buscar impresoras disponibles en su red o emparejar nuevas impresoras por Wi-Fi, Bluetooth o USB.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-
-                    // Display detected printer / service status from Android Print Framework
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        if (printerInfo.activePrinters.isNotEmpty()) {
-                            Text(
-                                text = "Impresora(s) activa(s) conectada(s):",
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.Bold,
-                            )
-                            printerInfo.activePrinters.forEach { printerName ->
-                                Text(
-                                    text = "• $printerName",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                            }
-                        } else if (printerInfo.enabledServices.isNotEmpty()) {
-                            Text(
-                                text = "Servicio(s) de impresión activo(s):",
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.Bold,
-                            )
-                            printerInfo.enabledServices.forEach { serviceName ->
-                                Text(
-                                    text = "• $serviceName",
-                                    style = MaterialTheme.typography.bodyMedium
-                                )
-                            }
-                            Text(
-                                text = "Los servicios están activados en el sistema. Al pulsar 'Imprimir Página de Prueba' o 'Abrir Ajustes', el sistema buscará las impresoras encendidas en su red Wi-Fi/Bluetooth/USB.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        } else {
-                            Text(
-                                text = "Estado: No hay servicios de impresión activos ni impresoras conectadas en este momento.",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-
                     Button(
                         onClick = {
                             UserActionTracker.trackAction("Abrir ajustes de impresión de Android")
@@ -175,8 +109,6 @@ fun PrinterConfigScreen(
                     ) {
                         Text("Abrir Ajustes de Impresión de Android")
                     }
-                }
-            }
 
             // Test Print Card
             OutlinedCard(
