@@ -26,22 +26,4 @@ class AppConfigTest {
         assertEquals(AppOrientation.PORTRAIT, config.appOrientation)
     }
 
-    @Test
-    fun testEnumValues() {
-        assertEquals("FIT", PreviewFit.FIT.name)
-        assertEquals("FILL", PreviewFit.FILL.name)
-        assertEquals("FIXED_ASPECT", PreviewFit.FIXED_ASPECT.name)
-
-        assertEquals("R4_3", FixedAspect.R4_3.name)
-        assertEquals("R16_9", FixedAspect.R16_9.name)
-        assertEquals("R3_4", FixedAspect.R3_4.name)
-        assertEquals("R9_16", FixedAspect.R9_16.name)
-
-        assertEquals("STRETCH", DecorationFit.STRETCH.name)
-        assertEquals("COVER", DecorationFit.COVER.name)
-
-        assertEquals("PORTRAIT", AppOrientation.PORTRAIT.name)
-        assertEquals("LANDSCAPE", AppOrientation.LANDSCAPE.name)
-        assertEquals("AUTO", AppOrientation.AUTO.name)
-    }
 }

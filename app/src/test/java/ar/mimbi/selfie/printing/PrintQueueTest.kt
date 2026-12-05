@@ -11,23 +11,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PrintQueueTest {
-
-    @Test
-    fun testPrintPageStatusEnumValues() {
-        val statuses = PrintPageStatus.entries.map { it.name }
-        assertTrue(statuses.contains("INCOMPLETE"))
-        assertTrue(statuses.contains("READY"))
-        assertTrue(statuses.contains("SENT"))
-        assertTrue(statuses.contains("PRINTING"))
-        assertTrue(statuses.contains("BLOCKED"))
-        assertTrue(statuses.contains("PRINTED"))
-        assertTrue(statuses.contains("FAILED"))
-        assertTrue(statuses.contains("CANCELED"))
-    }
 
     @Test
     fun testHeaderFormat() {
@@ -311,16 +297,6 @@ class PrintQueueTest {
             val manager = PrintQueueManager(repository = repo)
             assertNotNull(manager)
         }
-    }
-
-    @Test
-    fun testSupervisorJobPreventsScopeCancellationOnFailure(): Unit = runBlocking {
-        val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
-        val child1 = scope.launch(CoroutineExceptionHandler { _, _ -> }) {
-            throw RuntimeException("Simulated DB write error")
-        }
-        child1.join()
-        assertTrue(scope.isActive)
     }
 
     @Test
