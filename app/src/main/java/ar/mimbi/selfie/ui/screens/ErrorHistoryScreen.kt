@@ -27,19 +27,10 @@ import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.*
 
-/**
- *
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ErrorHistoryScreen(
-    /**
-     *
-     */
     appOrientation: AppOrientation? = null,
-    /**
-     *
-     */
     onBack: () -> Unit,
 ) {
     EnforceAppOrientation(appOrientation)
@@ -79,10 +70,7 @@ fun ErrorHistoryScreen(
                 }
             )
         }
-    ) { /**
-                     *
-                     */
-                    padding ->
+    ) { padding ->
         if (showClearConfirmDialog) {
             AlertDialog(
                 onDismissRequest = { showClearConfirmDialog = false },
@@ -124,10 +112,7 @@ fun ErrorHistoryScreen(
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                items(logs) { /**
-                               *
-                               */
-                              log ->
+                items(logs) { log ->
                     ErrorLogItem(log = log)
                 }
             }
@@ -135,14 +120,8 @@ fun ErrorHistoryScreen(
     }
 }
 
-/**
- *
- */
 @Composable
 fun ErrorLogItem(
-    /**
-     *
-     */
     log: ErrorLog) {
     val context = LocalContext.current
     val clipboard = androidx.compose.ui.platform.LocalClipboard.current
@@ -208,18 +187,9 @@ fun ErrorLogItem(
     }
 }
 
-/**
- *
- */
 @Composable
 fun DetailLine(
-    /**
-     *
-     */
-    label: String,/**
- *
- */
-value: String) {
+    label: String,value: String) {
     Row {
         Text(
             text = "$label ",
@@ -236,13 +206,7 @@ value: String) {
 }
 
 private fun formatLogForCopy(
-    /**
-     *
-     */
-    log: ErrorLog,/**
- *
- */
-date: String): String {
+    log: ErrorLog,date: String): String {
     return """
         Error Log [$date]
         Message: ${log.errorMessage}

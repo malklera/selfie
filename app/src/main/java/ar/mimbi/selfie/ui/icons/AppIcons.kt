@@ -10,9 +10,6 @@ import androidx.compose.ui.unit.dp
  * Vendored Material Icons to avoid depending on material-icons-extended library.
  */
 object AppIcons {
-    /**
-     *
-     */
     val ArrowBack: ImageVector
         get() {
             if (_ArrowBack != null) return _ArrowBack!!
@@ -42,9 +39,6 @@ object AppIcons {
         }
     private var _ArrowBack: ImageVector? = null
 
-    /**
-     *
-     */
     val Add: ImageVector
         get() {
             if (_Add != null) return _Add!!
@@ -76,9 +70,6 @@ object AppIcons {
         }
     private var _Add: ImageVector? = null
 
-    /**
-     *
-     */
     val CheckCircle: ImageVector
         get() {
             if (_CheckCircle != null) return _CheckCircle!!
@@ -110,9 +101,6 @@ object AppIcons {
         }
     private var _CheckCircle: ImageVector? = null
 
-    /**
-     *
-     */
     val Delete: ImageVector
         get() {
             if (_Delete != null) return _Delete!!
@@ -148,9 +136,6 @@ object AppIcons {
         }
     private var _Delete: ImageVector? = null
 
-    /**
-     *
-     */
     val Info: ImageVector
         get() {
             if (_Info != null) return _Info!!
@@ -186,9 +171,6 @@ object AppIcons {
         }
     private var _Info: ImageVector? = null
 
-    /**
-     *
-     */
     val MoreVert: ImageVector
         get() {
             if (_MoreVert != null) return _MoreVert!!
@@ -224,9 +206,6 @@ object AppIcons {
         }
     private var _MoreVert: ImageVector? = null
 
-    /**
-     *
-     */
     val Print: ImageVector
         get() {
             if (_Print != null) return _Print!!
@@ -274,9 +253,6 @@ object AppIcons {
         }
     private var _Print: ImageVector? = null
 
-    /**
-     *
-     */
     val Refresh: ImageVector
         get() {
             if (_Refresh != null) return _Refresh!!
@@ -309,9 +285,6 @@ object AppIcons {
         }
     private var _Refresh: ImageVector? = null
 
-    /**
-     *
-     */
     val Settings: ImageVector
         get() {
             if (_Settings != null) return _Settings!!
@@ -375,9 +348,6 @@ object AppIcons {
         }
     private var _Settings: ImageVector? = null
 
-    /**
-     *
-     */
     val Check: ImageVector
         get() {
             if (_Check != null) return _Check!!
@@ -402,9 +372,6 @@ object AppIcons {
         }
     private var _Check: ImageVector? = null
 
-    /**
-     *
-     */
     val Close: ImageVector
         get() {
             if (_Close != null) return _Close!!
@@ -435,9 +402,6 @@ object AppIcons {
         }
     private var _Close: ImageVector? = null
 
-    /**
-     *
-     */
     val Save: ImageVector
         get() {
             if (_Save != null) return _Save!!
@@ -477,9 +441,6 @@ object AppIcons {
         }
     private var _Save: ImageVector? = null
 
-    /**
-     *
-     */
     val ContentCopy: ImageVector
         get() {
             if (_ContentCopy != null) return _ContentCopy!!

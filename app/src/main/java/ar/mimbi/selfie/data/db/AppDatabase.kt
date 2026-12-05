@@ -12,9 +12,6 @@ import ar.mimbi.selfie.printing.persistence.PrintPageDao
 import ar.mimbi.selfie.printing.persistence.PrintPageEntity
 import ar.mimbi.selfie.printing.persistence.PrinterConfigEntity
 
-/**
- *
- */
 @Database(
     entities = [
         ErrorLog::class,
@@ -26,17 +23,8 @@ import ar.mimbi.selfie.printing.persistence.PrinterConfigEntity
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
-    /**
-     *
-     */
     abstract fun errorLogDao(): ErrorLogDao
-    /**
-     *
-     */
     abstract fun printPageDao(): PrintPageDao
-    /**
-     *
-     */
     abstract fun printItemDao(): PrintItemDao
 
     companion object {
@@ -47,22 +35,13 @@ abstract class AppDatabase : RoomDatabase() {
         // keeping the print queue intact.
         private val MIGRATION_8_9 = object : Migration(8, 9) {
             override fun migrate(
-                /**
-                 *
-                 */
                 db: SupportSQLiteDatabase) {
                 db.execSQL("DROP TABLE IF EXISTS `print_templates`")
             }
         }
 
-        /**
-         *
-         */
         val MIGRATION_9_10: Migration = object : Migration(9, 10) {
             override fun migrate(
-                /**
-                 *
-                 */
                 db: SupportSQLiteDatabase) {
                 db.execSQL("CREATE INDEX IF NOT EXISTS `index_print_items_pageId` ON `print_items` (`pageId`)")
                 db.execSQL("CREATE INDEX IF NOT EXISTS `index_print_pages_status` ON `print_pages` (`status`)")
@@ -70,13 +49,7 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
-        /**
-         *
-         */
         fun getDatabase(
-            /**
-             *
-             */
             context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
                 val instance = Room.databaseBuilder(

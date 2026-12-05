@@ -19,9 +19,6 @@ object CameraResolutionRepository {
      * Returns the cached value if already fetched.
      */
     suspend fun getNativeSizes(
-        /**
-         *
-         */
         context: Context): NativeSizes = withContext(Dispatchers.IO) {
         cachedNativeSizes?.let { return@withContext it }
         val sizes = CameraResolutionHelper.getNativeSizes(context)
@@ -38,9 +35,6 @@ object CameraResolutionRepository {
      * Retrieves the maximum supported camera resolution on [Dispatchers.IO].
      */
     suspend fun getMaxResolution(
-        /**
-         *
-         */
         context: Context): CameraResolution? = withContext(Dispatchers.IO) {
         val native = getNativeSizes(context)
         native.sizes.firstOrNull() ?: CameraResolutionHelper.getDefaultResolution(context)
@@ -51,9 +45,6 @@ object CameraResolutionRepository {
      * or null if not yet loaded.
      */
     fun getMaxResolutionCached(
-        /**
-         *
-         */
         context: Context): CameraResolution? {
         return cachedNativeSizes?.sizes?.firstOrNull() ?: CameraResolutionHelper.getDefaultResolution(context)
     }

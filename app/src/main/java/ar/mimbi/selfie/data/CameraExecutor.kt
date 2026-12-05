@@ -9,22 +9,13 @@ import java.util.concurrent.Executors
  * task interruption during screen rotations or recompositions.
  */
 object CameraExecutor : Executor {
-    private val executor = Executors.newSingleThreadExecutor { /**
-                                                                *
-                                                                */
-                                                               runnable ->
+    private val executor = Executors.newSingleThreadExecutor { runnable ->
         Thread(runnable, "selfie-camera-executor").apply {
             isDaemon = true
         }
     }
 
-    /**
-     *
-     */
     override fun execute(
-        /**
-         *
-         */
         command: Runnable) {
         executor.execute(command)
     }

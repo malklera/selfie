@@ -71,35 +71,14 @@ import coil.compose.SubcomposeAsyncImageContent
 import kotlinx.coroutines.launch
 import androidx.core.net.toUri
 
-/**
- *
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ConfigurationScreen(
-    /**
-     *
-     */
     initialConfig: AppConfig,
-    /**
-     *
-     */
     onSave: (AppConfig) -> Unit,
-    /**
-     *
-     */
     onClose: () -> Unit,
-    /**
-     *
-     */
     onNavigateToErrorHistory: () -> Unit,
-    /**
-     *
-     */
     onNavigateToPrinting: () -> Unit = {},
-    /**
-     *
-     */
     session: ConfigSessionState? = null
 ) {
     val context = LocalContext.current
@@ -200,10 +179,7 @@ fun ConfigurationScreen(
 
     val imagePicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
-    ) { /**
-                                                                *
-                                                                */
-                                                               uri ->
+    ) { uri ->
         UserActionTracker.trackAction("Seleccionar imagen de portada")
         uri?.let {
             updatePersistableUriPermission(
@@ -219,10 +195,7 @@ fun ConfigurationScreen(
 
     val captureBoxPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
-    ) { /**
-                                                                     *
-                                                                     */
-                                                                    uri ->
+    ) { uri ->
         UserActionTracker.trackAction("Seleccionar cuadro de captura")
         uri?.let {
             updatePersistableUriPermission(
@@ -238,10 +211,7 @@ fun ConfigurationScreen(
 
     val directoryPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocumentTree()
-    ) { /**
-                                                                    *
-                                                                    */
-                                                                   uri ->
+    ) { uri ->
         UserActionTracker.trackAction("Seleccionar carpeta de destino")
         uri?.let {
             updatePersistableUriPermission(
@@ -286,10 +256,7 @@ fun ConfigurationScreen(
                     )
                 }
             }
-        ) { /**
-                             *
-                             */
-                            padding ->
+        ) { padding ->
             val scrollState = rememberScrollState()
             Column(
                 modifier = Modifier
@@ -312,10 +279,7 @@ fun ConfigurationScreen(
                     Column {
                         Text("Portada", style = MaterialTheme.typography.titleLarge)
                         Spacer(modifier = Modifier.height(8.dp))
-                        activeSession.frontPath?.let { /**
-                                                        *
-                                                        */
-                                                       path ->
+                        activeSession.frontPath?.let { path ->
                             SubcomposeAsyncImage(
                                 model = path,
                                 contentDescription = "Vista previa de portada",
@@ -368,10 +332,7 @@ fun ConfigurationScreen(
                     Column {
                         Text("Cuadro de captura", style = MaterialTheme.typography.titleLarge)
                         Spacer(modifier = Modifier.height(8.dp))
-                        activeSession.captureBoxPath?.let { /**
-                                                             *
-                                                             */
-                                                            path ->
+                        activeSession.captureBoxPath?.let { path ->
                             SubcomposeAsyncImage(
                                 model = path,
                                 contentDescription = "Vista previa de cuadro de captura",
@@ -471,10 +432,7 @@ fun ConfigurationScreen(
                             OutlinedTextField(
                                 value = activeSession.countdownSeconds,
                                 onValueChange = {
-                                    if (it.all { /**
-                                                  *
-                                                  */
-                                                 char -> char.isDigit() }) activeSession.countdownSeconds =
+                                    if (it.all { char -> char.isDigit() }) activeSession.countdownSeconds =
                                         it
                                 },
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -483,10 +441,7 @@ fun ConfigurationScreen(
                                 modifier = Modifier
                                     .width(80.dp)
                                     .bringIntoViewRequester(countdownFocusRequester)
-                                    .onFocusChanged { /**
-                                                       *
-                                                       */
-                                                      focusState ->
+                                    .onFocusChanged { focusState ->
                                         countdownFocused = focusState.isFocused
                                         if (focusState.isFocused) {
                                             coroutineScope.launch {
@@ -553,9 +508,6 @@ fun ConfigurationScreen(
                         }
 
                         fun getResolutionDisplayText(
-                            /**
-                             *
-                             */
                             res: CameraResolution): String {
                             val isMax = nativeSizes.sizes.firstOrNull()?.key == res.key
                             return if (isMax) {
@@ -595,10 +547,7 @@ fun ConfigurationScreen(
                                         onClick = { dropdownExpanded = false }
                                     )
                                 } else {
-                                    nativeSizes.sizes.forEach { /**
-                                                                 *
-                                                                 */
-                                                                res ->
+                                    nativeSizes.sizes.forEach { res ->
                                         val isSelected = res.key == currentResolutionObj?.key
                                         val itemText = getResolutionDisplayText(res)
                                         DropdownMenuItem(
@@ -678,9 +627,6 @@ fun ConfigurationScreen(
                             val aspectMenuScrollState = rememberScrollState()
 
                             fun getAspectDisplayText(
-                                /**
-                                 *
-                                 */
                                 aspect: FixedAspect): String = when (aspect) {
                                 FixedAspect.R3_4 -> "3:4"
                                 FixedAspect.R9_16 -> "9:16"
@@ -712,10 +658,7 @@ fun ConfigurationScreen(
                                     scrollState = aspectMenuScrollState,
                                     modifier = Modifier.heightIn(max = 280.dp)
                                 ) {
-                                    FixedAspect.entries.forEach { /**
-                                                                   *
-                                                                   */
-                                                                  aspect ->
+                                    FixedAspect.entries.forEach { aspect ->
                                         val isSelected = aspect == activeSession.fixedAspect
                                         val itemText = getAspectDisplayText(aspect)
                                         DropdownMenuItem(
@@ -1022,13 +965,7 @@ fun ConfigurationScreen(
 }
 
 private fun formatPathForDisplay(
-    /**
-     *
-     */
-    context: Context,/**
- *
- */
-uriString: String?): String {
+    context: Context,uriString: String?): String {
     if (uriString.isNullOrEmpty()) return "Ninguna"
 
     val externalStoragePath = Environment.getExternalStorageDirectory().path
@@ -1077,10 +1014,7 @@ uriString: String?): String {
                 }
                 projection.add(MediaStore.MediaColumns.DATA)
 
-                context.contentResolver.query(resolvedUri, projection.toTypedArray(), null, null, null)?.use { /**
-                                                                                                                *
-                                                                                                                */
-                                                                                                               cursor ->
+                context.contentResolver.query(resolvedUri, projection.toTypedArray(), null, null, null)?.use { cursor ->
                     if (cursor.moveToFirst()) {
                         val name = cursor.getString(cursor.getColumnIndexOrThrow(OpenableColumns.DISPLAY_NAME))
                         var path: String? = null
@@ -1152,10 +1086,7 @@ uriString: String?): String {
             // 4. Last resort: Filename from OpenableColumns or URI segments
             try {
                 context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
-                    ?.use { /**
-                             *
-                             */
-                            cursor ->
+                    ?.use { cursor ->
                         if (cursor.moveToFirst()) {
                             val name = cursor.getString(0)
                             if (!name.isNullOrEmpty()) return name
@@ -1190,25 +1121,10 @@ uriString: String?): String {
 }
 
 private fun copyToClipboard(
-    /**
-     *
-     */
     clipboard: androidx.compose.ui.platform.Clipboard,
-    /**
-     *
-     */
     scope: kotlinx.coroutines.CoroutineScope,
-    /**
-     *
-     */
     context: Context,
-    /**
-     *
-     */
     text: String,
-    /**
-     *
-     */
     label: String = "Selfie"
 ) {
     scope.launch {
@@ -1221,13 +1137,7 @@ private fun copyToClipboard(
 }
 
 private fun getImageDimensions(
-    /**
-     *
-     */
-    context: Context,/**
- *
- */
-pathOrUri: String?): Pair<Int, Int>? {
+    context: Context,pathOrUri: String?): Pair<Int, Int>? {
     if (pathOrUri.isNullOrBlank()) return null
     return try {
         val uri = pathOrUri.toUri()
@@ -1235,10 +1145,7 @@ pathOrUri: String?): Pair<Int, Int>? {
         var decoded = false
         if (uri.scheme == "content" || uri.scheme == "file") {
             try {
-                context.contentResolver.openInputStream(uri)?.use { /**
-                                                                     *
-                                                                     */
-                                                                    inputStream ->
+                context.contentResolver.openInputStream(uri)?.use { inputStream ->
                     BitmapFactory.decodeStream(inputStream, null, options)
                     decoded = options.outWidth > 0 && options.outHeight > 0
                 }
@@ -1259,13 +1166,7 @@ pathOrUri: String?): Pair<Int, Int>? {
 }
 
 private fun openFolder(
-    /**
-     *
-     */
-    context: Context,/**
- *
- */
-path: String?) {
+    context: Context,path: String?) {
     if (path.isNullOrEmpty()) {
         Toast.makeText(context, "No hay carpeta seleccionada", Toast.LENGTH_SHORT).show()
         return
@@ -1406,25 +1307,10 @@ path: String?) {
 }
 
 private fun updatePersistableUriPermission(
-    /**
-     *
-     */
     context: Context,
-    /**
-     *
-     */
     oldPath: String?,
-    /**
-     *
-     */
     newUri: Uri,
-    /**
-     *
-     */
     modeFlags: Int,
-    /**
-     *
-     */
     label: String
 ) {
     if (!oldPath.isNullOrEmpty() && oldPath != newUri.toString()) {
