@@ -393,7 +393,6 @@ forces the suite to run on changes.
 ## 7. Recommendations
 
 ### 7.1 Immediate cleanup (delete or rewrite)
-
 4. **Replace** `testSentPrintedAndCanceledPagesSelectionAndSelectAllBehavior` with either:
    - unit tests of extracted `PrintPageSelection` predicates, or
    - a Compose UI test of `QueueManagementScreen`.
@@ -402,10 +401,7 @@ forces the suite to run on changes.
 6. **Replace** the three null-DB smoke tests with fake-DAO tests that assert status transitions.
 7. **Replace** `AppDatabaseMigrationTest` with `MigrationTestHelper` tests in `androidTest`
    (see §7.4).
-8. **Rewrite** `ErrorLoggerTest` with an in-memory Room database: insert + read fields, prune to N,
-   and a failing DAO that must not cancel subsequent logging.
-9. **Rewrite** `CameraResolutionRepositoryTest` with an injectable resolver/fake: cache miss ->
-   load -> cache hit; `getMaxResolutionCached` fallback; `clearCache`.
+9. 
 
 ### 7.2 Test infrastructure to add
 
@@ -742,8 +738,7 @@ fixture is useful.
 
 ### Short term (1–2 days)
 
-- Rewrite `ErrorLoggerTest`
-and `CameraResolutionRepositoryTest` with real dependencies.
+- 
 - Add `PrintTemplateSnapshotTest` escaping/malformed cases.
 - Add `DefaultTemplatesTest` invariants and `PhotoSlotTest`.
 - Add `testOptions` and the coroutines-test/Robolectric/Room-testing dependencies.
@@ -788,21 +783,3 @@ and `CameraResolutionRepositoryTest` with real dependencies.
 | `TemplateRendererTest` | **Rewrite** | No rendering tested |
 | `TemplateTest` (3) | Good | Add invariants |
 | `AppIconsTest` | Low | Add path/default-size checks or drop |
-
-## Appendix B — Evidence
-
-- Test run: `BUILD SUCCESSFUL in 51s`, 69 tests, 0 failures/errors/skips.
-- `app/src/androidTest`: 0 files.
-- `app/src/test`: 14 files, 1,064 lines.
-- `app/src/main`: 9,122 Kotlin lines.
-- CI workflows: 0.
-- Test dependencies: only `junit` for unit tests.
-- Backoff mismatch: `PrintQueueManager.kt:309` (`coerceAtMost(3000L)`) vs
-  `PrintQueueTest.kt:329` (`30000L`).
-- Selection duplication: `QueueManagementScreen.kt:139-143, 532-537` vs
-  `PrintQueueTest.kt:274-287`.
-- Cache-key duplication: `PrintQueueManager.kt:358` vs `PrintQueueTest.kt:295-296`.
-- Migration declaration-only: `AppDatabase.kt:41-55` vs `AppDatabaseMigrationTest.kt:8-18`.
-- Prune implementation: `ErrorLogger.kt:23-31` vs `ErrorLoggerTest.kt:8-18`.
-- `SENT` recovery implementation: `PrintQueueRepository.kt:306-371` vs the null-DB tests at
-  `PrintQueueTest.kt:299-314`.
