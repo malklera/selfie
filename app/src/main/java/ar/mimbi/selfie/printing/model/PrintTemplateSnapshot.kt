@@ -111,13 +111,32 @@ object PrintTemplateSnapshot {
                 heightCm = heightCm,
                 pageType = pageType
             )
-        } catch (_: Exception) {
+        } catch (_: Throwable) {
             null
         }
     }
 
     private fun escapeJson(str: String): String {
-        return str.replace("\\", "\\\\").replace("\"", "\\\"")
+        return buildString {
+            for (ch in str) {
+                when (ch) {
+                    '\\' -> append("\\\\")
+                    '"' -> append("\\\"")
+                    '\n' -> append("\\n")
+                    '\r' -> append("\\r")
+                    '\t' -> append("\\t")
+                    '\b' -> append("\\b")
+                    '\u000C' -> append("\\f")
+                    else -> {
+                        if (ch.code < 0x20) {
+                            append(String.format(java.util.Locale.US, "\\u%04x", ch.code))
+                        } else {
+                            append(ch)
+                        }
+                    }
+                }
+            }
+        }
     }
 
     private class SimpleJsonParser(private val json: String) {
@@ -228,7 +247,8 @@ object PrintTemplateSnapshot {
                             if (pos + 4 > json.length) return null
                             val hex = json.substring(pos, pos + 4)
                             pos += 4
-                            sb.append(hex.toInt(16).toChar())
+                            val codePoint = hex.toIntOrNull(16) ?: return null
+                            sb.append(codePoint.toChar())
                         }
                         else -> sb.append(escaped)
                     }

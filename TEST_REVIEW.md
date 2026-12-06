@@ -401,8 +401,6 @@ forces the suite to run on changes.
 6. **Replace** the three null-DB smoke tests with fake-DAO tests that assert status transitions.
 7. **Replace** `AppDatabaseMigrationTest` with `MigrationTestHelper` tests in `androidTest`
    (see §7.4).
-9. 
-
 ### 7.2 Test infrastructure to add
 
 In `gradle/libs.versions.toml` + `app/build.gradle.kts`:
@@ -736,13 +734,8 @@ fixture is useful.
 
 ## 9. Priority roadmap
 
-### Short term (1–2 days)
-
-- 
-- Add `PrintTemplateSnapshotTest` escaping/malformed cases.
-- Add `DefaultTemplatesTest` invariants and `PhotoSlotTest`.
-- Add `testOptions` and the coroutines-test/Robolectric/Room-testing dependencies.
-
+Add `DefaultTemplatesTest` invariants and `PhotoSlotTest`.
+Add `testOptions` and the coroutines-test/Robolectric/Room-testing dependencies.
 ### Medium term (1 week)
 
 - Build `PrintQueueRepositoryTest` with in-memory Room (enqueue, status mapping, counts, sync,
@@ -753,14 +746,6 @@ fixture is useful.
 - Add `ConfigDataStoreTest` and expanded `ConfigSessionStateTest`.
 - Extract the pure helpers in §7.5.
 - Add the first Compose tests (`QueueManagementScreen`, `SecretSettingsButton`).
-
-### Long term (ongoing)
-
-- Cover the capture/save/EXIF pipeline with Robolectric/instrumentation and fakes.
-- Add renderer golden tests.
-- Add CI, coverage reporting and a lint gate.
-- Add property/fuzz tests for the JSON parser and geometry.
-- Keep every bug fix paired with a regression test that fails before the fix.
 
 ---
 
