@@ -394,8 +394,6 @@ forces the suite to run on changes.
 
 ### 7.1 Immediate cleanup (delete or rewrite)
 
-3. **Replace** `PrintQueueTest.testPollingBackoffSequence` with a test of an extracted
-   `PrintJobPollingPolicy` (real 3 s cap and 5 min max wait).
 4. **Replace** `testSentPrintedAndCanceledPagesSelectionAndSelectAllBehavior` with either:
    - unit tests of extracted `PrintPageSelection` predicates, or
    - a Compose UI test of `QueueManagementScreen`.
@@ -744,8 +742,8 @@ fixture is useful.
 
 ### Short term (1–2 days)
 
-- Fix the stale backoff test by extracting `PrintJobPollingPolicy`.
-- Rewrite `ErrorLoggerTest` and `CameraResolutionRepositoryTest` with real dependencies.
+- Rewrite `ErrorLoggerTest`
+and `CameraResolutionRepositoryTest` with real dependencies.
 - Add `PrintTemplateSnapshotTest` escaping/malformed cases.
 - Add `DefaultTemplatesTest` invariants and `PhotoSlotTest`.
 - Add `testOptions` and the coroutines-test/Robolectric/Room-testing dependencies.
