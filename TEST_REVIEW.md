@@ -10,6 +10,18 @@ change application code.
 
 ---
 
+## 9. Priority roadmap
+
+### Medium term (1 week)
+
+- 
+- Build `PrintQueueManagerTest` with fakes (eligibility, grouping, batching, failures, SENT
+  timing).
+- Move migrations to `MigrationTestHelper` in `androidTest`.
+- Add `ConfigDataStoreTest` and expanded `ConfigSessionStateTest`.
+- Extract the pure helpers in §7.5.
+- Add the first Compose tests (`QueueManagementScreen`, `SecretSettingsButton`).
+
 ## 1. Executive summary
 
 The suite is **not bad, but it is uneven and gives a misleading sense of safety**.
@@ -729,22 +741,6 @@ app/src/androidTest/java/ar/mimbi/selfie/
 Split `PrintQueueTest` into `PagePlannerTest`, `PrintTemplateSnapshotTest`,
 `PrintQueueRepositoryTest` and `PrintQueueManagerTest`. Keep `PrintQueueTest` only if a shared
 fixture is useful.
-
----
-
-## 9. Priority roadmap
-
-Add `testOptions` and the coroutines-test/Robolectric/Room-testing dependencies.
-### Medium term (1 week)
-
-- Build `PrintQueueRepositoryTest` with in-memory Room (enqueue, status mapping, counts, sync,
-  reset).
-- Build `PrintQueueManagerTest` with fakes (eligibility, grouping, batching, failures, SENT
-  timing).
-- Move migrations to `MigrationTestHelper` in `androidTest`.
-- Add `ConfigDataStoreTest` and expanded `ConfigSessionStateTest`.
-- Extract the pure helpers in §7.5.
-- Add the first Compose tests (`QueueManagementScreen`, `SecretSettingsButton`).
 
 ---
 
