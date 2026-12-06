@@ -734,7 +734,6 @@ fixture is useful.
 
 ## 9. Priority roadmap
 
-Add `DefaultTemplatesTest` invariants and `PhotoSlotTest`.
 Add `testOptions` and the coroutines-test/Robolectric/Room-testing dependencies.
 ### Medium term (1 week)
 
