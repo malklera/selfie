@@ -15,7 +15,6 @@ change application code.
 ### Medium term (1 week)
 
 - 
-- Add `ConfigDataStoreTest` and expanded `ConfigSessionStateTest`.
 - Extract the pure helpers in §7.5.
 - Add the first Compose tests (`QueueManagementScreen`, `SecretSettingsButton`).
 

@@ -3,7 +3,12 @@ package ar.mimbi.selfie
 import ar.mimbi.selfie.data.AppConfig
 import ar.mimbi.selfie.data.AppOrientation
 import ar.mimbi.selfie.data.ConfigSessionState
-import org.junit.Assert.*
+import ar.mimbi.selfie.data.DecorationFit
+import ar.mimbi.selfie.data.FixedAspect
+import ar.mimbi.selfie.data.PreviewFit
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ConfigSessionStateTest {
@@ -66,5 +71,213 @@ class ConfigSessionStateTest {
 
         session.selectedTemplateId = 1
         assertFalse(session.hasChanges())
+    }
+
+    @Test
+    fun testIsSavedTrueReturnsNoChanges() {
+        val initialConfig = AppConfig()
+        val session = ConfigSessionState(initialConfig, initialTemplateId = 1, defaultResKey = null)
+
+        session.countdownSeconds = "10"
+        session.appOrientation = AppOrientation.LANDSCAPE
+        session.selectedTemplateId = 5
+        assertTrue(session.hasChanges())
+
+        session.isSaved = true
+        assertFalse(session.hasChanges())
+    }
+
+    @Test
+    fun testPictureResolutionUsesDefaultResKeyWhenConfigHasNoValue() {
+        val initialConfig = AppConfig(inputResolution = null)
+        val defaultKey = "1920x1080"
+        val session = ConfigSessionState(initialConfig, initialTemplateId = 1, defaultResKey = defaultKey)
+
+        assertEquals("1920x1080", session.pictureResolution)
+        assertFalse(session.hasChanges())
+
+        session.pictureResolution = "1280x720"
+        assertTrue(session.hasChanges())
+
+        session.pictureResolution = defaultKey
+        assertFalse(session.hasChanges())
+
+        session.pictureResolution = null
+        assertTrue(session.hasChanges())
+    }
+
+    @Test
+    fun testEveryIndividualFieldTriggersDirtyState() {
+        val initialConfig = AppConfig(
+            frontPath = "/init/front.png",
+            captureBoxPath = "/init/box.png",
+            countdownSeconds = 3,
+            destinationPath = "/init/dest",
+            inputResolution = "1920x1080",
+            previewFit = PreviewFit.FIT,
+            fixedAspect = FixedAspect.R16_9,
+            decorationFit = DecorationFit.STRETCH,
+            appOrientation = AppOrientation.PORTRAIT,
+            showPrintButton = false,
+            maxPrintCount = 10,
+            printReq = 2
+        )
+        val session = ConfigSessionState(initialConfig, initialTemplateId = 1, defaultResKey = null)
+
+        assertFalse(session.hasChanges())
+
+        // frontPath
+        session.frontPath = "/new/front.png"
+        assertTrue(session.hasChanges())
+        session.frontPath = "/init/front.png"
+        assertFalse(session.hasChanges())
+
+        // captureBoxPath
+        session.captureBoxPath = "/new/box.png"
+        assertTrue(session.hasChanges())
+        session.captureBoxPath = "/init/box.png"
+        assertFalse(session.hasChanges())
+
+        // countdownSeconds
+        session.countdownSeconds = "5"
+        assertTrue(session.hasChanges())
+        session.countdownSeconds = "3"
+        assertFalse(session.hasChanges())
+
+        // destinationPath
+        session.destinationPath = "/new/dest"
+        assertTrue(session.hasChanges())
+        session.destinationPath = "/init/dest"
+        assertFalse(session.hasChanges())
+
+        // pictureResolution
+        session.pictureResolution = "1280x720"
+        assertTrue(session.hasChanges())
+        session.pictureResolution = "1920x1080"
+        assertFalse(session.hasChanges())
+
+        // previewFit
+        session.previewFit = PreviewFit.FILL
+        assertTrue(session.hasChanges())
+        session.previewFit = PreviewFit.FIT
+        assertFalse(session.hasChanges())
+
+        // fixedAspect
+        session.fixedAspect = FixedAspect.R4_3
+        assertTrue(session.hasChanges())
+        session.fixedAspect = FixedAspect.R16_9
+        assertFalse(session.hasChanges())
+
+        // decorationFit
+        session.decorationFit = DecorationFit.COVER
+        assertTrue(session.hasChanges())
+        session.decorationFit = DecorationFit.STRETCH
+        assertFalse(session.hasChanges())
+
+        // appOrientation
+        session.appOrientation = AppOrientation.LANDSCAPE
+        assertTrue(session.hasChanges())
+        session.appOrientation = AppOrientation.PORTRAIT
+        assertFalse(session.hasChanges())
+
+        // showPrintButton
+        session.showPrintButton = true
+        assertTrue(session.hasChanges())
+        session.showPrintButton = false
+        assertFalse(session.hasChanges())
+
+        // maxPrintCount
+        session.maxPrintCount = "20"
+        assertTrue(session.hasChanges())
+        session.maxPrintCount = "10"
+        assertFalse(session.hasChanges())
+
+        // printReq
+        session.printReq = 5
+        assertTrue(session.hasChanges())
+        session.printReq = 2
+        assertFalse(session.hasChanges())
+
+        // selectedTemplateId
+        session.selectedTemplateId = 2
+        assertTrue(session.hasChanges())
+        session.selectedTemplateId = 1
+        assertFalse(session.hasChanges())
+    }
+
+    @Test
+    fun testInvalidCountdownAndMaxPrintStrings() {
+        val initialConfig = AppConfig(countdownSeconds = 3, maxPrintCount = 5)
+        val session = ConfigSessionState(initialConfig, initialTemplateId = 1, defaultResKey = null)
+
+        // Invalid countdownSeconds string: string differs from initialConfig.countdownSeconds.toString(),
+        // so hasChanges() evaluates to true.
+        session.countdownSeconds = "invalid"
+        assertTrue(session.hasChanges())
+
+        // toAppConfig() falls back to 3 when countdownSeconds cannot be parsed as Int
+        val configWithInvalidCountdown = session.toAppConfig()
+        assertEquals(3, configWithInvalidCountdown.countdownSeconds)
+
+        // Reset countdownSeconds and test invalid maxPrintCount string
+        session.countdownSeconds = "3"
+        session.maxPrintCount = "invalid"
+        assertTrue(session.hasChanges())
+
+        // toAppConfig() falls back to 0 when maxPrintCount cannot be parsed as Int
+        val configWithInvalidMaxPrint = session.toAppConfig()
+        assertEquals(0, configWithInvalidMaxPrint.maxPrintCount)
+    }
+
+    @Test
+    fun testWasResetToZeroSemantics() {
+        val initialConfig = AppConfig(printReq = 5)
+        val session = ConfigSessionState(initialConfig, initialTemplateId = 1, defaultResKey = null)
+
+        assertFalse(session.wasResetToZero)
+
+        session.printReq = 0
+        session.wasResetToZero = true
+        assertTrue(session.wasResetToZero)
+        assertTrue(session.hasChanges())
+
+        // Restoring printReq to 5 makes hasChanges() false, but wasResetToZero remains true
+        session.printReq = 5
+        assertFalse(session.hasChanges())
+        assertTrue(session.wasResetToZero)
+    }
+
+    @Test
+    fun testToAppConfigRoundTripsAllFields() {
+        val initialConfig = AppConfig()
+        val session = ConfigSessionState(initialConfig, initialTemplateId = 1, defaultResKey = null)
+
+        session.frontPath = "/custom/front.png"
+        session.captureBoxPath = "/custom/box.png"
+        session.countdownSeconds = "7"
+        session.destinationPath = "/custom/pictures"
+        session.pictureResolution = "3840x2160"
+        session.previewFit = PreviewFit.FILL
+        session.fixedAspect = FixedAspect.R4_3
+        session.decorationFit = DecorationFit.COVER
+        session.appOrientation = AppOrientation.LANDSCAPE
+        session.showPrintButton = true
+        session.maxPrintCount = "15"
+        session.printReq = 3
+
+        val exportedConfig = session.toAppConfig()
+
+        assertEquals("/custom/front.png", exportedConfig.frontPath)
+        assertEquals("/custom/box.png", exportedConfig.captureBoxPath)
+        assertEquals(7, exportedConfig.countdownSeconds)
+        assertEquals("/custom/pictures", exportedConfig.destinationPath)
+        assertEquals("3840x2160", exportedConfig.inputResolution)
+        assertEquals(PreviewFit.FILL, exportedConfig.previewFit)
+        assertEquals(FixedAspect.R4_3, exportedConfig.fixedAspect)
+        assertEquals(DecorationFit.COVER, exportedConfig.decorationFit)
+        assertEquals(AppOrientation.LANDSCAPE, exportedConfig.appOrientation)
+        assertTrue(exportedConfig.showPrintButton)
+        assertEquals(15, exportedConfig.maxPrintCount)
+        assertEquals(3, exportedConfig.printReq)
     }
 }

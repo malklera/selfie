@@ -1,0 +1,170 @@
+package ar.mimbi.selfie.data
+
+import android.content.Context
+import android.os.Environment
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.test.core.app.ApplicationProvider
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import java.io.File
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+class ConfigDataStoreTest {
+
+    private lateinit var context: Context
+    private lateinit var configDataStore: ConfigDataStore
+
+    @Before
+    fun setUp() = runTest {
+        context = ApplicationProvider.getApplicationContext()
+        configDataStore = ConfigDataStore(context)
+        context.dataStore.edit { it.clear() }
+    }
+
+    @After
+    fun tearDown() = runTest {
+        context.dataStore.edit { it.clear() }
+    }
+
+    @Test
+    fun testDefaultConfigWhenDataStoreIsEmpty() = runTest {
+        val config = configDataStore.appConfigFlow.first()
+        assertNull(config.frontPath)
+        assertNull(config.captureBoxPath)
+        assertEquals(3, config.countdownSeconds)
+        assertEquals(Environment.DIRECTORY_PICTURES + "/selfie", config.destinationPath)
+        assertNull(config.inputResolution)
+        assertEquals(PreviewFit.FIT, config.previewFit)
+        assertEquals(FixedAspect.R16_9, config.fixedAspect)
+        assertEquals(DecorationFit.STRETCH, config.decorationFit)
+        assertEquals(AppOrientation.PORTRAIT, config.appOrientation)
+        assertFalse(config.showPrintButton)
+        assertEquals(0, config.maxPrintCount)
+        assertEquals(0, config.printReq)
+
+        assertNull(configDataStore.getActiveTemplateId())
+        assertNull(configDataStore.activeTemplateIdFlow.first())
+    }
+
+    @Test
+    fun testSaveConfigAndLoadRoundTrip() = runTest {
+        val initialConfig = AppConfig(
+            frontPath = "/path/to/front.jpg",
+            captureBoxPath = "/path/to/box.png",
+            countdownSeconds = 5,
+            destinationPath = "/custom/destination",
+            inputResolution = "1920x1080",
+            previewFit = PreviewFit.FILL,
+            fixedAspect = FixedAspect.R4_3,
+            decorationFit = DecorationFit.COVER,
+            appOrientation = AppOrientation.LANDSCAPE,
+            showPrintButton = true,
+            maxPrintCount = 10,
+            printReq = 4
+        )
+
+        configDataStore.saveConfig(initialConfig)
+
+        val loadedConfig = configDataStore.appConfigFlow.first()
+        assertEquals("/path/to/front.jpg", loadedConfig.frontPath)
+        assertEquals("/path/to/box.png", loadedConfig.captureBoxPath)
+        assertEquals(5, loadedConfig.countdownSeconds)
+        assertEquals("/custom/destination", loadedConfig.destinationPath)
+        assertEquals("1920x1080", loadedConfig.inputResolution)
+        assertEquals(PreviewFit.FILL, loadedConfig.previewFit)
+        assertEquals(FixedAspect.R4_3, loadedConfig.fixedAspect)
+        assertEquals(DecorationFit.COVER, loadedConfig.decorationFit)
+        assertEquals(AppOrientation.LANDSCAPE, loadedConfig.appOrientation)
+        assertTrue(loadedConfig.showPrintButton)
+        assertEquals(10, loadedConfig.maxPrintCount)
+        assertEquals(4, loadedConfig.printReq)
+    }
+
+    @Test
+    fun testSaveConfigNullRemoval() = runTest {
+        val configWithValues = AppConfig(
+            frontPath = "/front.png",
+            captureBoxPath = "/box.png",
+            inputResolution = "1280x720"
+        )
+        configDataStore.saveConfig(configWithValues)
+
+        val loaded1 = configDataStore.appConfigFlow.first()
+        assertEquals("/front.png", loaded1.frontPath)
+        assertEquals("/box.png", loaded1.captureBoxPath)
+        assertEquals("1280x720", loaded1.inputResolution)
+
+        val configWithNulls = AppConfig(
+            frontPath = null,
+            captureBoxPath = null,
+            inputResolution = null
+        )
+        configDataStore.saveConfig(configWithNulls)
+
+        val loaded2 = configDataStore.appConfigFlow.first()
+        assertNull(loaded2.frontPath)
+        assertNull(loaded2.captureBoxPath)
+        assertNull(loaded2.inputResolution)
+    }
+
+    @Test
+    fun testInvalidEnumStringsFallbackToDefaults() = runTest {
+        context.dataStore.edit { preferences ->
+            preferences[stringPreferencesKey("preview_fit")] = "INVALID_FIT"
+            preferences[stringPreferencesKey("fixed_aspect")] = "INVALID_ASPECT"
+            preferences[stringPreferencesKey("decoration_fit")] = "INVALID_DECORATION"
+            preferences[stringPreferencesKey("app_orientation")] = "INVALID_ORIENTATION"
+        }
+
+        val config = configDataStore.appConfigFlow.first()
+        assertEquals(PreviewFit.FIT, config.previewFit)
+        assertEquals(FixedAspect.R16_9, config.fixedAspect)
+        assertEquals(DecorationFit.STRETCH, config.decorationFit)
+        assertEquals(AppOrientation.PORTRAIT, config.appOrientation)
+    }
+
+    @Test
+    fun testIncrementPrintReqAccumulates() = runTest {
+        assertEquals(0, configDataStore.appConfigFlow.first().printReq)
+
+        configDataStore.incrementPrintReq(2)
+        assertEquals(2, configDataStore.appConfigFlow.first().printReq)
+
+        configDataStore.incrementPrintReq(3)
+        assertEquals(5, configDataStore.appConfigFlow.first().printReq)
+    }
+
+    @Test
+    fun testActiveTemplateIdGetSetAndFlow() = runTest {
+        assertNull(configDataStore.getActiveTemplateId())
+        assertNull(configDataStore.activeTemplateIdFlow.first())
+
+        configDataStore.setActiveTemplateId(42)
+
+        assertEquals(42, configDataStore.getActiveTemplateId())
+        assertEquals(42, configDataStore.activeTemplateIdFlow.first())
+    }
+
+    @Test
+    fun testDataStoreCorruptionFallback() = runTest {
+        val dataStoreFile = File(context.filesDir, "datastore/settings.preferences_pb")
+        dataStoreFile.parentFile?.mkdirs()
+        dataStoreFile.writeBytes(byteArrayOf(0x00, 0x01, 0x02, 0x03, 0xFF.toByte(), 0xFE.toByte()))
+
+        val config = configDataStore.appConfigFlow.first()
+        assertEquals(3, config.countdownSeconds)
+        assertEquals(PreviewFit.FIT, config.previewFit)
+    }
+}
