@@ -15,8 +15,6 @@ change application code.
 ### Medium term (1 week)
 
 - 
-- Build `PrintQueueManagerTest` with fakes (eligibility, grouping, batching, failures, SENT
-  timing).
 - Move migrations to `MigrationTestHelper` in `androidTest`.
 - Add `ConfigDataStoreTest` and expanded `ConfigSessionStateTest`.
 - Extract the pure helpers in §7.5.
