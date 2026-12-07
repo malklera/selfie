@@ -15,10 +15,10 @@ import ar.mimbi.selfie.printing.persistence.PrintPageEntity
     entities = [
         ErrorLog::class,
         PrintPageEntity::class,
-        PrintItemEntity::class
+        PrintItemEntity::class,
     ],
     version = 11,
-    exportSchema = false
+    exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun errorLogDao(): ErrorLogDao
@@ -31,16 +31,14 @@ abstract class AppDatabase : RoomDatabase() {
 
         // Templates now live in code (DefaultTemplates). Drop their old table,
         // keeping the print queue intact.
-        private val MIGRATION_8_9 = object : Migration(8, 9) {
-            override fun migrate(
-                db: SupportSQLiteDatabase) {
+        val MIGRATION_8_9: Migration = object : Migration(8, 9) {
+            override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("DROP TABLE IF EXISTS `print_templates`")
             }
         }
 
         val MIGRATION_9_10: Migration = object : Migration(9, 10) {
-            override fun migrate(
-                db: SupportSQLiteDatabase) {
+            override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("CREATE INDEX IF NOT EXISTS `index_print_items_pageId` ON `print_items` (`pageId`)")
                 db.execSQL("CREATE INDEX IF NOT EXISTS `index_print_pages_status` ON `print_pages` (`status`)")
                 db.execSQL("CREATE INDEX IF NOT EXISTS `index_print_pages_templateId_templateVersion_status` ON `print_pages` (`templateId`, `templateVersion`, `status`)")
@@ -48,19 +46,19 @@ abstract class AppDatabase : RoomDatabase() {
         }
 
         val MIGRATION_10_11: Migration = object : Migration(10, 11) {
-            override fun migrate(
-                db: SupportSQLiteDatabase) {
+            override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("DROP TABLE IF EXISTS `printer_configs`")
             }
         }
 
         fun getDatabase(
-            context: Context): AppDatabase {
+            context: Context,
+        ): AppDatabase {
             return INSTANCE ?: synchronized(this) {
                 val instance = Room.databaseBuilder(
                     context.applicationContext,
                     AppDatabase::class.java,
-                    "selfie_database"
+                    "selfie_database",
                 )
                     .addMigrations(MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11)
                     .fallbackToDestructiveMigration(dropAllTables = true)
