@@ -13,7 +13,6 @@ import android.print.PageRange
 import android.print.PrintAttributes
 import android.print.PrintDocumentAdapter
 import android.print.PrintDocumentInfo
-import android.print.PrintJobInfo
 import android.print.PrintManager
 import android.util.Log
 import android.util.LruCache
@@ -30,13 +29,13 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import androidx.core.net.toUri
-import kotlin.time.Duration.Companion.milliseconds
 
 class PrintQueueManager(
     val repository: PrintQueueRepository,
     private val renderer: TemplateRenderer = DefaultTemplateRenderer(),
     private val scope: CoroutineScope = CoroutineScope(Dispatchers.IO + SupervisorJob()),
-    private val context: Context? = null
+    private val context: Context? = null,
+    private val poller: PrintJobPoller = DefaultPrintJobPoller()
 ) {
     private val mutex = Mutex()
 
@@ -281,32 +280,21 @@ class PrintQueueManager(
                             repository.updatePageSentJob(renderedPageIds, jobIdString)
 
                             scope.launch {
-                                var waitedMs = 0L
-                                var delayMs = PrintJobPollingPolicy.INITIAL_DELAY_MS
-
-                                while (waitedMs < PrintJobPollingPolicy.MAX_WAIT_MS) {
-                                    delay(delayMs.milliseconds)
-                                    waitedMs += delayMs
-
-                                    val info = try { printJob.info } catch (_: Exception) { null }
-                                    val state = info?.state ?: -1
-
-                                    if (state == PrintJobInfo.STATE_COMPLETED || printJob.isCompleted) {
+                                poller.pollPrintJob(
+                                    printJob = printJob,
+                                    onCompleted = {
                                         if (BuildConfig.DEBUG) Log.d(TAG, "Print job $jobIdString completed: updating status to PRINTED")
                                         repository.updatePagesPrinted(renderedPageIds)
-                                        break
-                                    } else if (state == PrintJobInfo.STATE_FAILED || printJob.isFailed) {
+                                    },
+                                    onFailed = { reason ->
                                         if (BuildConfig.DEBUG) Log.d(TAG, "Print job $jobIdString failed: updating status to FAILED")
-                                        repository.updatePageStatuses(renderedPageIds, PrintPageStatus.FAILED, "Impresión fallida en Android")
-                                        break
-                                    } else if (state == PrintJobInfo.STATE_CANCELED || printJob.isCancelled) {
+                                        repository.updatePageStatuses(renderedPageIds, PrintPageStatus.FAILED, reason)
+                                    },
+                                    onCanceled = { reason ->
                                         if (BuildConfig.DEBUG) Log.d(TAG, "Print job $jobIdString canceled: updating status to CANCELED")
-                                        repository.updatePageStatuses(renderedPageIds, PrintPageStatus.CANCELED, "Trabajo cancelado por el usuario")
-                                        break
+                                        repository.updatePageStatuses(renderedPageIds, PrintPageStatus.CANCELED, reason)
                                     }
-
-                                    delayMs = PrintJobPollingPolicy.nextDelay(delayMs)
-                                }
+                                )
                             }
                         } else {
                             val failureMsg = printJobError ?: "Error al iniciar impresión"
@@ -447,20 +435,7 @@ class PrintQueueManager(
     }
 
     private fun calculateInSampleSizeFromSize(outWidth: Int, outHeight: Int, reqWidth: Int, reqHeight: Int): Int {
-        val photoMax = maxOf(outWidth, outHeight)
-        val photoMin = minOf(outWidth, outHeight)
-        val reqMax = maxOf(reqWidth, reqHeight)
-        val reqMin = minOf(reqWidth, reqHeight)
-
-        var inSampleSize = 1
-
-        if (reqMax > 0 && reqMin > 0) {
-            while ((photoMax / (inSampleSize * 2)) >= reqMax && (photoMin / (inSampleSize * 2)) >= reqMin) {
-                inSampleSize *= 2
-            }
-        }
-
-        return inSampleSize
+        return BitmapSampling.calculateInSampleSize(outWidth, outHeight, reqWidth, reqHeight)
     }
 }
 

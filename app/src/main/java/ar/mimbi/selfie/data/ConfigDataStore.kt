@@ -22,7 +22,10 @@ val Context.dataStore: DataStore<Preferences> by preferencesDataStore(
 )
 
 class ConfigDataStore(
-    private val context: Context) {
+    private val dataStore: DataStore<Preferences>
+) {
+    constructor(context: Context) : this(context.dataStore)
+
     companion object {
         val FRONT_PATH: Preferences.Key<String> = stringPreferencesKey("portada_path")
         val CAPTURE_BOX_PATH: Preferences.Key<String> = stringPreferencesKey("capture_box_path")
@@ -39,21 +42,20 @@ class ConfigDataStore(
         val ACTIVE_TEMPLATE_ID: Preferences.Key<Int> = intPreferencesKey("active_template_id")
     }
 
-    val activeTemplateIdFlow: Flow<Int?> = context.dataStore.data
+    val activeTemplateIdFlow: Flow<Int?> = dataStore.data
         .map { preferences -> preferences[ACTIVE_TEMPLATE_ID] }
 
     suspend fun getActiveTemplateId(): Int? {
-        return context.dataStore.data.first()[ACTIVE_TEMPLATE_ID]
+        return dataStore.data.first()[ACTIVE_TEMPLATE_ID]
     }
 
-    suspend fun setActiveTemplateId(
-        templateId: Int) {
-        context.dataStore.edit { preferences ->
+    suspend fun setActiveTemplateId(templateId: Int) {
+        dataStore.edit { preferences ->
             preferences[ACTIVE_TEMPLATE_ID] = templateId
         }
     }
 
-    val appConfigFlow: Flow<AppConfig> = context.dataStore.data
+    val appConfigFlow: Flow<AppConfig> = dataStore.data
         .map { preferences ->
             val previewFitStr = preferences[PREVIEW_FIT]
             val previewFit = previewFitStr?.let {
@@ -94,9 +96,8 @@ class ConfigDataStore(
             emit(AppConfig())
         }
 
-    suspend fun saveConfig(
-        config: AppConfig) {
-        context.dataStore.edit { preferences ->
+    suspend fun saveConfig(config: AppConfig) {
+        dataStore.edit { preferences ->
             if (config.frontPath != null) {
                 preferences[FRONT_PATH] = config.frontPath
             } else {
@@ -124,9 +125,8 @@ class ConfigDataStore(
         }
     }
 
-    suspend fun incrementPrintReq(
-        copies: Int) {
-        context.dataStore.edit { preferences ->
+    suspend fun incrementPrintReq(copies: Int) {
+        dataStore.edit { preferences ->
             val current = preferences[PRINT_REQ] ?: 0
             preferences[PRINT_REQ] = current + copies
         }

@@ -16,10 +16,19 @@ object ErrorLogger {
 
     private var database: AppDatabase? = null
     private var customDao: ErrorLogDao? = null
+    private var repositoryOverride: ErrorLogRepository? = null
+
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
 
     private val dao: ErrorLogDao?
         get() = customDao ?: database?.errorLogDao()
+
+    val repository: ErrorLogRepository
+        get() = repositoryOverride ?: DefaultErrorLogRepository { dao }
+
+    fun setRepositoryForTesting(repository: ErrorLogRepository?) {
+        repositoryOverride = repository
+    }
 
     fun init(context: Context) {
         init(AppDatabase.getDatabase(context))
@@ -28,6 +37,7 @@ object ErrorLogger {
     fun init(db: AppDatabase) {
         database = db
         customDao = null
+        repositoryOverride = null
         prune()
     }
 
@@ -38,12 +48,13 @@ object ErrorLogger {
     fun resetForTesting() {
         database = null
         customDao = null
+        repositoryOverride = null
     }
 
     fun prune(maxEntries: Int = MAX_LOGS): Job {
         return scope.launch {
             try {
-                dao?.prune(maxEntries)
+                repository.prune(maxEntries)
             } catch (_: Exception) {
                 // Prevent DB errors from interrupting pruning
             }
@@ -58,10 +69,10 @@ object ErrorLogger {
             screen = UserActionTracker.currentScreen,
             errorMessage = message,
         )
-        
+
         return scope.launch {
             try {
-                dao?.insert(logEntry)
+                repository.insert(logEntry)
             } catch (_: Exception) {
                 // Prevent DB errors from crashing app or stopping future logs
             }

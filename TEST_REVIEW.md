@@ -403,7 +403,6 @@ forces the suite to run on changes.
 4. **Replace** `testSentPrintedAndCanceledPagesSelectionAndSelectAllBehavior` with either:
    - unit tests of extracted `PrintPageSelection` predicates, or
    - a Compose UI test of `QueueManagementScreen`.
-5. 
 6. **Replace** the three null-DB smoke tests with fake-DAO tests that assert status transitions.
 7. **Replace** `AppDatabaseMigrationTest` with `MigrationTestHelper` tests in `androidTest`
    (see §7.4).
@@ -643,27 +642,6 @@ Create the missing source set and add:
      applied, 2 mm gaps preserved, no cropping.
 8. **`ErrorHistoryScreenTest`**:
    - list order (newest first), clear action, empty state, long messages wrap.
-
-### 7.5 Refactors that make the above tests possible
-
-Small, low-risk extractions:
-
-| Current location | Extract to | Why |
-|---|---|---|
-| `PrintQueueManager.kt:283-311` | `PrintJobPollingPolicy` (`initialDelayMs`, `maxDelayMs`, `maxWaitMs`, `nextDelay`) | Test real backoff without sleeping |
-| `PrintQueueManager.kt:358` | `bitmapCacheKey(uri, width, height)` | Test key format |
-| `PrintQueueManager.kt:450-465` | `BitmapSampling.calculateInSampleSize(...)` | Pure, memory-critical |
-| `QueueManagementScreen.kt:139-143, 532-537` | `PrintPageSelection` predicates | Test selection without Compose |
-| `CaptureScreen.kt:1362-1370` | `destinationRelativePath(destinationPath)` | Pure, testable |
-| `CaptureScreen.kt:1506-1558` | `ExifTagCopier` / tag list | Test tag copying |
-| `CaptureScreen.kt:1618-1659` | `ImageDecoding.decodeSampled(...)` | Test sampling/stream fallback |
-| `ErrorLogger` singleton | `ErrorLogRepository` interface injected into `ErrorLogger` | Test DB errors/pruning |
-| `PrintQueueManager` | inject a `PrintJobPoller`/`PrintManager` facade | Test print flow |
-| `ConfigDataStore` | accept `DataStore<Preferences>` | Test with temp/in-memory store |
-| `CameraResolutionRepository` | inject a `NativeSizeProvider` | Test cache/IO without CameraManager |
-
-Use `internal` + `@VisibleForTesting` for pure helpers, and keep them in the same package so tests
-can reach them.
 
 ### 7.6 CI and coverage
 

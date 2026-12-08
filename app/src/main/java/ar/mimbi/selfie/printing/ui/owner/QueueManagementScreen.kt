@@ -137,7 +137,7 @@ fun QueueManagementScreen(
     val filteredPages = displayedPages
 
     val (eligibleSelectablePages, eligibleSelectableIds) = remember(displayedPages) {
-        val eligible = displayedPages.filter { it.status == PrintPageStatus.READY }
+        val eligible = PrintPageSelection.filterSelectAllEligible(displayedPages)
         val ids = eligible.mapTo(HashSet(eligible.size)) { it.id }
         eligible to ids
     }
@@ -529,17 +529,8 @@ private fun PrintPageCard(
     onRetryPage: () -> Unit
 ) {
     val context = LocalContext.current
-    val isSelectable = page.status == PrintPageStatus.READY ||
-            page.status == PrintPageStatus.FAILED ||
-            page.status == PrintPageStatus.CANCELED ||
-            page.status == PrintPageStatus.SENT ||
-            page.status == PrintPageStatus.PRINTED ||
-            (page.status == PrintPageStatus.INCOMPLETE && page.itemCount > 0)
-
-    val requiresLongPressToSelect = page.status == PrintPageStatus.SENT ||
-            page.status == PrintPageStatus.PRINTED ||
-            page.status == PrintPageStatus.CANCELED ||
-            page.status == PrintPageStatus.INCOMPLETE
+    val isSelectable = PrintPageSelection.isSelectable(page)
+    val requiresLongPressToSelect = PrintPageSelection.requiresLongPressToSelect(page)
 
     OutlinedCard(
         colors = CardDefaults.outlinedCardColors(

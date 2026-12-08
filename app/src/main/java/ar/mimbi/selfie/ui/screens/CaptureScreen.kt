@@ -67,6 +67,7 @@ import androidx.exifinterface.media.ExifInterface
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.annotation.VisibleForTesting
 import ar.mimbi.selfie.data.AppConfig
 import ar.mimbi.selfie.data.CameraResolutionHelper
 import ar.mimbi.selfie.data.CameraResolutionRepository
@@ -78,6 +79,8 @@ import ar.mimbi.selfie.data.PreviewFit
 import ar.mimbi.selfie.data.UserActionTracker
 import ar.mimbi.selfie.ui.components.SecretSettingsButton
 import ar.mimbi.selfie.ui.components.showErrorToast
+import ar.mimbi.selfie.util.ExifTagCopier
+import ar.mimbi.selfie.util.ImageDecoding
 import coil.compose.AsyncImagePainter
 import coil.compose.SubcomposeAsyncImage
 import coil.compose.SubcomposeAsyncImageContent
@@ -1360,14 +1363,7 @@ private fun saveBitmapToDestination(
         }
     } else {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            val relativePath = if (destinationPath.contains("Pictures/")) {
-                val sub = destinationPath.substringAfter("Pictures/").trim('/')
-                if (sub.isNotEmpty()) "${Environment.DIRECTORY_PICTURES}/$sub" else Environment.DIRECTORY_PICTURES
-            } else if (destinationPath.startsWith(Environment.DIRECTORY_PICTURES)) {
-                destinationPath
-            } else {
-                "${Environment.DIRECTORY_PICTURES}/selfie"
-            }
+            val relativePath = destinationRelativePath(destinationPath)
 
             val values = ContentValues().apply {
                 put(MediaStore.Images.Media.DISPLAY_NAME, name)
@@ -1502,6 +1498,18 @@ private fun writeExifMetadata(
     }
 }
 
+@VisibleForTesting
+internal fun destinationRelativePath(destinationPath: String): String {
+    return if (destinationPath.contains("Pictures/")) {
+        val sub = destinationPath.substringAfter("Pictures/").trim('/')
+        if (sub.isNotEmpty()) "${Environment.DIRECTORY_PICTURES}/$sub" else Environment.DIRECTORY_PICTURES
+    } else if (destinationPath.startsWith(Environment.DIRECTORY_PICTURES)) {
+        destinationPath
+    } else {
+        "${Environment.DIRECTORY_PICTURES}/selfie"
+    }
+}
+
 @Suppress("DEPRECATION")
 private fun applyExifAttributes(
     exif: ExifInterface,
@@ -1509,36 +1517,7 @@ private fun applyExifAttributes(
     originalExif: ExifInterface?
 ) {
     if (originalExif != null) {
-        val tagsToCopy = arrayOf(
-            ExifInterface.TAG_DATETIME,
-            ExifInterface.TAG_DATETIME_ORIGINAL,
-            ExifInterface.TAG_DATETIME_DIGITIZED,
-            ExifInterface.TAG_MAKE,
-            ExifInterface.TAG_MODEL,
-            ExifInterface.TAG_FLASH,
-            ExifInterface.TAG_FOCAL_LENGTH,
-            ExifInterface.TAG_WHITE_BALANCE,
-            ExifInterface.TAG_EXPOSURE_TIME,
-            ExifInterface.TAG_F_NUMBER,
-            ExifInterface.TAG_ISO_SPEED_RATINGS,
-            ExifInterface.TAG_PHOTOGRAPHIC_SENSITIVITY,
-            ExifInterface.TAG_SUBSEC_TIME_ORIGINAL,
-            ExifInterface.TAG_OFFSET_TIME_ORIGINAL,
-            ExifInterface.TAG_GPS_LATITUDE,
-            ExifInterface.TAG_GPS_LATITUDE_REF,
-            ExifInterface.TAG_GPS_LONGITUDE,
-            ExifInterface.TAG_GPS_LONGITUDE_REF,
-            ExifInterface.TAG_GPS_ALTITUDE,
-            ExifInterface.TAG_GPS_ALTITUDE_REF,
-            ExifInterface.TAG_GPS_DATESTAMP,
-            ExifInterface.TAG_GPS_TIMESTAMP
-        )
-        for (tag in tagsToCopy) {
-            val value = originalExif.getAttribute(tag)
-            if (!value.isNullOrEmpty()) {
-                exif.setAttribute(tag, value)
-            }
-        }
+        ExifTagCopier.copyExifTags(originalExif, exif)
     }
 
     exif.setAttribute(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL.toString())
@@ -1616,44 +1595,7 @@ private fun getDisplayRotation(
 }
 
 private fun decodeFor(
-    context: Context,pathOrUriStr: String,minW: Int,minH: Int): Bitmap? {
-    return try {
-        val uri = pathOrUriStr.toUri()
-        val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-
-        fun openStream(): java.io.InputStream? = if (uri.scheme == "content" || uri.scheme == "file") {
-            context.contentResolver.openInputStream(uri)
-        } else {
-            try {
-                java.io.FileInputStream(pathOrUriStr)
-            } catch (_: Exception) {
-                context.contentResolver.openInputStream(uri)
-            }
-        }
-
-        openStream()?.use { input ->
-            BitmapFactory.decodeStream(input, null, options)
-        }
-        if (options.outWidth <= 0 || options.outHeight <= 0) return null
-
-        var sample = 1
-        val targetMax = maxOf(minW, minH)
-        if (targetMax > 0) {
-            while (options.outWidth / (sample * 2) >= targetMax && options.outHeight / (sample * 2) >= targetMax) {
-                sample *= 2
-            }
-        }
-
-        val decodeOptions = BitmapFactory.Options().apply {
-            inSampleSize = sample
-            inPreferredConfig = Bitmap.Config.ARGB_8888
-        }
-
-        openStream()?.use { input ->
-            BitmapFactory.decodeStream(input, null, decodeOptions)
-        }
-    } catch (e: Exception) {
-        ErrorLogger.log("Error in decodeFor ($pathOrUriStr): ${e.message}")
-        null
-    }
+    context: Context, pathOrUriStr: String, minW: Int, minH: Int
+): Bitmap? {
+    return ImageDecoding.decodeSampled(context, pathOrUriStr, minW, minH)
 }

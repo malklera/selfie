@@ -38,21 +38,11 @@ The .apk file is at
 
 - [ ] Add option to go back to welcome screen automatically, allow to set the time.
 
-- [x] Go through the app and ensure all error toast have their text visible, wrap it if it do not fit, increase the time they are show to 5 seconds more than now
-
-- [x] Change default rotation to portrait
-
 - [ ] Add option to cover or crop cover image like in decoration
 
 - [ ] Add metadata to the pictures and the pdf saved, see normal options, the config used, author
 
-- [x] **Reflection on hidden APIs.** `PrinterInfoHelper.getPrintServices` and
-   `Settings.Secure.getString("enabled_print_services")` (`:288-345`) use hidden APIs /
-   restricted settings. They are wrapped in `try/catch`, so the failure mode is "no
-   printer list", not a crash — but this can break with any OS update and should not be
-   on the critical path. Keep it inside the printer config screen only (it is).
-
-   Get ride of the printer connection part, it do nothing in the app itself.
+- [ ] Change the default "Vista previa" to "Rellenar"
 
 ## Made for use of
 
