@@ -14,7 +14,6 @@ change application code.
 
 ### Medium term (1 week)
 
-- 
 - Extract the pure helpers in §7.5.
 - Add the first Compose tests (`QueueManagementScreen`, `SecretSettingsButton`).
 
@@ -404,8 +403,7 @@ forces the suite to run on changes.
 4. **Replace** `testSentPrintedAndCanceledPagesSelectionAndSelectAllBehavior` with either:
    - unit tests of extracted `PrintPageSelection` predicates, or
    - a Compose UI test of `QueueManagementScreen`.
-5. **Replace** `testBitmapCacheKeyGeneration` with a test of an extracted
-   `bitmapCacheKey(uri, width, height)` function.
+5. 
 6. **Replace** the three null-DB smoke tests with fake-DAO tests that assert status transitions.
 7. **Replace** `AppDatabaseMigrationTest` with `MigrationTestHelper` tests in `androidTest`
    (see §7.4).

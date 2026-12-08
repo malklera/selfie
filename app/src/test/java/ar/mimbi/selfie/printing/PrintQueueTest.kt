@@ -5,6 +5,7 @@ import ar.mimbi.selfie.printing.queue.PagePlanner
 import ar.mimbi.selfie.printing.queue.PrintJobPollingPolicy
 import ar.mimbi.selfie.printing.queue.PrintQueueManager
 import ar.mimbi.selfie.printing.queue.PrintQueueRepository
+import ar.mimbi.selfie.printing.queue.bitmapCacheKey
 import ar.mimbi.selfie.printing.template.DefaultTemplates
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.first
@@ -279,7 +280,7 @@ class PrintQueueTest {
         val uri = "file:///path/to/photo.jpg"
         val reqWidth = 1000
         val reqHeight = 1500
-        val cacheKey = "${uri}_${reqWidth}x${reqHeight}"
+        val cacheKey = bitmapCacheKey(uri, reqWidth, reqHeight)
         assertEquals("file:///path/to/photo.jpg_1000x1500", cacheKey)
     }
 

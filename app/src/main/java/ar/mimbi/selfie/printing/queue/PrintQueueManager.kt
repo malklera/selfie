@@ -354,7 +354,7 @@ class PrintQueueManager(
         reqHeight: Int,
         cache: LruCache<String, Bitmap>? = null
     ): Bitmap? {
-        val cacheKey = "${uriString}_${reqWidth}x$reqHeight"
+        val cacheKey = bitmapCacheKey(uriString, reqWidth, reqHeight)
         if (cache != null) {
             val cached = cache[cacheKey]
             if (cached != null && !cached.isRecycled) {
@@ -528,3 +528,8 @@ private class PdfDocumentPrintAdapter(
         }
     }
 }
+
+internal fun bitmapCacheKey(uri: String, width: Int, height: Int): String {
+    return "${uri}_${width}x$height"
+}
+
