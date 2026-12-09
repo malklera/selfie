@@ -4,7 +4,7 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import ar.mimbi.selfie.data.AppConfig
 import ar.mimbi.selfie.data.ConfigDataStore
-import ar.mimbi.selfie.data.ConfigSessionState
+import ar.mimbi.selfie.data.ConfigSessionManager
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -26,12 +26,13 @@ class FinalPreviewConfigRegressionTest {
     fun setUp() = runTest {
         context = ApplicationProvider.getApplicationContext()
         configDataStore = ConfigDataStore(context)
+        ConfigSessionManager.resetForTesting()
         configDataStore.saveConfig(AppConfig(maxPrintCount = 10, printReq = 1, showPrintButton = true))
     }
 
     @After
     fun tearDown() = runTest {
-        // Cleanup data store state
+        ConfigSessionManager.resetForTesting()
     }
 
     @Test
@@ -41,23 +42,11 @@ class FinalPreviewConfigRegressionTest {
         assertEquals(1, initialConfig.printReq)
 
         // 2. User enters config screen for the first time
-        // MainActivity's getOrCreateSession logic:
-        var configSession: ConfigSessionState? = null
-        fun getOrCreateSession(cfg: AppConfig): ConfigSessionState {
-            var sess = configSession
-            if ((sess == null) || sess.isSaved) {
-                sess = ConfigSessionState(cfg, 1, null)
-                configSession = sess
-            } else if (!sess.wasResetToZero) {
-                sess.printReq = cfg.printReq
-            }
-            return sess
-        }
-
-        val session1 = getOrCreateSession(initialConfig)
+        // Calls MainActivity's ConfigSessionManager.getOrCreateSession
+        val session1 = ConfigSessionManager.getOrCreateSession(initialConfig)
         assertEquals(1, session1.printReq)
 
-        // 3. User goes back to preview screen without saving config (session1 remains active/cached in configSession)
+        // 3. User goes back to preview screen without saving config (session1 remains cached)
 
         // 4. User prints another photo on the preview screen
         configDataStore.incrementPrintReq(1)
@@ -67,7 +56,7 @@ class FinalPreviewConfigRegressionTest {
         assertEquals(2, updatedConfig.printReq)
 
         // 5. User enters config screen again
-        val session2 = getOrCreateSession(updatedConfig)
+        val session2 = ConfigSessionManager.getOrCreateSession(updatedConfig)
 
         // 6. Config screen counter MUST match updated printed count (2)
         assertEquals(

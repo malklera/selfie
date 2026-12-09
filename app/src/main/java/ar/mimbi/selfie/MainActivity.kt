@@ -33,6 +33,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import ar.mimbi.selfie.data.AppConfig
 import ar.mimbi.selfie.data.CameraResolutionRepository
+import ar.mimbi.selfie.data.ConfigSessionManager
 import ar.mimbi.selfie.data.ConfigDataStore
 import ar.mimbi.selfie.data.ConfigSessionState
 import ar.mimbi.selfie.data.ErrorLogger
@@ -169,20 +170,13 @@ fun SelfieApp(configDataStore: ConfigDataStore) {
     }
     val defaultResKey = remember(nativeSizes) { nativeSizes.sizes.firstOrNull()?.key }
 
-    var configSession by remember { mutableStateOf<ConfigSessionState?>(null) }
-
     @Composable
     fun getOrCreateSession(cfg: AppConfig): ConfigSessionState {
         val activeTemplate by printQueueManager.activeTemplateFlow.collectAsState(initial = DefaultTemplates.TEMPLATE_FULL_WIDTH_SINGLE)
-        var sess = configSession
-        if (sess == null || sess.isSaved) {
-            sess = ConfigSessionState(cfg, activeTemplate.id, defaultResKey)
-            configSession = sess
-        }
-        return sess
+        return ConfigSessionManager.getOrCreateSession(cfg, activeTemplate.id, defaultResKey)
     }
 
-    EnforceAppOrientation(configSession?.appOrientation ?: config?.appOrientation)
+    EnforceAppOrientation(ConfigSessionManager.configSession?.appOrientation ?: config?.appOrientation)
 
     // Listen to navigation changes to track screen
     LaunchedEffect(navController) {
@@ -190,7 +184,7 @@ fun SelfieApp(configDataStore: ConfigDataStore) {
             val route = entry.destination.route ?: "Unknown"
             UserActionTracker.updateScreen(route)
             if (route == "main") {
-                configSession = null
+                ConfigSessionManager.configSession = null
             }
         }
     }
@@ -236,12 +230,12 @@ fun SelfieApp(configDataStore: ConfigDataStore) {
                                 }
                             }
                             session.isSaved = true
-                            configSession = null
+                            ConfigSessionManager.configSession = null
                             navController.popBackStack("main", false)
                         },
                         onClose = {
                             session.isSaved = false
-                            configSession = null
+                            ConfigSessionManager.configSession = null
                             navController.popBackStack("main", false)
                         },
                         onNavigateToErrorHistory = { navController.navigate("error_history") },

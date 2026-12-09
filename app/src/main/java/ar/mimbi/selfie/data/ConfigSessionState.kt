@@ -67,3 +67,20 @@ class ConfigSessionState(
         )
     }
 }
+
+object ConfigSessionManager {
+    var configSession: ConfigSessionState? = null
+
+    fun resetForTesting() {
+        configSession = null
+    }
+
+    fun getOrCreateSession(cfg: AppConfig, templateId: Int = 1, defaultResKey: String? = null): ConfigSessionState {
+        var sess = configSession
+        if (sess == null || sess.isSaved) {
+            sess = ConfigSessionState(cfg, templateId, defaultResKey)
+            configSession = sess
+        }
+        return sess
+    }
+}
