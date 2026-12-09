@@ -228,10 +228,10 @@ fun SelfieApp(configDataStore: ConfigDataStore) {
                                 if (session.selectedTemplateId != session.initialTemplateId) {
                                     printQueueManager.setActiveTemplate(session.selectedTemplateId)
                                 }
+                                session.isSaved = true
+                                ConfigSessionManager.configSession = null
+                                navController.popBackStack("main", false)
                             }
-                            session.isSaved = true
-                            ConfigSessionManager.configSession = null
-                            navController.popBackStack("main", false)
                         },
                         onClose = {
                             session.isSaved = false
