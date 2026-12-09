@@ -63,6 +63,8 @@ KeePassXC.
 
 - [ ] Change the default "Vista previa" to "Rellenar"
 
+- [ ] In version, if the tag do not point to the current commit, do not show the tag, only the commit
+
 ## Made for use of
 
 [Instagram Mimbi](https://www.instagram.com/mimbi_glitterbar)
