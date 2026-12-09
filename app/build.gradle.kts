@@ -4,6 +4,22 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
+// Release signing is configured through environment variables so the keystore
+// and its passwords never end up in the repository. When they are absent the
+// release build falls back to the debug key so `assembleRelease` still works
+// locally (the resulting APK is for testing only, it cannot be published).
+val releaseStoreFile = System.getenv("RELEASE_STORE_FILE")
+    ?.takeIf { it.isNotBlank() }
+    ?.let(::file)
+val releaseStorePassword = System.getenv("RELEASE_STORE_PASSWORD")?.takeIf { it.isNotBlank() }
+val releaseKeyAlias = System.getenv("RELEASE_KEY_ALIAS")?.takeIf { it.isNotBlank() }
+val releaseKeyPassword = System.getenv("RELEASE_KEY_PASSWORD")?.takeIf { it.isNotBlank() }
+
+val hasReleaseSigning = releaseStoreFile?.exists() == true &&
+    releaseStorePassword != null &&
+    releaseKeyAlias != null &&
+    releaseKeyPassword != null
+
 android {
     namespace = "ar.mimbi.selfie"
     compileSdk = 37
@@ -34,22 +50,17 @@ android {
 
     signingConfigs {
         create("release") {
-            val storeFilePath = System.getenv("RELEASE_STORE_FILE")
-            val storePass = System.getenv("RELEASE_STORE_PASSWORD")
-            val alias = System.getenv("RELEASE_KEY_ALIAS")
-            val keyPass = System.getenv("RELEASE_KEY_PASSWORD")
-
-            if (!storeFilePath.isNullOrEmpty()) {
-                storeFile = file(storeFilePath)
+            if (releaseStoreFile != null) {
+                storeFile = releaseStoreFile
             }
-            if (!storePass.isNullOrEmpty()) {
-                storePassword = storePass
+            if (releaseStorePassword != null) {
+                storePassword = releaseStorePassword
             }
-            if (!alias.isNullOrEmpty()) {
-                keyAlias = alias
+            if (releaseKeyAlias != null) {
+                keyAlias = releaseKeyAlias
             }
-            if (!keyPass.isNullOrEmpty()) {
-                keyPassword = keyPass
+            if (releaseKeyPassword != null) {
+                keyPassword = releaseKeyPassword
             }
         }
     }
@@ -59,7 +70,16 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = signingConfigs.getByName("release")
+            signingConfig = if (hasReleaseSigning) {
+                signingConfigs.getByName("release")
+            } else {
+                logger.warn(
+                    "Release keystore not configured (RELEASE_STORE_FILE, RELEASE_STORE_PASSWORD, " +
+                        "RELEASE_KEY_ALIAS and RELEASE_KEY_PASSWORD). Signing the release build with " +
+                        "the debug key instead; this APK is for local testing only and cannot be published."
+                )
+                signingConfigs.getByName("debug")
+            }
         }
         debug {
             isMinifyEnabled = false

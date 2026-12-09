@@ -14,13 +14,32 @@ Printing support with several templates for the mode of printing.
 
 ## Building
 
-```sh
-JAVA_HOME=/opt/android-studio/jbr ./gradlew assembleRelease
-```
-
 The .apk file is at
 
 `app/build/outputs/apk/release/`
+
+Without signing credentials the release build falls back to the debug key, which
+is fine for local testing but cannot be published or used to upgrade a
+production install.
+
+### Release signing with KeePassXC
+
+```sh
+KEEPASS_DB=~/Documents/other/Security/Passwords.kdbx scripts/build-release.sh
+```
+
+`KEEPASS_ENTRY` defaults to `Study/selfie-release` and `KEEPASS_ATTACHMENT` to
+`release.jks`; override them if your entry is named differently. Entry paths are
+relative to the database root group, so omit the `Root/` prefix shown in the
+KeePassXC GUI.
+
+The script prompts for the database password once, exports the attachment to a
+private temp file, runs `assembleRelease`, and removes the temp file on exit.
+Any gradle tasks can be passed instead of the default `assembleRelease`.
+
+For CI, export `RELEASE_STORE_FILE`, `RELEASE_STORE_PASSWORD`,
+`RELEASE_KEY_ALIAS` and `RELEASE_KEY_PASSWORD` instead; the script then skips
+KeePassXC.
 
 ## TODO
 
