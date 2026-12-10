@@ -220,6 +220,8 @@ fun SelfieApp(configDataStore: ConfigDataStore) {
                         initialConfig = config,
                         session = session,
                         onSave = { newConfig ->
+                            session.isSaved = true
+                            ConfigSessionManager.configSession = null
                             scope.launch {
                                 configDataStore.saveConfig(newConfig)
                                 if (session.wasResetToZero) {
@@ -228,8 +230,6 @@ fun SelfieApp(configDataStore: ConfigDataStore) {
                                 if (session.selectedTemplateId != session.initialTemplateId) {
                                     printQueueManager.setActiveTemplate(session.selectedTemplateId)
                                 }
-                                session.isSaved = true
-                                ConfigSessionManager.configSession = null
                                 navController.popBackStack("main", false)
                             }
                         },

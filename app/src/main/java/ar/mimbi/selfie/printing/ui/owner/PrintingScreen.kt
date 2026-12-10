@@ -119,6 +119,9 @@ fun PrintingScreen(
                         focusManager.clearFocus()
                         UserActionTracker.trackAction("Cambiar mostrar botón de impresión: $it")
                         activeSession.showPrintButton = it
+                        if (it && (activeSession.maxPrintCount.toIntOrNull() ?: 0) <= 0) {
+                            activeSession.maxPrintCount = "10"
+                        }
                     }
                 )
             }

@@ -6,7 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
 class ConfigSessionState(
-    private val initialConfig: AppConfig,
+    val initialConfig: AppConfig,
     val initialTemplateId: Int,
     private val defaultResKey: String?
 ) {
@@ -80,8 +80,13 @@ object ConfigSessionManager {
         if ((sess == null) || sess.isSaved) {
             sess = ConfigSessionState(cfg, templateId, defaultResKey)
             configSession = sess
-        } else if (!sess.wasResetToZero) {
-            sess.printReq = cfg.printReq
+        } else {
+            if (!sess.wasResetToZero) {
+                sess.printReq = cfg.printReq
+            }
+            if (sess.showPrintButton == sess.initialConfig.showPrintButton && cfg.showPrintButton != sess.initialConfig.showPrintButton) {
+                sess.showPrintButton = cfg.showPrintButton
+            }
         }
         return sess
     }
