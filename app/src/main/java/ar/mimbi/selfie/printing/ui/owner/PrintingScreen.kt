@@ -63,6 +63,15 @@ fun PrintingScreen(
         }
     }
 
+    LaunchedEffect(activeSession.showPrintButton) {
+        if (activeSession.showPrintButton && !activeSession.initialConfig.showPrintButton) {
+            activeSession.initialConfig = activeSession.initialConfig.copy(
+                showPrintButton = true,
+                maxPrintCount = activeSession.maxPrintCount.toIntOrNull() ?: activeSession.initialConfig.maxPrintCount
+            )
+        }
+    }
+
     BackHandler(enabled = true) {
         focusManager.clearFocus()
         UserActionTracker.trackAction("Volver desde pantalla de impresión (atrás físico/gesto)")

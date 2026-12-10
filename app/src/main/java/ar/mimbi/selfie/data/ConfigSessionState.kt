@@ -6,26 +6,30 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
 class ConfigSessionState(
-    val initialConfig: AppConfig,
+    initialConfig: AppConfig,
     val initialTemplateId: Int,
-    private val defaultResKey: String?
+    defaultResKey: String?
 ) {
+    var initialConfig: AppConfig by mutableStateOf(initialConfig)
+    private val initialPictureResolution: String? = this.initialConfig.inputResolution ?: defaultResKey
+
     // ConfigurationScreen state
-    var frontPath: String? by mutableStateOf(initialConfig.frontPath)
-    var captureBoxPath: String? by mutableStateOf(initialConfig.captureBoxPath)
-    var countdownSeconds: String by mutableStateOf(initialConfig.countdownSeconds.toString())
-    var destinationPath: String by mutableStateOf(initialConfig.destinationPath)
-    var pictureResolution: String? by mutableStateOf(initialConfig.inputResolution ?: defaultResKey)
-    var previewFit: PreviewFit by mutableStateOf(initialConfig.previewFit)
-    var fixedAspect: FixedAspect by mutableStateOf(initialConfig.fixedAspect)
-    var decorationFit: DecorationFit by mutableStateOf(initialConfig.decorationFit)
-    var appOrientation: AppOrientation by mutableStateOf(initialConfig.appOrientation)
-    var showPrintButton: Boolean by mutableStateOf(initialConfig.showPrintButton)
-    var maxPrintCount: String by mutableStateOf(initialConfig.maxPrintCount.toString())
-    var printReq: Int by mutableIntStateOf(initialConfig.printReq)
+    var frontPath: String? by mutableStateOf(this.initialConfig.frontPath)
+    var captureBoxPath: String? by mutableStateOf(this.initialConfig.captureBoxPath)
+    var countdownSeconds: String by mutableStateOf(this.initialConfig.countdownSeconds.toString())
+    var destinationPath: String by mutableStateOf(this.initialConfig.destinationPath)
+    var pictureResolution: String? by mutableStateOf(this.initialPictureResolution)
+    var previewFit: PreviewFit by mutableStateOf(this.initialConfig.previewFit)
+    var fixedAspect: FixedAspect by mutableStateOf(this.initialConfig.fixedAspect)
+    var decorationFit: DecorationFit by mutableStateOf(this.initialConfig.decorationFit)
+    var appOrientation: AppOrientation by mutableStateOf(this.initialConfig.appOrientation)
+    var showPrintButton: Boolean by mutableStateOf(this.initialConfig.showPrintButton)
+    var maxPrintCount: String by mutableStateOf(this.initialConfig.maxPrintCount.toString())
+    var printReq: Int by mutableIntStateOf(this.initialConfig.printReq)
     var wasResetToZero: Boolean by mutableStateOf(false)
     var selectedTemplateId: Int by mutableIntStateOf(initialTemplateId)
     var isSaved: Boolean by mutableStateOf(false)
+
     fun hasChanges(): Boolean {
         if (isSaved) return false
         val finalCountdown = countdownSeconds.toIntOrNull() ?: initialConfig.countdownSeconds
@@ -36,7 +40,7 @@ class ConfigSessionState(
                 finalCountdown != initialConfig.countdownSeconds ||
                 countdownSeconds != initialConfig.countdownSeconds.toString() ||
                 destinationPath != initialConfig.destinationPath ||
-                pictureResolution != (initialConfig.inputResolution ?: defaultResKey) ||
+                pictureResolution != initialPictureResolution ||
                 previewFit != initialConfig.previewFit ||
                 fixedAspect != initialConfig.fixedAspect ||
                 decorationFit != initialConfig.decorationFit ||
@@ -83,9 +87,11 @@ object ConfigSessionManager {
         } else {
             if (!sess.wasResetToZero) {
                 sess.printReq = cfg.printReq
+                sess.initialConfig = sess.initialConfig.copy(printReq = cfg.printReq)
             }
-            if (sess.showPrintButton == sess.initialConfig.showPrintButton && cfg.showPrintButton != sess.initialConfig.showPrintButton) {
+            if (sess.showPrintButton != cfg.showPrintButton) {
                 sess.showPrintButton = cfg.showPrintButton
+                sess.initialConfig = sess.initialConfig.copy(showPrintButton = cfg.showPrintButton)
             }
         }
         return sess
