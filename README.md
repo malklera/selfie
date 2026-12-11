@@ -63,7 +63,7 @@ KeePassXC.
 
 - [x] Change the default "Vista previa" to "Rellenar"
 
-- [ ] In version, if the tag do not point to the current commit, do not show the tag, only the commit
+- [x] In version, if the tag do not point to the current commit, do not show the tag, only the commit
 
 ## Made for use of
 

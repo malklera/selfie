@@ -33,9 +33,9 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        // GIT_TAG: only shows if there's an actual tag
+        // GIT_TAG: only shows if a tag points to the current commit
         val gitTag = providers.exec {
-            commandLine("git", "describe", "--tags", "--abbrev=0")
+            commandLine("git", "describe", "--tags", "--exact-match")
             isIgnoreExitValue = true
         }.standardOutput.asText.map { it.trim() }.getOrElse("")
 
