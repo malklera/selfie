@@ -16,7 +16,7 @@ data class AppConfig(
     val countdownSeconds: Int = 3,
     val destinationPath: String = Environment.DIRECTORY_PICTURES + "/selfie",
     val inputResolution: String? = null,
-    val previewFit: PreviewFit = PreviewFit.FIT,
+    val previewFit: PreviewFit = PreviewFit.FILL,
     val fixedAspect: FixedAspect = FixedAspect.R9_16,
     val decorationFit: DecorationFit = DecorationFit.STRETCH,
     val appOrientation: AppOrientation = AppOrientation.PORTRAIT,

@@ -46,7 +46,7 @@ class ConfigDataStoreTest {
         assertEquals(3, config.countdownSeconds)
         assertEquals(Environment.DIRECTORY_PICTURES + "/selfie", config.destinationPath)
         assertNull(config.inputResolution)
-        assertEquals(PreviewFit.FIT, config.previewFit)
+        assertEquals(PreviewFit.FILL, config.previewFit)
         assertEquals(FixedAspect.R16_9, config.fixedAspect)
         assertEquals(DecorationFit.STRETCH, config.decorationFit)
         assertEquals(AppOrientation.PORTRAIT, config.appOrientation)
@@ -129,7 +129,7 @@ class ConfigDataStoreTest {
         }
 
         val config = configDataStore.appConfigFlow.first()
-        assertEquals(PreviewFit.FIT, config.previewFit)
+        assertEquals(PreviewFit.FILL, config.previewFit)
         assertEquals(FixedAspect.R16_9, config.fixedAspect)
         assertEquals(DecorationFit.STRETCH, config.decorationFit)
         assertEquals(AppOrientation.PORTRAIT, config.appOrientation)
@@ -165,6 +165,6 @@ class ConfigDataStoreTest {
 
         val config = configDataStore.appConfigFlow.first()
         assertEquals(3, config.countdownSeconds)
-        assertEquals(PreviewFit.FIT, config.previewFit)
+        assertEquals(PreviewFit.FILL, config.previewFit)
     }
 }

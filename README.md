@@ -61,7 +61,7 @@ KeePassXC.
 
 - [ ] Add metadata to the pictures and the pdf saved, see normal options, the config used, author
 
-- [ ] Change the default "Vista previa" to "Rellenar"
+- [x] Change the default "Vista previa" to "Rellenar"
 
 - [ ] In version, if the tag do not point to the current commit, do not show the tag, only the commit
 

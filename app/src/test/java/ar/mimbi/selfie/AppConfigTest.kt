@@ -20,7 +20,7 @@ class AppConfigTest {
         assertEquals(3, config.countdownSeconds)
         assertEquals(Environment.DIRECTORY_PICTURES + "/selfie", config.destinationPath)
         assertNull(config.inputResolution)
-        assertEquals(PreviewFit.FIT, config.previewFit)
+        assertEquals(PreviewFit.FILL, config.previewFit)
         assertEquals(FixedAspect.R9_16, config.fixedAspect)
         assertEquals(DecorationFit.STRETCH, config.decorationFit)
         assertEquals(AppOrientation.PORTRAIT, config.appOrientation)

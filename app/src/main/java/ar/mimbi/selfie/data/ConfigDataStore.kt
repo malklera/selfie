@@ -60,7 +60,7 @@ class ConfigDataStore(
             val previewFitStr = preferences[PREVIEW_FIT]
             val previewFit = previewFitStr?.let {
                 runCatching { PreviewFit.valueOf(it) }.getOrNull()
-            } ?: PreviewFit.FIT
+            } ?: PreviewFit.FILL
 
             val fixedAspectStr = preferences[FIXED_ASPECT]
             val fixedAspect = fixedAspectStr?.let {
