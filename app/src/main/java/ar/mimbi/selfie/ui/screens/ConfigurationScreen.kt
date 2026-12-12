@@ -183,14 +183,18 @@ fun ConfigurationScreen(
     ) { uri ->
         UserActionTracker.trackAction("Seleccionar imagen de portada")
         uri?.let {
-            updatePersistableUriPermission(
+            val applied = updatePersistableUriPermission(
                 context = context,
-                oldPath = activeSession.frontPath,
                 newUri = it,
                 modeFlags = Intent.FLAG_GRANT_READ_URI_PERMISSION,
-                label = "imagen de portada"
+                label = "imagen de portada",
+                pathsToKeep = referencedConfigPaths(initialConfig, activeSession, it)
             )
-            activeSession.frontPath = it.toString()
+            if (applied) {
+                activeSession.frontPath = it.toString()
+            } else {
+                showErrorToast(context, "No se pudo guardar el acceso a la imagen de portada", isLongDuration = false)
+            }
         }
     }
 
@@ -199,14 +203,18 @@ fun ConfigurationScreen(
     ) { uri ->
         UserActionTracker.trackAction("Seleccionar cuadro de captura")
         uri?.let {
-            updatePersistableUriPermission(
+            val applied = updatePersistableUriPermission(
                 context = context,
-                oldPath = activeSession.captureBoxPath,
                 newUri = it,
                 modeFlags = Intent.FLAG_GRANT_READ_URI_PERMISSION,
-                label = "cuadro de captura"
+                label = "cuadro de captura",
+                pathsToKeep = referencedConfigPaths(initialConfig, activeSession, it)
             )
-            activeSession.captureBoxPath = it.toString()
+            if (applied) {
+                activeSession.captureBoxPath = it.toString()
+            } else {
+                showErrorToast(context, "No se pudo guardar el acceso a la imagen del cuadro de captura", isLongDuration = false)
+            }
         }
     }
 
@@ -215,14 +223,18 @@ fun ConfigurationScreen(
     ) { uri ->
         UserActionTracker.trackAction("Seleccionar carpeta de destino")
         uri?.let {
-            updatePersistableUriPermission(
+            val applied = updatePersistableUriPermission(
                 context = context,
-                oldPath = activeSession.destinationPath,
                 newUri = it,
                 modeFlags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
-                label = "carpeta"
+                label = "carpeta",
+                pathsToKeep = referencedConfigPaths(initialConfig, activeSession, it)
             )
-            activeSession.destinationPath = it.toString()
+            if (applied) {
+                activeSession.destinationPath = it.toString()
+            } else {
+                showErrorToast(context, "No se pudo guardar el acceso a la carpeta seleccionada", isLongDuration = false)
+            }
         }
     }
 
@@ -1307,28 +1319,98 @@ private fun openFolder(
     }
 }
 
+/**
+ * Paths that must never lose their persisted URI grant: the ones currently
+ * saved, the ones being edited in the configuration session, and the newly
+ * selected [newUri].
+ */
+private fun referencedConfigPaths(
+    initialConfig: AppConfig,
+    session: ConfigSessionState,
+    newUri: Uri
+): List<String> = listOfNotNull(
+    initialConfig.frontPath,
+    initialConfig.captureBoxPath,
+    initialConfig.destinationPath,
+    session.frontPath,
+    session.captureBoxPath,
+    session.destinationPath,
+    newUri.toString()
+)
+
+/**
+ * Takes persisted access to [newUri] and removes persisted grants that are no
+ * longer referenced by any configuration path.
+ *
+ * Grants for previously saved paths are deliberately kept: the user may still
+ * discard the configuration screen, in which case those paths remain active.
+ * They are cleaned up on a later selection, once they are truly unused.
+ *
+ * Returns true when the new path can be used (its grant was taken, or no grant
+ * is required). Returning false means the caller must keep the previous path:
+ * otherwise the new selection would become unreadable after a restart.
+ */
 private fun updatePersistableUriPermission(
     context: Context,
-    oldPath: String?,
     newUri: Uri,
     modeFlags: Int,
+    label: String,
+    pathsToKeep: Collection<String?>
+): Boolean {
+    val keep = pathsToKeep
+        .filterNotNull()
+        .filter { it.isNotEmpty() }
+        .toSet()
+
+    // Persisted grants belong to URIs, not to configuration fields. Only the
+    // URIs still referenced by the (saved or in-progress) configuration must be
+    // kept; everything else is a leftover from a previous selection. Clearing
+    // those leftovers keeps the finite platform quota of persisted grants from
+    // filling up, which would make future grants fail silently.
+    pruneStalePersistedPermissions(context, keep, label)
+
+    if (newUri.scheme != "content") {
+        return true
+    }
+
+    if (!takePersistableUriPermission(context, newUri, modeFlags, label)) {
+        ErrorLogger.log("No se pudo conservar el permiso de $label; se mantiene la selección anterior")
+        return false
+    }
+    return true
+}
+
+private fun pruneStalePersistedPermissions(
+    context: Context,
+    pathsToKeep: Set<String>,
     label: String
 ) {
-    if (!oldPath.isNullOrEmpty() && oldPath != newUri.toString()) {
+    context.contentResolver.persistedUriPermissions.toList().forEach { permission ->
+        if (permission.uri.toString() in pathsToKeep) return@forEach
+        val flags = (if (permission.isReadPermission) Intent.FLAG_GRANT_READ_URI_PERMISSION else 0) or
+                (if (permission.isWritePermission) Intent.FLAG_GRANT_WRITE_URI_PERMISSION else 0)
+        if (flags == 0) return@forEach
         try {
-            val oldUri = oldPath.toUri()
-            if (oldUri.scheme == "content") {
-                context.contentResolver.releasePersistableUriPermission(oldUri, modeFlags)
-            }
+            context.contentResolver.releasePersistableUriPermission(permission.uri, flags)
         } catch (e: Exception) {
-            ErrorLogger.log("Error al liberar permisos de $label anterior: ${e.message}")
+            ErrorLogger.log("Error al liberar permisos antiguos de $label: ${e.message}")
             e.printStackTrace()
         }
     }
-    try {
-        context.contentResolver.takePersistableUriPermission(newUri, modeFlags)
+}
+
+private fun takePersistableUriPermission(
+    context: Context,
+    uri: Uri,
+    modeFlags: Int,
+    label: String
+): Boolean {
+    return try {
+        context.contentResolver.takePersistableUriPermission(uri, modeFlags)
+        true
     } catch (e: Exception) {
         ErrorLogger.log("Error al tomar permisos de $label: ${e.message}")
         e.printStackTrace()
+        false
     }
 }

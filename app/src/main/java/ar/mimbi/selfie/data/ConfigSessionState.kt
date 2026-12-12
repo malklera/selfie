@@ -85,6 +85,18 @@ object ConfigSessionManager {
             sess = ConfigSessionState(cfg, templateId, defaultResKey)
             configSession = sess
         } else {
+            // Keep image paths in sync with the saved configuration unless the
+            // user already edited them in this session. Without this, a session
+            // created from an older config (for example while a save is still
+            // in progress) can overwrite freshly saved cover/border images.
+            if (sess.frontPath == sess.initialConfig.frontPath && sess.initialConfig.frontPath != cfg.frontPath) {
+                sess.frontPath = cfg.frontPath
+                sess.initialConfig = sess.initialConfig.copy(frontPath = cfg.frontPath)
+            }
+            if (sess.captureBoxPath == sess.initialConfig.captureBoxPath && sess.initialConfig.captureBoxPath != cfg.captureBoxPath) {
+                sess.captureBoxPath = cfg.captureBoxPath
+                sess.initialConfig = sess.initialConfig.copy(captureBoxPath = cfg.captureBoxPath)
+            }
             if (!sess.wasResetToZero) {
                 sess.printReq = cfg.printReq
                 sess.initialConfig = sess.initialConfig.copy(printReq = cfg.printReq)

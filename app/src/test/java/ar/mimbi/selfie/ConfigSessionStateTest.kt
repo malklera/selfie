@@ -2,16 +2,24 @@ package ar.mimbi.selfie
 
 import ar.mimbi.selfie.data.AppConfig
 import ar.mimbi.selfie.data.AppOrientation
+import ar.mimbi.selfie.data.ConfigSessionManager
 import ar.mimbi.selfie.data.ConfigSessionState
 import ar.mimbi.selfie.data.DecorationFit
 import ar.mimbi.selfie.data.FixedAspect
 import ar.mimbi.selfie.data.PreviewFit
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ConfigSessionStateTest {
+
+    @After
+    fun tearDown() {
+        ConfigSessionManager.resetForTesting()
+    }
 
     @Test
     fun testInitialStateHasNoChanges() {
@@ -279,5 +287,45 @@ class ConfigSessionStateTest {
         assertTrue(exportedConfig.showPrintButton)
         assertEquals(15, exportedConfig.maxPrintCount)
         assertEquals(3, exportedConfig.printReq)
+    }
+
+    @Test
+    fun testGetOrCreateSessionSyncsUntouchedImagesFromSavedConfig() {
+        val initialConfig = AppConfig(
+            frontPath = "/old/front.png",
+            captureBoxPath = "/old/border.png"
+        )
+        val session = ConfigSessionManager.getOrCreateSession(initialConfig)
+
+        val savedConfig = initialConfig.copy(
+            frontPath = "/new/front.png",
+            captureBoxPath = "/new/border.png"
+        )
+        val returned = ConfigSessionManager.getOrCreateSession(savedConfig)
+
+        assertSame("The active session should be reused", session, returned)
+        assertEquals("/new/front.png", returned.frontPath)
+        assertEquals("/new/border.png", returned.captureBoxPath)
+        assertFalse("Synced values should not count as unsaved changes", returned.hasChanges())
+    }
+
+    @Test
+    fun testGetOrCreateSessionKeepsImagesEditedInTheSession() {
+        val initialConfig = AppConfig(
+            frontPath = "/old/front.png",
+            captureBoxPath = "/old/border.png"
+        )
+        val session = ConfigSessionManager.getOrCreateSession(initialConfig)
+        session.frontPath = "/user/front.png"
+
+        val savedConfig = initialConfig.copy(
+            frontPath = "/saved/front.png",
+            captureBoxPath = "/saved/border.png"
+        )
+        val returned = ConfigSessionManager.getOrCreateSession(savedConfig)
+
+        assertEquals("User edit must not be overwritten", "/user/front.png", returned.frontPath)
+        assertEquals("Untouched image should follow the saved config", "/saved/border.png", returned.captureBoxPath)
+        assertTrue(returned.hasChanges())
     }
 }

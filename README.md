@@ -67,6 +67,8 @@ KeePassXC.
 
 - [ ] Manually move "Rellenar" from "Vista previa" to be the first option.
 
+- [ ] Show the full image in the previews of the print queue, do not deform them, just leave empty space if they are not of the aspect ratio of the miniature
+
 ## Made for use of
 
 [Instagram Mimbi](https://www.instagram.com/mimbi_glitterbar)
