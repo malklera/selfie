@@ -89,7 +89,7 @@ object ConfigSessionManager {
                 sess.printReq = cfg.printReq
                 sess.initialConfig = sess.initialConfig.copy(printReq = cfg.printReq)
             }
-            if (sess.showPrintButton != cfg.showPrintButton) {
+            if (sess.showPrintButton == sess.initialConfig.showPrintButton && sess.initialConfig.showPrintButton != cfg.showPrintButton) {
                 sess.showPrintButton = cfg.showPrintButton
                 sess.initialConfig = sess.initialConfig.copy(showPrintButton = cfg.showPrintButton)
             }

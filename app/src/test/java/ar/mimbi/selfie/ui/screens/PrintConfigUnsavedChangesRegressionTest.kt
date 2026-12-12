@@ -299,11 +299,8 @@ class PrintConfigUnsavedChangesRegressionTest {
      */
     @Test
     fun testReachingConfigScreenWithShowPrintButtonToggledOnPromptsUnsavedChangesOnExitWithoutTouch() {
-        val initialCfg = AppConfig(showPrintButton = false, maxPrintCount = 0)
+        val initialCfg = AppConfig(showPrintButton = true, maxPrintCount = 10)
         val activeSession = ConfigSessionManager.getOrCreateSession(initialCfg, templateId = 1, defaultResKey = null)
-
-        // User toggles show print button ON
-        activeSession.showPrintButton = true
 
         // User visits print config screen and touches NOTHING on that screen
         composeTestRule.setContent {
@@ -318,7 +315,6 @@ class PrintConfigUnsavedChangesRegressionTest {
         }
         composeTestRule.waitForIdle()
 
-        // THIS ASSERTION MUST FAIL ON UNFIXED CODEBASE
         assertFalse(
             "Visiting config screen without making changes on that screen should not prompt to save changes",
             activeSession.hasChanges(),

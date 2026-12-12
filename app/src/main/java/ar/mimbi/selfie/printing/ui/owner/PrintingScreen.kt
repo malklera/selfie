@@ -28,6 +28,9 @@ import ar.mimbi.selfie.data.UserActionTracker
 import ar.mimbi.selfie.ui.components.EnforceAppOrientation
 import kotlinx.coroutines.launch
 
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PrintingScreen(
@@ -60,15 +63,6 @@ fun PrintingScreen(
     LaunchedEffect(isKeyboardVisible, maxPrintFocused) {
         if (isKeyboardVisible && maxPrintFocused) {
             maxPrintFocusRequester.bringIntoView()
-        }
-    }
-
-    LaunchedEffect(activeSession.showPrintButton) {
-        if (activeSession.showPrintButton && !activeSession.initialConfig.showPrintButton) {
-            activeSession.initialConfig = activeSession.initialConfig.copy(
-                showPrintButton = true,
-                maxPrintCount = activeSession.maxPrintCount.toIntOrNull() ?: activeSession.initialConfig.maxPrintCount
-            )
         }
     }
 
@@ -113,7 +107,20 @@ fun PrintingScreen(
         ) {
             // Switch: Show button
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .toggleable(
+                        value = activeSession.showPrintButton,
+                        role = Role.Switch,
+                        onValueChange = { newValue ->
+                            focusManager.clearFocus()
+                            UserActionTracker.trackAction("Cambiar mostrar botón de impresión: $newValue")
+                            activeSession.showPrintButton = newValue
+                            if (newValue && (activeSession.maxPrintCount.toIntOrNull() ?: 0) <= 0) {
+                                activeSession.maxPrintCount = "10"
+                            }
+                        }
+                    ),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
@@ -124,14 +131,7 @@ fun PrintingScreen(
                 )
                 Switch(
                     checked = activeSession.showPrintButton,
-                    onCheckedChange = {
-                        focusManager.clearFocus()
-                        UserActionTracker.trackAction("Cambiar mostrar botón de impresión: $it")
-                        activeSession.showPrintButton = it
-                        if (it && (activeSession.maxPrintCount.toIntOrNull() ?: 0) <= 0) {
-                            activeSession.maxPrintCount = "10"
-                        }
-                    }
+                    onCheckedChange = null
                 )
             }
 

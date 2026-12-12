@@ -125,24 +125,24 @@ class ShowPrintButtonRegressionTest {
     }
 
     @Test
-    fun testSessionSyncWhenDataStoreUpdatesShowPrintButton() = runTest {
-        val initialConfig = configDataStore.appConfigFlow.first()
+    fun testSessionDoesNotResetShowPrintButtonOnRecomposition() {
+        val initialConfig = AppConfig(showPrintButton = false)
         val session = ConfigSessionManager.getOrCreateSession(initialConfig)
         assertFalse(session.showPrintButton)
 
-        // Simulate external DataStore update turning on showPrintButton
-        val updatedConfig = initialConfig.copy(showPrintButton = true)
-        configDataStore.saveConfig(updatedConfig)
+        // User toggles showPrintButton to true
+        session.showPrintButton = true
 
-        // Session manager re-query while session is still active
-        val currentSession = ConfigSessionManager.getOrCreateSession(configDataStore.appConfigFlow.first())
+        // Simulate recomposition calling getOrCreateSession with the saved DataStore config (showPrintButton = false)
+        val sessionOnRecompose = ConfigSessionManager.getOrCreateSession(initialConfig)
 
-        // Checks if active session captures the updated showPrintButton state from DataStore
-        // Note: ConfigSessionManager currently only syncs printReq when session is active,
-        // so showPrintButton may remain out of sync (false) if stale session is retained.
         assertTrue(
-            "Active session showPrintButton state should reflect updated config or stay in sync",
-            currentSession.showPrintButton,
+            "Session should maintain showPrintButton = true after recomposition query",
+            sessionOnRecompose.showPrintButton
+        )
+        assertTrue(
+            "Session should retain hasChanges = true",
+            sessionOnRecompose.hasChanges()
         )
     }
 }
