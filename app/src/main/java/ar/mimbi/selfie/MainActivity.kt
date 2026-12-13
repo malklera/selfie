@@ -227,9 +227,7 @@ fun SelfieApp(configDataStore: ConfigDataStore) {
                                 if (session.wasResetToZero) {
                                     printQueueManager.clearPrintedItems()
                                 }
-                                if (session.selectedTemplateId != session.initialTemplateId) {
-                                    printQueueManager.setActiveTemplate(session.selectedTemplateId)
-                                }
+                                printQueueManager.setActiveTemplate(session.selectedTemplateId)
                                 navController.popBackStack("main", false)
                             }
                         },

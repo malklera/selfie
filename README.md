@@ -69,6 +69,10 @@ KeePassXC.
 
 - [ ] Show the full image in the previews of the print queue, do not deform them, just leave empty space if they are not of the aspect ratio of the miniature
 
+- [ ] Show the name of the actual file in the config screen, can show a uri path, but do not show some random number
+
+- [ ] the print template keep changing on its own, in print queue it reports template 3, in the template selection screen, show template 1 selected, when sending to print, the template 3 is used, so the selection of template is lying
+
 ## Made for use of
 
 [Instagram Mimbi](https://www.instagram.com/mimbi_glitterbar)

@@ -7,10 +7,11 @@ import androidx.compose.runtime.setValue
 
 class ConfigSessionState(
     initialConfig: AppConfig,
-    val initialTemplateId: Int,
+    initialTemplateId: Int,
     defaultResKey: String?
 ) {
     var initialConfig: AppConfig by mutableStateOf(initialConfig)
+    var initialTemplateId: Int by mutableIntStateOf(initialTemplateId)
     private val initialPictureResolution: String? = this.initialConfig.inputResolution ?: defaultResKey
 
     // ConfigurationScreen state
@@ -104,6 +105,10 @@ object ConfigSessionManager {
             if (sess.showPrintButton == sess.initialConfig.showPrintButton && sess.initialConfig.showPrintButton != cfg.showPrintButton) {
                 sess.showPrintButton = cfg.showPrintButton
                 sess.initialConfig = sess.initialConfig.copy(showPrintButton = cfg.showPrintButton)
+            }
+            if (sess.selectedTemplateId == sess.initialTemplateId && sess.initialTemplateId != templateId) {
+                sess.initialTemplateId = templateId
+                sess.selectedTemplateId = templateId
             }
         }
         return sess

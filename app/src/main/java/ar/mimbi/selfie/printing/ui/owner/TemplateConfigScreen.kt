@@ -92,12 +92,11 @@ fun TemplateConfigScreen(
                         template = template,
                         isSelected = template.id == selectedTemplateId,
                         onSelect = {
+                            scope.launch {
+                                queueManager.setActiveTemplate(template.id)
+                            }
                             if (session != null) {
                                 session.selectedTemplateId = template.id
-                            } else {
-                                scope.launch {
-                                    queueManager.setActiveTemplate(template.id)
-                                }
                             }
                         }
                     )
