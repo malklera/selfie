@@ -977,32 +977,78 @@ fun ConfigurationScreen(
     }
 }
 
-private fun formatPathForDisplay(
-    context: Context,uriString: String?): String {
-    if (uriString.isNullOrEmpty()) return "Ninguna"
+private fun isProviderCategoryOrNumeric(volume: String, path: String): Boolean {
+    val categories = setOf("image", "video", "audio", "document", "msf", "media")
+    if (categories.contains(volume.lowercase())) return true
+    if (path.all { it.isDigit() }) return true
+    return false
+}
 
+private fun isRandomIdString(str: String): Boolean {
+    val s = str.trim()
+    if (s.isEmpty()) return true
+    if (s.all { it.isDigit() }) return true
+    if (s.contains(':') || s.contains('/')) {
+        val parts = s.split(':', '/')
+        if (parts.size == 2 && setOf("image", "video", "audio", "document", "msf", "media").contains(parts[0].lowercase()) && parts[1].all { it.isDigit() }) {
+            return true
+        }
+    }
+    return false
+}
+
+private fun formatStoragePath(path: String): String {
     val externalStoragePath = Environment.getExternalStorageDirectory().path
     val externalStorageAbsPath = Environment.getExternalStorageDirectory().absolutePath
+    var clean = path
+    if (clean.startsWith(externalStoragePath)) {
+        clean = "Almacenamiento interno" + clean.substring(externalStoragePath.length)
+    } else if (clean.startsWith(externalStorageAbsPath)) {
+        clean = "Almacenamiento interno" + clean.substring(externalStorageAbsPath.length)
+    } else if (clean.startsWith("/storage/emulated/0")) {
+        clean = "Almacenamiento interno" + clean.substring("/storage/emulated/0".length)
+    } else if (clean.startsWith("0/")) {
+        clean = "Almacenamiento interno/" + clean.substring(2)
+    }
+    return clean.replace("//", "/")
+}
 
-    val internalStorageLabels = listOf(
-        externalStoragePath to "Almacenamiento interno",
-        externalStorageAbsPath to "Almacenamiento interno"
-    ).distinctBy { it.first }
+internal fun formatPathForDisplay(
+    context: Context,
+    uriString: String?
+): String {
+    if (uriString.isNullOrEmpty()) return "Ninguna"
 
-    for ((prefix, label) in internalStorageLabels) {
-        if (uriString.startsWith(prefix)) {
-            return uriString.replaceFirst(prefix, label)
-        }
+    val directPath = if (uriString.startsWith("file://")) {
+        try { uriString.toUri().path ?: uriString.substringAfter("file://") } catch (_: Exception) { uriString.substringAfter("file://") }
+    } else {
+        uriString
+    }
+
+    if (!directPath.startsWith("content:")) {
+        return formatStoragePath(directPath)
     }
 
     try {
         val uri = uriString.toUri()
-        if (uri.scheme == "content") {
-            var resolvedUri = uri
+        var displayName: String? = null
 
-            // 1. Resolve SAF Media Documents to real MediaStore URIs to get path info
-            if (DocumentsContract.isDocumentUri(context, uri)) {
-                if ("com.android.providers.media.documents" == uri.authority) {
+        // Safe query for DISPLAY_NAME
+        try {
+            context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+                if (cursor.moveToFirst()) {
+                    val idx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                    if (idx != -1) {
+                        displayName = cursor.getString(idx)
+                    }
+                }
+            }
+        } catch (_: Exception) {}
+
+        var resolvedUri = uri
+        if (DocumentsContract.isDocumentUri(context, uri)) {
+            if ("com.android.providers.media.documents" == uri.authority) {
+                try {
                     val docId = DocumentsContract.getDocumentId(uri)
                     val split = docId.split(":")
                     if (split.size >= 2) {
@@ -1016,119 +1062,122 @@ private fun formatPathForDisplay(
                         }
                         if (baseUri != null) resolvedUri = Uri.withAppendedPath(baseUri, id)
                     }
-                }
-            }
-
-            // 2. Try Database Resolution (MediaStore/Resolved SAF)
-            try {
-                val projection = mutableListOf(OpenableColumns.DISPLAY_NAME)
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    projection.add(MediaStore.MediaColumns.RELATIVE_PATH)
-                }
-                projection.add(MediaStore.MediaColumns.DATA)
-
-                context.contentResolver.query(resolvedUri, projection.toTypedArray(), null, null, null)?.use { cursor ->
-                    if (cursor.moveToFirst()) {
-                        val name = cursor.getString(cursor.getColumnIndexOrThrow(OpenableColumns.DISPLAY_NAME))
-                        var path: String? = null
-
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                            val relPathIndex = cursor.getColumnIndex(MediaStore.MediaColumns.RELATIVE_PATH)
-                            if (relPathIndex != -1) path = cursor.getString(relPathIndex)
-                        }
-
-                        if (path.isNullOrEmpty()) {
-                            val dataIndex = cursor.getColumnIndex(MediaStore.MediaColumns.DATA)
-                            if (dataIndex != -1) {
-                                val fullPath = cursor.getString(dataIndex)
-                                if (!fullPath.isNullOrEmpty()) path = fullPath.substringBeforeLast('/', "")
-                            }
-                        }
-
-                        if (!path.isNullOrEmpty()) {
-                            val cleanPath = path.trim('/')
-                            val friendlyPath = if (cleanPath.startsWith("0/")) {
-                                "Almacenamiento interno/" + cleanPath.substringAfter("0/")
-                            } else {
-                                cleanPath.replace("emulated/0", "Almacenamiento interno")
-                            }
-                            return "$friendlyPath/$name".replace("//", "/")
-                        }
-                    }
-                }
-            } catch (_: Exception) { /* Ignore */
-            }
-
-            // 3. SAF Tree/Document Manual Parsing (for File Manager picks)
-            var docId: String? = null
-            try {
-                docId = if (DocumentsContract.isDocumentUri(context, uri)) {
-                    DocumentsContract.getDocumentId(uri)
-                } else {
-                    try {
-                        DocumentsContract.getTreeDocumentId(uri)
-                    } catch (_: Exception) {
-                        null
-                    }
-                }
-            } catch (_: Exception) { /* Ignore */
-            }
-
-            if (docId == null) {
-                val decodedUri = Uri.decode(uriString)
-                if (decodedUri.contains("primary:")) {
-                    docId = "primary:" + decodedUri.substringAfter("primary:")
-                }
-            }
-
-            if (docId != null) {
-                if (docId.startsWith("primary:")) {
-                    val relativePath = docId.substringAfter("primary:").trim('/')
-                    return if (relativePath.isEmpty()) "Almacenamiento interno" else "Almacenamiento interno/$relativePath"
-                } else if (docId.contains(":")) {
-                    val volume = docId.substringBefore(":")
-                    val path = docId.substringAfter(":").trim('/')
-                    return if (volume == "primary") {
-                        if (path.isEmpty()) "Almacenamiento interno" else "Almacenamiento interno/$path"
-                    } else {
-                        "$volume/$path"
-                    }
-                }
-            }
-
-            // 4. Last resort: Filename from OpenableColumns or URI segments
-            try {
-                context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
-                    ?.use { cursor ->
-                        if (cursor.moveToFirst()) {
-                            val name = cursor.getString(0)
-                            if (!name.isNullOrEmpty()) return name
-                        }
-                    }
-            } catch (e: Exception) { /* Ignore */
-            }
-
-            val decoded = Uri.decode(uriString)
-            val segments = decoded.split("/").filter { it.isNotEmpty() }
-            val lastSegment = segments.lastOrNull()
-            if (lastSegment != null) {
-                if (lastSegment.contains("primary:")) {
-                    return "Almacenamiento interno/" + lastSegment.substringAfter("primary:")
-                }
-                return lastSegment
-            }
-            return decoded
-        } else if (uri.scheme == "file") {
-            val path = uri.path
-            if (path != null) {
-                for ((prefix, label) in internalStorageLabels) {
-                    if (path.startsWith(prefix)) return path.replaceFirst(prefix, label)
-                }
-                return path
+                } catch (_: Exception) {}
             }
         }
-    } catch (e: Exception) { /* Ignore */
-    }
+
+        if (displayName.isNullOrEmpty() && resolvedUri != uri) {
+            try {
+                context.contentResolver.query(resolvedUri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+                    if (cursor.moveToFirst()) {
+                        val idx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                        if (idx != -1) {
+                            displayName = cursor.getString(idx)
+                        }
+                    }
+                }
+            } catch (_: Exception) {}
+        }
+
+        var dataPath: String? = null
+        var relativePath: String? = null
+
+        try {
+            context.contentResolver.query(resolvedUri, arrayOf(MediaStore.MediaColumns.DATA), null, null, null)?.use { cursor ->
+                if (cursor.moveToFirst()) {
+                    val idx = cursor.getColumnIndex(MediaStore.MediaColumns.DATA)
+                    if (idx != -1) {
+                        dataPath = cursor.getString(idx)
+                    }
+                }
+            }
+        } catch (_: Exception) {}
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            try {
+                context.contentResolver.query(resolvedUri, arrayOf(MediaStore.MediaColumns.RELATIVE_PATH), null, null, null)?.use { cursor ->
+                    if (cursor.moveToFirst()) {
+                        val idx = cursor.getColumnIndex(MediaStore.MediaColumns.RELATIVE_PATH)
+                        if (idx != -1) {
+                            relativePath = cursor.getString(idx)
+                        }
+                    }
+                }
+            } catch (_: Exception) {}
+        }
+
+        if (!dataPath.isNullOrEmpty()) {
+            return formatStoragePath(dataPath)
+        }
+
+        if (!relativePath.isNullOrEmpty()) {
+            val cleanRel = formatStoragePath(relativePath.trim('/'))
+            return if (!displayName.isNullOrEmpty()) {
+                "$cleanRel/$displayName".replace("//", "/")
+            } else {
+                cleanRel
+            }
+        }
+
+        var docId: String? = null
+        try {
+            if (DocumentsContract.isDocumentUri(context, uri)) {
+                docId = DocumentsContract.getDocumentId(uri)
+            } else {
+                try {
+                    docId = DocumentsContract.getTreeDocumentId(uri)
+                } catch (_: Exception) {}
+            }
+        } catch (_: Exception) {}
+
+        if (docId == null) {
+            val decodedUri = Uri.decode(uriString)
+            if (decodedUri.contains("primary:")) {
+                docId = "primary:" + decodedUri.substringAfter("primary:")
+            } else if (decodedUri.contains("raw:")) {
+                docId = "raw:" + decodedUri.substringAfter("raw:")
+            }
+        }
+
+        if (docId != null) {
+            if (docId.startsWith("primary:")) {
+                val subPath = docId.substringAfter("primary:").trim('/')
+                return if (subPath.isEmpty()) "Almacenamiento interno" else "Almacenamiento interno/$subPath"
+            } else if (docId.startsWith("raw:")) {
+                return formatStoragePath(docId.substringAfter("raw:"))
+            } else if (docId.contains(":")) {
+                val volume = docId.substringBefore(":")
+                val subPath = docId.substringAfter(":").trim('/')
+                if (volume.equals("primary", ignoreCase = true)) {
+                    return if (subPath.isEmpty()) "Almacenamiento interno" else "Almacenamiento interno/$subPath"
+                } else if (!isProviderCategoryOrNumeric(volume, subPath)) {
+                    return if (subPath.isEmpty()) volume else "$volume/$subPath"
+                }
+            }
+        }
+
+        if (!displayName.isNullOrEmpty() && !isRandomIdString(displayName)) {
+            return displayName
+        }
+
+        val decoded = Uri.decode(uriString)
+        if (decoded.contains("primary:")) {
+            val sub = decoded.substringAfter("primary:").substringBefore("?").substringBefore("#").trim('/')
+            return if (sub.isEmpty()) "Almacenamiento interno" else "Almacenamiento interno/$sub"
+        }
+
+        val segments = decoded.split("/").filter { it.isNotEmpty() }
+        val lastSegment = segments.lastOrNull()
+        if (lastSegment != null && !isRandomIdString(lastSegment)) {
+            return lastSegment
+        }
+
+        if (!displayName.isNullOrEmpty()) {
+            return displayName
+        }
+
+        return decoded
+    } catch (_: Exception) {}
 
     return Uri.decode(uriString)
 }
