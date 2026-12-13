@@ -328,4 +328,30 @@ class ConfigSessionStateTest {
         assertEquals("Untouched image should follow the saved config", "/saved/border.png", returned.captureBoxPath)
         assertTrue(returned.hasChanges())
     }
+
+    @Test
+    fun testGetOrCreateSessionSyncsUntouchedTemplateIdFromSavedConfig() {
+        val initialConfig = AppConfig()
+        val session = ConfigSessionManager.getOrCreateSession(initialConfig, templateId = 1)
+
+        val returned = ConfigSessionManager.getOrCreateSession(initialConfig, templateId = 3)
+
+        assertSame("The active session should be reused", session, returned)
+        assertEquals(3, returned.selectedTemplateId)
+        assertEquals(3, returned.initialTemplateId)
+        assertFalse("Synced templateId should not count as unsaved changes", returned.hasChanges())
+    }
+
+    @Test
+    fun testGetOrCreateSessionKeepsTemplateIdEditedInTheSession() {
+        val initialConfig = AppConfig()
+        val session = ConfigSessionManager.getOrCreateSession(initialConfig, templateId = 1)
+        session.selectedTemplateId = 2
+
+        val returned = ConfigSessionManager.getOrCreateSession(initialConfig, templateId = 3)
+
+        assertEquals("User edit must not be overwritten", 2, returned.selectedTemplateId)
+        assertEquals(1, returned.initialTemplateId)
+        assertTrue(returned.hasChanges())
+    }
 }
