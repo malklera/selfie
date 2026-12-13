@@ -500,9 +500,6 @@ fun QueueManagementScreen(
 private fun QueueStatusBanner(
     activeTemplate: PrintTemplate?
 ) {
-    OutlinedCard(
-        modifier = Modifier.fillMaxWidth()
-    ) {
         Column(
             modifier = Modifier
                 .padding(12.dp)
@@ -511,14 +508,13 @@ private fun QueueStatusBanner(
         ) {
             activeTemplate?.let { template ->
                 Text(
-                    text = "Plantilla Activa: ${template.description} (Id ${template.id})",
+                    text = "Plantilla Activa: ${template.id}",
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary
                 )
             }
         }
-    }
 }
 
 @Composable

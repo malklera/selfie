@@ -407,7 +407,7 @@ fun ConfigurationScreen(
                                         activeSession.decorationFit = DecorationFit.STRETCH
                                     }
                                 )
-                                Text("STRETCH", Modifier.clickable { activeSession.decorationFit = DecorationFit.STRETCH })
+                                Text("Estirar", Modifier.clickable { activeSession.decorationFit = DecorationFit.STRETCH })
                             }
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 RadioButton(
@@ -417,11 +417,11 @@ fun ConfigurationScreen(
                                         activeSession.decorationFit = DecorationFit.COVER
                                     }
                                 )
-                                Text("COVER", Modifier.clickable { activeSession.decorationFit = DecorationFit.COVER })
+                                Text("Cubrir", Modifier.clickable { activeSession.decorationFit = DecorationFit.COVER })
                             }
                         }
                         Text(
-                            text = "STRETCH deforma si la proporción no coincide; COVER recorta los bordes",
+                            text = "'Estirar' deforma si la proporción no coincide; 'Cubrir' recorta los bordes",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -604,17 +604,6 @@ fun ConfigurationScreen(
 
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             RadioButton(
-                                selected = activeSession.previewFit == PreviewFit.FIT,
-                                onClick = {
-                                    UserActionTracker.trackAction("Vista previa: Ajustar")
-                                    activeSession.previewFit = PreviewFit.FIT
-                                }
-                            )
-                            Text("Ajustar (completa sin recortar)", Modifier.clickable { activeSession.previewFit = PreviewFit.FIT })
-                        }
-
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            RadioButton(
                                 selected = activeSession.previewFit == PreviewFit.FILL,
                                 onClick = {
                                     UserActionTracker.trackAction("Vista previa: Rellenar")
@@ -622,6 +611,17 @@ fun ConfigurationScreen(
                                 }
                             )
                             Text("Rellenar (pantalla completa)", Modifier.clickable { activeSession.previewFit = PreviewFit.FILL })
+                        }
+
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            RadioButton(
+                                selected = activeSession.previewFit == PreviewFit.FIT,
+                                onClick = {
+                                    UserActionTracker.trackAction("Vista previa: Ajustar")
+                                    activeSession.previewFit = PreviewFit.FIT
+                                }
+                            )
+                            Text("Ajustar (completa sin recortar)", Modifier.clickable { activeSession.previewFit = PreviewFit.FIT })
                         }
 
                         Row(verticalAlignment = Alignment.CenterVertically) {
