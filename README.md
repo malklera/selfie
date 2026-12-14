@@ -69,7 +69,7 @@ KeePassXC.
 
 - [x] Manually move "Rellenar" from "Vista previa" to be the first option.
 
-- [ ] Show the full image in the previews of the print queue, do not deform them, just leave empty space if they are not of the aspect ratio of the miniature
+- [x] Show the full image in the previews of the print queue, do not deform them, just leave empty space if they are not of the aspect ratio of the miniature
 
 - [x] Show the name of the actual file in the config screen, can show a uri path, but do not show some random number
 

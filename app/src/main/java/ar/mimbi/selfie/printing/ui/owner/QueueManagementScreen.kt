@@ -656,7 +656,7 @@ private fun SlotThumbnailBox(
                 model = item.photoUri,
                 contentDescription = "Ranura ${slotIndex + 1}",
                 modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop
+                contentScale = ContentScale.Fit
             )
 
             // Slot badge top-left
