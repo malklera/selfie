@@ -63,6 +63,7 @@ import ar.mimbi.selfie.data.ImageGeometryHelper
 import ar.mimbi.selfie.data.NativeSizes
 import ar.mimbi.selfie.data.PreviewFit
 import ar.mimbi.selfie.data.UserActionTracker
+import ar.mimbi.selfie.util.AppVersion
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.abs
@@ -892,11 +893,7 @@ fun ConfigurationScreen(
                 }
 
                 Column {
-                    val versionText = if (BuildConfig.GIT_TAG.isNotEmpty()) {
-                        "${BuildConfig.GIT_TAG} (${BuildConfig.GIT_COMMIT})"
-                    } else {
-                        BuildConfig.GIT_COMMIT
-                    }
+                    val versionText = AppVersion.getVersionText()
                     val fullVersionStr = "Versión: $versionText"
                     val fullLicenseStr = "Licencia: MIT"
                     val fullAuthorStr = "Autor: github.com/malklera"

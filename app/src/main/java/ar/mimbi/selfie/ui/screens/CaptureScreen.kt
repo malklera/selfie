@@ -1510,30 +1510,18 @@ internal fun destinationRelativePath(destinationPath: String): String {
     }
 }
 
-@Suppress("DEPRECATION")
-private fun applyExifAttributes(
+@VisibleForTesting
+internal fun applyExifAttributes(
     exif: ExifInterface,
     bitmap: Bitmap,
     originalExif: ExifInterface?
 ) {
-    if (originalExif != null) {
-        ExifTagCopier.copyExifTags(originalExif, exif)
-    }
-
-    exif.setAttribute(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL.toString())
-    exif.setAttribute(ExifInterface.TAG_IMAGE_WIDTH, bitmap.width.toString())
-    exif.setAttribute(ExifInterface.TAG_IMAGE_LENGTH, bitmap.height.toString())
-
-    val nowFormatted = SimpleDateFormat("yyyy:MM:dd HH:mm:ss", Locale.US).format(Date())
-    if (exif.getAttribute(ExifInterface.TAG_DATETIME).isNullOrEmpty()) {
-        exif.setAttribute(ExifInterface.TAG_DATETIME, nowFormatted)
-    }
-    if (exif.getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL).isNullOrEmpty()) {
-        exif.setAttribute(ExifInterface.TAG_DATETIME_ORIGINAL, nowFormatted)
-    }
-    if (exif.getAttribute(ExifInterface.TAG_DATETIME_DIGITIZED).isNullOrEmpty()) {
-        exif.setAttribute(ExifInterface.TAG_DATETIME_DIGITIZED, nowFormatted)
-    }
+    ExifTagCopier.applyExifAttributes(
+        exif = exif,
+        bitmapWidth = bitmap.width,
+        bitmapHeight = bitmap.height,
+        originalExif = originalExif
+    )
 }
 
 private fun checkDestinationWritable(

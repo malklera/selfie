@@ -61,7 +61,7 @@ KeePassXC.
 
 - [ ] Add option to cover or crop cover image like in decoration
 
-- [ ] Add metadata to the pictures and the pdf saved, see normal options, the config used, author
+- [x] Add metadata to the pictures and the pdf saved, see normal options, the config used, author
 
 - [x] Change the default "Vista previa" to "Rellenar"
 
@@ -74,6 +74,10 @@ KeePassXC.
 - [x] Show the name of the actual file in the config screen, can show a uri path, but do not show some random number
 
 - [x] the print template keep changing on its own, in print queue it reports template 3, in the template selection screen, show template 1 selected, when sending to print, the template 3 is used, so the selection of template is lying
+
+- [ ] Add to the config screen the following
+Author / Organization Name: Add an author field to AppConfig so owners can customize the author name in app settings.
+Event / Session Label: Optionally allow adding an event title embedded into photo descriptions and PDF subjects.
 
 
 ## Made for use of
@@ -114,4 +118,3 @@ The following icons were vendored locally into `app/src/main/java/ar/mimbi/selfi
   1. Find the desired Material Icon vector path data or SVG.
   2. Add a new `val <IconName>: ImageVector` property to `AppIcons` in `AppIcons.kt` using `ImageVector.Builder` (24x24 dp / viewport) with `path(fill = SolidColor(Color.Black))`.
   3. Reference the icon in your Composable as `AppIcons.<IconName>`.
-
