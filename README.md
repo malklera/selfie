@@ -45,7 +45,7 @@ KeePassXC.
 
 - [ ] Add support for use of frontal camera.
 
-- [ ] Probably should update the color theme, think about this.
+- [x] Probably should update the color theme, think about this.
 
 - [ ] Add toggle for accessing config screen with a pasword, numbers only, ensure there is a way of resetting it.
 

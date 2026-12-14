@@ -344,6 +344,8 @@ fun ConfigurationScreen(
 
                     // Capture frame
                     Column {
+                        HorizontalDivider()
+                        Spacer(modifier = Modifier.height(16.dp))
                         Text("Cuadro de captura", style = MaterialTheme.typography.titleLarge)
                         Spacer(modifier = Modifier.height(8.dp))
                         activeSession.captureBoxPath?.let { path ->
@@ -876,8 +878,7 @@ fun ConfigurationScreen(
                                 focusManager.clearFocus()
                                 UserActionTracker.trackAction("Ver historial de errores")
                                 onNavigateToErrorHistory()
-                            },
-                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary)
+                            }
                         ) {
                             Text("Ver Historial de Errores")
                         }
