@@ -45,11 +45,11 @@ KeePassXC.
 
 - [ ] Add support for use of frontal camera.
 
-- [ ] Add toggle for accessing config screen with a pasword, numbers only, ensure there is a way of resetting it.
-
-- [ ] Add an option to directly send to print only one copy without user input, just a toast indicating that it was send
+- [x] Add an option to directly send to print only one copy without user input, just a toast indicating that it was send
 
 - [ ] Allow to change the number of taps to enter the config screen, minimum 1.
+
+- [ ] Add toggle for accessing config screen with a pasword, numbers only, ensure there is a way of resetting it.
 
 - [ ] Refactor to allow the use of different languages, move all user facing text to use this system.
 

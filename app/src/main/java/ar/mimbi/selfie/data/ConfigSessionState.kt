@@ -28,6 +28,7 @@ class ConfigSessionState(
     var showPrintButton: Boolean by mutableStateOf(this.initialConfig.showPrintButton)
     var maxPrintCount: String by mutableStateOf(this.initialConfig.maxPrintCount.toString())
     var printReq: Int by mutableIntStateOf(this.initialConfig.printReq)
+    var allowMultipleCopies: Boolean by mutableStateOf(this.initialConfig.allowMultipleCopies)
     var wasResetToZero: Boolean by mutableStateOf(false)
     var selectedTemplateId: Int by mutableIntStateOf(initialTemplateId)
     var isSaved: Boolean by mutableStateOf(false)
@@ -52,6 +53,7 @@ class ConfigSessionState(
                 finalMaxPrint != initialConfig.maxPrintCount ||
                 maxPrintCount != initialConfig.maxPrintCount.toString() ||
                 printReq != initialConfig.printReq ||
+                allowMultipleCopies != initialConfig.allowMultipleCopies ||
                 selectedTemplateId != initialTemplateId
     }
 
@@ -71,7 +73,8 @@ class ConfigSessionState(
             appOrientation = appOrientation,
             showPrintButton = showPrintButton,
             maxPrintCount = finalMaxPrintCount,
-            printReq = printReq
+            printReq = printReq,
+            allowMultipleCopies = allowMultipleCopies
         )
     }
 }
@@ -133,6 +136,9 @@ object ConfigSessionManager {
             }
             if (!sess.wasResetToZero && sess.initialConfig.printReq != cfg.printReq) {
                 sess.printReq = cfg.printReq
+            }
+            if (sess.allowMultipleCopies == sess.initialConfig.allowMultipleCopies && sess.initialConfig.allowMultipleCopies != cfg.allowMultipleCopies) {
+                sess.allowMultipleCopies = cfg.allowMultipleCopies
             }
             if (sess.selectedTemplateId == sess.initialTemplateId && sess.initialTemplateId != templateId) {
                 sess.initialTemplateId = templateId

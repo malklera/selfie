@@ -135,6 +135,33 @@ fun PrintingScreen(
                 )
             }
 
+            // Switch: Permitir multiple copias
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .toggleable(
+                        value = activeSession.allowMultipleCopies,
+                        role = Role.Switch,
+                        onValueChange = { newValue ->
+                            focusManager.clearFocus()
+                            UserActionTracker.trackAction("Cambiar permitir múltiple copias: $newValue")
+                            activeSession.allowMultipleCopies = newValue
+                        }
+                    ),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = "Permitir multiple copias",
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.weight(1f)
+                )
+                Switch(
+                    checked = activeSession.allowMultipleCopies,
+                    onCheckedChange = null
+                )
+            }
+
             // Max print number
             Row(
                 modifier = Modifier.fillMaxWidth(),

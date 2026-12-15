@@ -55,6 +55,7 @@ class PrintConfigUnsavedChangesRegressionTest {
     private var recordedShowPrintButton: Boolean = true
     private var recordedMaxPrintCount: String = ""
     private var recordedPrintReq: Int = 0
+    private var recordedAllowMultipleCopies: Boolean = true
     private var recordedWasResetToZero: Boolean = false
     private var recordedSelectedTemplateId: Int = 1
     private var recordedIsSaved: Boolean = false
@@ -108,6 +109,7 @@ class PrintConfigUnsavedChangesRegressionTest {
         recordedShowPrintButton = sessionState.showPrintButton
         recordedMaxPrintCount = sessionState.maxPrintCount
         recordedPrintReq = sessionState.printReq
+        recordedAllowMultipleCopies = sessionState.allowMultipleCopies
         recordedWasResetToZero = sessionState.wasResetToZero
         recordedSelectedTemplateId = sessionState.selectedTemplateId
         recordedIsSaved = sessionState.isSaved
@@ -160,6 +162,17 @@ class PrintConfigUnsavedChangesRegressionTest {
             "printReq variable should be identical before and after visiting print config screen",
             recordedPrintReq,
             session.printReq,
+        )
+    }
+
+    @Test
+    fun testAllowMultipleCopiesVariableUnchanged() {
+        val exited = visitPrintConfigScreenAndExitWithoutTouchingAnything()
+        assertTrue("Should navigate back on exit", exited)
+        assertEquals(
+            "allowMultipleCopies variable should be identical before and after visiting print config screen",
+            recordedAllowMultipleCopies,
+            session.allowMultipleCopies,
         )
     }
 

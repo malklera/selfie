@@ -882,7 +882,23 @@ fun CaptureScreen(
                                     Button(
                                         onClick = {
                                             UserActionTracker.trackAction("Tocar botón de imprimir")
-                                            showCopiesMenu = true
+                                            if (config.allowMultipleCopies) {
+                                                showCopiesMenu = true
+                                            } else {
+                                                val copies = 1
+                                                UserActionTracker.trackAction("Imprimir 1 copia")
+                                                val currentUri = capturedUriString
+                                                if (currentUri != null) {
+                                                    onPrint(currentUri, copies)
+                                                } else {
+                                                    pendingPrintCopies = copies
+                                                }
+                                                Toast.makeText(
+                                                    context,
+                                                    "Foto agregada a la cola de impresión (1 copia)",
+                                                    Toast.LENGTH_SHORT
+                                                ).show()
+                                            }
                                         },
                                         enabled = isPrintEnabled,
                                         colors = ButtonDefaults.buttonColors(

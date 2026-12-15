@@ -213,6 +213,12 @@ class ConfigSessionStateTest {
         session.printReq = 2
         assertFalse(session.hasChanges())
 
+        // allowMultipleCopies
+        session.allowMultipleCopies = false
+        assertTrue(session.hasChanges())
+        session.allowMultipleCopies = true
+        assertFalse(session.hasChanges())
+
         // selectedTemplateId
         session.selectedTemplateId = 2
         assertTrue(session.hasChanges())
@@ -280,6 +286,7 @@ class ConfigSessionStateTest {
         session.showPrintButton = true
         session.maxPrintCount = "15"
         session.printReq = 3
+        session.allowMultipleCopies = false
 
         val exportedConfig = session.toAppConfig()
 
@@ -296,6 +303,7 @@ class ConfigSessionStateTest {
         assertTrue(exportedConfig.showPrintButton)
         assertEquals(15, exportedConfig.maxPrintCount)
         assertEquals(3, exportedConfig.printReq)
+        assertFalse(exportedConfig.allowMultipleCopies)
     }
 
     @Test

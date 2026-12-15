@@ -25,5 +25,6 @@ data class AppConfig(
     val appOrientation: AppOrientation = AppOrientation.PORTRAIT,
     val showPrintButton: Boolean = false,
     val maxPrintCount: Int = 0,
-    val printReq: Int = 0
+    val printReq: Int = 0,
+    val allowMultipleCopies: Boolean = true
 )

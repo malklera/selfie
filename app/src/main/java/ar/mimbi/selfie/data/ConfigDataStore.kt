@@ -40,6 +40,7 @@ class ConfigDataStore(
         val SHOW_PRINT_BUTTON: Preferences.Key<Boolean> = booleanPreferencesKey("show_print_button")
         val MAX_PRINT_COUNT: Preferences.Key<Int> = intPreferencesKey("max_print_count")
         val PRINT_REQ: Preferences.Key<Int> = intPreferencesKey("print_count")
+        val ALLOW_MULTIPLE_COPIES: Preferences.Key<Boolean> = booleanPreferencesKey("allow_multiple_copies")
         val ACTIVE_TEMPLATE_ID: Preferences.Key<Int> = intPreferencesKey("active_template_id")
     }
 
@@ -96,7 +97,8 @@ class ConfigDataStore(
                 appOrientation = appOrientation,
                 showPrintButton = preferences[SHOW_PRINT_BUTTON] ?: false,
                 maxPrintCount = preferences[MAX_PRINT_COUNT] ?: 0,
-                printReq = preferences[PRINT_REQ] ?: 0
+                printReq = preferences[PRINT_REQ] ?: 0,
+                allowMultipleCopies = preferences[ALLOW_MULTIPLE_COPIES] ?: true
             )
         }
         .catch {
@@ -130,6 +132,7 @@ class ConfigDataStore(
             preferences[SHOW_PRINT_BUTTON] = config.showPrintButton
             preferences[MAX_PRINT_COUNT] = config.maxPrintCount
             preferences[PRINT_REQ] = config.printReq
+            preferences[ALLOW_MULTIPLE_COPIES] = config.allowMultipleCopies
         }
     }
 
