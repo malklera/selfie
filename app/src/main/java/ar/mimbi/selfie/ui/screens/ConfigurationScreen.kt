@@ -56,6 +56,7 @@ import ar.mimbi.selfie.data.CameraResolution
 import ar.mimbi.selfie.data.CameraResolutionHelper
 import ar.mimbi.selfie.data.CameraResolutionRepository
 import ar.mimbi.selfie.data.ConfigSessionState
+import ar.mimbi.selfie.data.CoverFit
 import ar.mimbi.selfie.data.DecorationFit
 import ar.mimbi.selfie.data.ErrorLogger
 import ar.mimbi.selfie.data.FixedAspect
@@ -340,6 +341,39 @@ fun ConfigurationScreen(
                         }) {
                             Text("Seleccionar Imagen")
                         }
+
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Text("Ajuste de la portada:", style = MaterialTheme.typography.titleMedium)
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(16.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                RadioButton(
+                                    selected = activeSession.coverFit == CoverFit.STRETCH,
+                                    onClick = {
+                                        UserActionTracker.trackAction("Ajuste de la portada: STRETCH")
+                                        activeSession.coverFit = CoverFit.STRETCH
+                                    }
+                                )
+                                Text("Estirar", Modifier.clickable { activeSession.coverFit = CoverFit.STRETCH })
+                            }
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                RadioButton(
+                                    selected = activeSession.coverFit == CoverFit.COVER,
+                                    onClick = {
+                                        UserActionTracker.trackAction("Ajuste de la portada: COVER")
+                                        activeSession.coverFit = CoverFit.COVER
+                                    }
+                                )
+                                Text("Cubrir", Modifier.clickable { activeSession.coverFit = CoverFit.COVER })
+                            }
+                        }
+                        Text(
+                            text = "'Estirar' deforma si la proporción no coincide; 'Cubrir' recorta los bordes",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
 
                     // Capture frame

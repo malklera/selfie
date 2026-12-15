@@ -4,6 +4,7 @@ import ar.mimbi.selfie.data.AppConfig
 import ar.mimbi.selfie.data.AppOrientation
 import ar.mimbi.selfie.data.ConfigSessionManager
 import ar.mimbi.selfie.data.ConfigSessionState
+import ar.mimbi.selfie.data.CoverFit
 import ar.mimbi.selfie.data.DecorationFit
 import ar.mimbi.selfie.data.FixedAspect
 import ar.mimbi.selfie.data.PreviewFit
@@ -182,6 +183,12 @@ class ConfigSessionStateTest {
         session.decorationFit = DecorationFit.STRETCH
         assertFalse(session.hasChanges())
 
+        // coverFit
+        session.coverFit = CoverFit.COVER
+        assertTrue(session.hasChanges())
+        session.coverFit = CoverFit.STRETCH
+        assertFalse(session.hasChanges())
+
         // appOrientation
         session.appOrientation = AppOrientation.LANDSCAPE
         assertTrue(session.hasChanges())
@@ -268,6 +275,7 @@ class ConfigSessionStateTest {
         session.previewFit = PreviewFit.FILL
         session.fixedAspect = FixedAspect.R4_3
         session.decorationFit = DecorationFit.COVER
+        session.coverFit = CoverFit.COVER
         session.appOrientation = AppOrientation.LANDSCAPE
         session.showPrintButton = true
         session.maxPrintCount = "15"
@@ -283,6 +291,7 @@ class ConfigSessionStateTest {
         assertEquals(PreviewFit.FILL, exportedConfig.previewFit)
         assertEquals(FixedAspect.R4_3, exportedConfig.fixedAspect)
         assertEquals(DecorationFit.COVER, exportedConfig.decorationFit)
+        assertEquals(CoverFit.COVER, exportedConfig.coverFit)
         assertEquals(AppOrientation.LANDSCAPE, exportedConfig.appOrientation)
         assertTrue(exportedConfig.showPrintButton)
         assertEquals(15, exportedConfig.maxPrintCount)
@@ -352,6 +361,46 @@ class ConfigSessionStateTest {
 
         assertEquals("User edit must not be overwritten", 2, returned.selectedTemplateId)
         assertEquals(1, returned.initialTemplateId)
+        assertTrue(returned.hasChanges())
+    }
+
+    @Test
+    fun testGetOrCreateSessionSyncsUntouchedFitsAndSettingsFromSavedConfig() {
+        val initialConfig = AppConfig(
+            coverFit = CoverFit.STRETCH,
+            decorationFit = DecorationFit.STRETCH
+        )
+        val session = ConfigSessionManager.getOrCreateSession(initialConfig)
+
+        val savedConfig = initialConfig.copy(
+            coverFit = CoverFit.COVER,
+            decorationFit = DecorationFit.COVER
+        )
+        val returned = ConfigSessionManager.getOrCreateSession(savedConfig)
+
+        assertSame("The active session should be reused", session, returned)
+        assertEquals(CoverFit.COVER, returned.coverFit)
+        assertEquals(DecorationFit.COVER, returned.decorationFit)
+        assertFalse("Synced fit values should not count as unsaved changes", returned.hasChanges())
+    }
+
+    @Test
+    fun testGetOrCreateSessionKeepsFitsEditedInTheSession() {
+        val initialConfig = AppConfig(
+            coverFit = CoverFit.STRETCH,
+            decorationFit = DecorationFit.STRETCH
+        )
+        val session = ConfigSessionManager.getOrCreateSession(initialConfig)
+        session.coverFit = CoverFit.COVER
+
+        val savedConfig = initialConfig.copy(
+            coverFit = CoverFit.STRETCH,
+            decorationFit = DecorationFit.COVER
+        )
+        val returned = ConfigSessionManager.getOrCreateSession(savedConfig)
+
+        assertEquals("User edit must not be overwritten", CoverFit.COVER, returned.coverFit)
+        assertEquals("Untouched fit should follow saved config", DecorationFit.COVER, returned.decorationFit)
         assertTrue(returned.hasChanges())
     }
 }

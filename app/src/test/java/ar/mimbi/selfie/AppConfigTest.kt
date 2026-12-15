@@ -3,6 +3,7 @@ package ar.mimbi.selfie
 import android.os.Environment
 import ar.mimbi.selfie.data.AppConfig
 import ar.mimbi.selfie.data.AppOrientation
+import ar.mimbi.selfie.data.CoverFit
 import ar.mimbi.selfie.data.DecorationFit
 import ar.mimbi.selfie.data.FixedAspect
 import ar.mimbi.selfie.data.PreviewFit
@@ -23,6 +24,7 @@ class AppConfigTest {
         assertEquals(PreviewFit.FILL, config.previewFit)
         assertEquals(FixedAspect.R9_16, config.fixedAspect)
         assertEquals(DecorationFit.STRETCH, config.decorationFit)
+        assertEquals(CoverFit.STRETCH, config.coverFit)
         assertEquals(AppOrientation.PORTRAIT, config.appOrientation)
     }
 

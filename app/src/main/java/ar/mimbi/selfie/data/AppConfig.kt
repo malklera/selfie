@@ -6,6 +6,8 @@ enum class PreviewFit { FIT, FILL, FIXED_ASPECT }
 enum class FixedAspect { R4_3, R16_9, R3_4, R9_16 }
 enum class DecorationFit {
 STRETCH, COVER }
+enum class CoverFit {
+STRETCH, COVER }
 enum class AppOrientation {
 PORTRAIT,
 LANDSCAPE,
@@ -19,6 +21,7 @@ data class AppConfig(
     val previewFit: PreviewFit = PreviewFit.FILL,
     val fixedAspect: FixedAspect = FixedAspect.R9_16,
     val decorationFit: DecorationFit = DecorationFit.STRETCH,
+    val coverFit: CoverFit = CoverFit.STRETCH,
     val appOrientation: AppOrientation = AppOrientation.PORTRAIT,
     val showPrintButton: Boolean = false,
     val maxPrintCount: Int = 0,

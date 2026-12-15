@@ -23,6 +23,7 @@ class ConfigSessionState(
     var previewFit: PreviewFit by mutableStateOf(this.initialConfig.previewFit)
     var fixedAspect: FixedAspect by mutableStateOf(this.initialConfig.fixedAspect)
     var decorationFit: DecorationFit by mutableStateOf(this.initialConfig.decorationFit)
+    var coverFit: CoverFit by mutableStateOf(this.initialConfig.coverFit)
     var appOrientation: AppOrientation by mutableStateOf(this.initialConfig.appOrientation)
     var showPrintButton: Boolean by mutableStateOf(this.initialConfig.showPrintButton)
     var maxPrintCount: String by mutableStateOf(this.initialConfig.maxPrintCount.toString())
@@ -45,6 +46,7 @@ class ConfigSessionState(
                 previewFit != initialConfig.previewFit ||
                 fixedAspect != initialConfig.fixedAspect ||
                 decorationFit != initialConfig.decorationFit ||
+                coverFit != initialConfig.coverFit ||
                 appOrientation != initialConfig.appOrientation ||
                 showPrintButton != initialConfig.showPrintButton ||
                 finalMaxPrint != initialConfig.maxPrintCount ||
@@ -65,6 +67,7 @@ class ConfigSessionState(
             previewFit = previewFit,
             fixedAspect = fixedAspect,
             decorationFit = decorationFit,
+            coverFit = coverFit,
             appOrientation = appOrientation,
             showPrintButton = showPrintButton,
             maxPrintCount = finalMaxPrintCount,
@@ -86,30 +89,56 @@ object ConfigSessionManager {
             sess = ConfigSessionState(cfg, templateId, defaultResKey)
             configSession = sess
         } else {
-            // Keep image paths in sync with the saved configuration unless the
+            // Keep fields in sync with the saved configuration unless the
             // user already edited them in this session. Without this, a session
             // created from an older config (for example while a save is still
-            // in progress) can overwrite freshly saved cover/border images.
+            // in progress) can overwrite freshly saved settings.
             if (sess.frontPath == sess.initialConfig.frontPath && sess.initialConfig.frontPath != cfg.frontPath) {
                 sess.frontPath = cfg.frontPath
-                sess.initialConfig = sess.initialConfig.copy(frontPath = cfg.frontPath)
             }
             if (sess.captureBoxPath == sess.initialConfig.captureBoxPath && sess.initialConfig.captureBoxPath != cfg.captureBoxPath) {
                 sess.captureBoxPath = cfg.captureBoxPath
-                sess.initialConfig = sess.initialConfig.copy(captureBoxPath = cfg.captureBoxPath)
             }
-            if (!sess.wasResetToZero) {
-                sess.printReq = cfg.printReq
-                sess.initialConfig = sess.initialConfig.copy(printReq = cfg.printReq)
+            if (sess.countdownSeconds == sess.initialConfig.countdownSeconds.toString() && sess.initialConfig.countdownSeconds != cfg.countdownSeconds) {
+                sess.countdownSeconds = cfg.countdownSeconds.toString()
+            }
+            if (sess.destinationPath == sess.initialConfig.destinationPath && sess.initialConfig.destinationPath != cfg.destinationPath) {
+                sess.destinationPath = cfg.destinationPath
+            }
+            val oldResKey = sess.initialConfig.inputResolution ?: defaultResKey
+            val newResKey = cfg.inputResolution ?: defaultResKey
+            if (sess.pictureResolution == oldResKey && oldResKey != newResKey) {
+                sess.pictureResolution = newResKey
+            }
+            if (sess.previewFit == sess.initialConfig.previewFit && sess.initialConfig.previewFit != cfg.previewFit) {
+                sess.previewFit = cfg.previewFit
+            }
+            if (sess.fixedAspect == sess.initialConfig.fixedAspect && sess.initialConfig.fixedAspect != cfg.fixedAspect) {
+                sess.fixedAspect = cfg.fixedAspect
+            }
+            if (sess.decorationFit == sess.initialConfig.decorationFit && sess.initialConfig.decorationFit != cfg.decorationFit) {
+                sess.decorationFit = cfg.decorationFit
+            }
+            if (sess.coverFit == sess.initialConfig.coverFit && sess.initialConfig.coverFit != cfg.coverFit) {
+                sess.coverFit = cfg.coverFit
+            }
+            if (sess.appOrientation == sess.initialConfig.appOrientation && sess.initialConfig.appOrientation != cfg.appOrientation) {
+                sess.appOrientation = cfg.appOrientation
             }
             if (sess.showPrintButton == sess.initialConfig.showPrintButton && sess.initialConfig.showPrintButton != cfg.showPrintButton) {
                 sess.showPrintButton = cfg.showPrintButton
-                sess.initialConfig = sess.initialConfig.copy(showPrintButton = cfg.showPrintButton)
+            }
+            if (sess.maxPrintCount == sess.initialConfig.maxPrintCount.toString() && sess.initialConfig.maxPrintCount != cfg.maxPrintCount) {
+                sess.maxPrintCount = cfg.maxPrintCount.toString()
+            }
+            if (!sess.wasResetToZero && sess.initialConfig.printReq != cfg.printReq) {
+                sess.printReq = cfg.printReq
             }
             if (sess.selectedTemplateId == sess.initialTemplateId && sess.initialTemplateId != templateId) {
                 sess.initialTemplateId = templateId
                 sess.selectedTemplateId = templateId
             }
+            sess.initialConfig = cfg
         }
         return sess
     }

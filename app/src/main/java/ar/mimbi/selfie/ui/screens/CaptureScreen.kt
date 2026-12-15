@@ -71,6 +71,7 @@ import androidx.annotation.VisibleForTesting
 import ar.mimbi.selfie.data.AppConfig
 import ar.mimbi.selfie.data.CameraResolutionHelper
 import ar.mimbi.selfie.data.CameraResolutionRepository
+import ar.mimbi.selfie.data.CoverFit
 import ar.mimbi.selfie.data.DecorationFit
 import ar.mimbi.selfie.data.ErrorLogger
 import ar.mimbi.selfie.data.FixedAspect
@@ -552,11 +553,16 @@ fun CaptureScreen(
                     }
             ) {
                 if (config.frontPath != null) {
+                    val frontContentScale = if (config.coverFit == CoverFit.COVER) {
+                        ContentScale.Crop
+                    } else {
+                        ContentScale.FillBounds
+                    }
                     SubcomposeAsyncImage(
                         model = config.frontPath,
                         contentDescription = null,
                         modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.FillBounds
+                        contentScale = frontContentScale
                     ) {
                         val state = painter.state
                         LaunchedEffect(state) {

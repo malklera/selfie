@@ -35,6 +35,7 @@ class ConfigDataStore(
         val PREVIEW_FIT: Preferences.Key<String> = stringPreferencesKey("preview_fit")
         val FIXED_ASPECT: Preferences.Key<String> = stringPreferencesKey("fixed_aspect")
         val DECORATION_FIT: Preferences.Key<String> = stringPreferencesKey("decoration_fit")
+        val COVER_FIT: Preferences.Key<String> = stringPreferencesKey("cover_fit")
         val APP_ORIENTATION: Preferences.Key<String> = stringPreferencesKey("app_orientation")
         val SHOW_PRINT_BUTTON: Preferences.Key<Boolean> = booleanPreferencesKey("show_print_button")
         val MAX_PRINT_COUNT: Preferences.Key<Int> = intPreferencesKey("max_print_count")
@@ -72,6 +73,11 @@ class ConfigDataStore(
                 runCatching { DecorationFit.valueOf(it) }.getOrNull()
             } ?: DecorationFit.STRETCH
 
+            val coverFitStr = preferences[COVER_FIT]
+            val coverFit = coverFitStr?.let {
+                runCatching { CoverFit.valueOf(it) }.getOrNull()
+            } ?: CoverFit.STRETCH
+
             val appOrientationStr = preferences[APP_ORIENTATION]
             val appOrientation = appOrientationStr?.let {
                 runCatching { AppOrientation.valueOf(it) }.getOrNull()
@@ -86,6 +92,7 @@ class ConfigDataStore(
                 previewFit = previewFit,
                 fixedAspect = fixedAspect,
                 decorationFit = decorationFit,
+                coverFit = coverFit,
                 appOrientation = appOrientation,
                 showPrintButton = preferences[SHOW_PRINT_BUTTON] ?: false,
                 maxPrintCount = preferences[MAX_PRINT_COUNT] ?: 0,
@@ -118,6 +125,7 @@ class ConfigDataStore(
             preferences[PREVIEW_FIT] = config.previewFit.name
             preferences[FIXED_ASPECT] = config.fixedAspect.name
             preferences[DECORATION_FIT] = config.decorationFit.name
+            preferences[COVER_FIT] = config.coverFit.name
             preferences[APP_ORIENTATION] = config.appOrientation.name
             preferences[SHOW_PRINT_BUTTON] = config.showPrintButton
             preferences[MAX_PRINT_COUNT] = config.maxPrintCount

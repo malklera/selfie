@@ -49,6 +49,7 @@ class ConfigDataStoreTest {
         assertEquals(PreviewFit.FILL, config.previewFit)
         assertEquals(FixedAspect.R16_9, config.fixedAspect)
         assertEquals(DecorationFit.STRETCH, config.decorationFit)
+        assertEquals(CoverFit.STRETCH, config.coverFit)
         assertEquals(AppOrientation.PORTRAIT, config.appOrientation)
         assertFalse(config.showPrintButton)
         assertEquals(0, config.maxPrintCount)
@@ -69,6 +70,7 @@ class ConfigDataStoreTest {
             previewFit = PreviewFit.FILL,
             fixedAspect = FixedAspect.R4_3,
             decorationFit = DecorationFit.COVER,
+            coverFit = CoverFit.COVER,
             appOrientation = AppOrientation.LANDSCAPE,
             showPrintButton = true,
             maxPrintCount = 10,
@@ -86,6 +88,7 @@ class ConfigDataStoreTest {
         assertEquals(PreviewFit.FILL, loadedConfig.previewFit)
         assertEquals(FixedAspect.R4_3, loadedConfig.fixedAspect)
         assertEquals(DecorationFit.COVER, loadedConfig.decorationFit)
+        assertEquals(CoverFit.COVER, loadedConfig.coverFit)
         assertEquals(AppOrientation.LANDSCAPE, loadedConfig.appOrientation)
         assertTrue(loadedConfig.showPrintButton)
         assertEquals(10, loadedConfig.maxPrintCount)
@@ -125,6 +128,7 @@ class ConfigDataStoreTest {
             preferences[stringPreferencesKey("preview_fit")] = "INVALID_FIT"
             preferences[stringPreferencesKey("fixed_aspect")] = "INVALID_ASPECT"
             preferences[stringPreferencesKey("decoration_fit")] = "INVALID_DECORATION"
+            preferences[stringPreferencesKey("cover_fit")] = "INVALID_COVER"
             preferences[stringPreferencesKey("app_orientation")] = "INVALID_ORIENTATION"
         }
 
@@ -132,6 +136,7 @@ class ConfigDataStoreTest {
         assertEquals(PreviewFit.FILL, config.previewFit)
         assertEquals(FixedAspect.R16_9, config.fixedAspect)
         assertEquals(DecorationFit.STRETCH, config.decorationFit)
+        assertEquals(CoverFit.STRETCH, config.coverFit)
         assertEquals(AppOrientation.PORTRAIT, config.appOrientation)
     }
 

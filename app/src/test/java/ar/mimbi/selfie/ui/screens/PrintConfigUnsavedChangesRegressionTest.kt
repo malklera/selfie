@@ -8,6 +8,7 @@ import ar.mimbi.selfie.data.AppOrientation
 import ar.mimbi.selfie.data.ConfigDataStore
 import ar.mimbi.selfie.data.ConfigSessionManager
 import ar.mimbi.selfie.data.ConfigSessionState
+import ar.mimbi.selfie.data.CoverFit
 import ar.mimbi.selfie.data.DecorationFit
 import ar.mimbi.selfie.data.FixedAspect
 import ar.mimbi.selfie.data.PreviewFit
@@ -49,6 +50,7 @@ class PrintConfigUnsavedChangesRegressionTest {
     private var recordedPreviewFit: PreviewFit = PreviewFit.FIT
     private var recordedFixedAspect: FixedAspect = FixedAspect.R9_16
     private var recordedDecorationFit: DecorationFit = DecorationFit.STRETCH
+    private var recordedCoverFit: CoverFit = CoverFit.STRETCH
     private var recordedAppOrientation: AppOrientation = AppOrientation.PORTRAIT
     private var recordedShowPrintButton: Boolean = true
     private var recordedMaxPrintCount: String = ""
@@ -75,6 +77,7 @@ class PrintConfigUnsavedChangesRegressionTest {
             previewFit = PreviewFit.FIT,
             fixedAspect = FixedAspect.R9_16,
             decorationFit = DecorationFit.STRETCH,
+            coverFit = CoverFit.STRETCH,
             appOrientation = AppOrientation.PORTRAIT,
         )
         configDataStore.saveConfig(initialConfig)
@@ -100,6 +103,7 @@ class PrintConfigUnsavedChangesRegressionTest {
         recordedPreviewFit = sessionState.previewFit
         recordedFixedAspect = sessionState.fixedAspect
         recordedDecorationFit = sessionState.decorationFit
+        recordedCoverFit = sessionState.coverFit
         recordedAppOrientation = sessionState.appOrientation
         recordedShowPrintButton = sessionState.showPrintButton
         recordedMaxPrintCount = sessionState.maxPrintCount
@@ -266,6 +270,17 @@ class PrintConfigUnsavedChangesRegressionTest {
             "decorationFit variable should be identical before and after visiting print config screen",
             recordedDecorationFit,
             session.decorationFit,
+        )
+    }
+
+    @Test
+    fun testCoverFitVariableUnchanged() {
+        val exited = visitPrintConfigScreenAndExitWithoutTouchingAnything()
+        assertTrue("Should navigate back on exit", exited)
+        assertEquals(
+            "coverFit variable should be identical before and after visiting print config screen",
+            recordedCoverFit,
+            session.coverFit,
         )
     }
 
