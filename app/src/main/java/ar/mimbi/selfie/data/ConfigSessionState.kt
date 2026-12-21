@@ -29,6 +29,9 @@ class ConfigSessionState(
     var maxPrintCount: String by mutableStateOf(this.initialConfig.maxPrintCount.toString())
     var printReq: Int by mutableIntStateOf(this.initialConfig.printReq)
     var allowMultipleCopies: Boolean by mutableStateOf(this.initialConfig.allowMultipleCopies)
+    var isPasswordProtected: Boolean by mutableStateOf(this.initialConfig.isPasswordProtected)
+    var passwordHash: String? by mutableStateOf(this.initialConfig.passwordHash)
+    var passwordSalt: String? by mutableStateOf(this.initialConfig.passwordSalt)
     var wasResetToZero: Boolean by mutableStateOf(false)
     var selectedTemplateId: Int by mutableIntStateOf(initialTemplateId)
     var isSaved: Boolean by mutableStateOf(false)
@@ -54,6 +57,9 @@ class ConfigSessionState(
                 maxPrintCount != initialConfig.maxPrintCount.toString() ||
                 printReq != initialConfig.printReq ||
                 allowMultipleCopies != initialConfig.allowMultipleCopies ||
+                isPasswordProtected != initialConfig.isPasswordProtected ||
+                passwordHash != initialConfig.passwordHash ||
+                passwordSalt != initialConfig.passwordSalt ||
                 selectedTemplateId != initialTemplateId
     }
 
@@ -74,7 +80,10 @@ class ConfigSessionState(
             showPrintButton = showPrintButton,
             maxPrintCount = finalMaxPrintCount,
             printReq = printReq,
-            allowMultipleCopies = allowMultipleCopies
+            allowMultipleCopies = allowMultipleCopies,
+            isPasswordProtected = isPasswordProtected,
+            passwordHash = passwordHash,
+            passwordSalt = passwordSalt
         )
     }
 }
@@ -139,6 +148,15 @@ object ConfigSessionManager {
             }
             if (sess.allowMultipleCopies == sess.initialConfig.allowMultipleCopies && sess.initialConfig.allowMultipleCopies != cfg.allowMultipleCopies) {
                 sess.allowMultipleCopies = cfg.allowMultipleCopies
+            }
+            if (sess.isPasswordProtected == sess.initialConfig.isPasswordProtected && sess.initialConfig.isPasswordProtected != cfg.isPasswordProtected) {
+                sess.isPasswordProtected = cfg.isPasswordProtected
+            }
+            if (sess.passwordHash == sess.initialConfig.passwordHash && sess.initialConfig.passwordHash != cfg.passwordHash) {
+                sess.passwordHash = cfg.passwordHash
+            }
+            if (sess.passwordSalt == sess.initialConfig.passwordSalt && sess.initialConfig.passwordSalt != cfg.passwordSalt) {
+                sess.passwordSalt = cfg.passwordSalt
             }
             if (sess.selectedTemplateId == sess.initialTemplateId && sess.initialTemplateId != templateId) {
                 sess.initialTemplateId = templateId

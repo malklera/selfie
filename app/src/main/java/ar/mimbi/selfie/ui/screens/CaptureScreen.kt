@@ -78,6 +78,7 @@ import ar.mimbi.selfie.data.FixedAspect
 import ar.mimbi.selfie.data.ImageGeometryHelper
 import ar.mimbi.selfie.data.PreviewFit
 import ar.mimbi.selfie.data.UserActionTracker
+import ar.mimbi.selfie.ui.components.PasswordPromptDialog
 import ar.mimbi.selfie.ui.components.SecretSettingsButton
 import ar.mimbi.selfie.ui.components.showErrorToast
 import ar.mimbi.selfie.util.ExifTagCopier
@@ -120,6 +121,7 @@ fun CaptureScreen(
     val resources = LocalResources.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
+    var showPasswordPrompt by remember { mutableStateOf(false) }
 
     var cameraGranted by remember {
         mutableStateOf(
@@ -1050,10 +1052,31 @@ fun CaptureScreen(
             }
         }
 
+        // Password Prompt Dialog
+        if (showPasswordPrompt) {
+            PasswordPromptDialog(
+                passwordHash = config.passwordHash,
+                passwordSalt = config.passwordSalt,
+                onSuccess = {
+                    showPasswordPrompt = false
+                    onNavigateToConfig()
+                },
+                onDismiss = {
+                    showPasswordPrompt = false
+                }
+            )
+        }
+
         // Settings button on top (available on Welcome, Captured, or Permission screens)
         if (kioskState == KioskState.WELCOME || kioskState == KioskState.CAPTURED || !cameraGranted) {
             SecretSettingsButton(
-                onNavigateToConfig = onNavigateToConfig,
+                onNavigateToConfig = {
+                    if (config.isPasswordProtected && !config.passwordHash.isNullOrEmpty()) {
+                        showPasswordPrompt = true
+                    } else {
+                        onNavigateToConfig()
+                    }
+                },
                 modifier = Modifier
                     .align(Alignment.TopStart)
                     .padding(16.dp)

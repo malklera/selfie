@@ -46,10 +46,13 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import ar.mimbi.selfie.BuildConfig
 import ar.mimbi.selfie.findActivity
+import ar.mimbi.selfie.util.PasswordUtils
 import ar.mimbi.selfie.data.AppConfig
 import ar.mimbi.selfie.data.AppOrientation
 import ar.mimbi.selfie.data.CameraResolution
@@ -66,8 +69,10 @@ import ar.mimbi.selfie.data.PreviewFit
 import ar.mimbi.selfie.data.UserActionTracker
 import ar.mimbi.selfie.util.AppVersion
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlin.math.abs
+import kotlin.time.Duration.Companion.milliseconds
 import coil.compose.AsyncImagePainter
 import coil.compose.SubcomposeAsyncImage
 import coil.compose.SubcomposeAsyncImageContent
@@ -242,6 +247,7 @@ fun ConfigurationScreen(
 
     SelectionContainer {
         Scaffold(
+            contentWindowInsets = WindowInsets(0, 0, 0, 0),
             topBar = {
                 DisableSelection {
                     CenterAlignedTopAppBar(
@@ -276,6 +282,7 @@ fun ConfigurationScreen(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
+                    .background(MaterialTheme.colorScheme.background)
                     .pointerInput(Unit) {
                         detectTapGestures(
                             onTap = {
@@ -284,8 +291,8 @@ fun ConfigurationScreen(
                         )
                     }
                     .padding(padding)
-                    .padding(16.dp)
                     .imePadding()
+                    .padding(16.dp)
                     .verticalScroll(scrollState),
                 verticalArrangement = Arrangement.spacedBy(24.dp)
             ) {
@@ -901,6 +908,255 @@ fun ConfigurationScreen(
                         }
                     }
 
+                    // Security / Password Protection
+                    Column {
+                        HorizontalDivider()
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Text("Seguridad", style = MaterialTheme.typography.titleLarge)
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    activeSession.isPasswordProtected = !activeSession.isPasswordProtected
+                                    if (!activeSession.isPasswordProtected) {
+                                        activeSession.passwordHash = null
+                                        activeSession.passwordSalt = null
+                                    }
+                                }
+                        ) {
+                            Switch(
+                                checked = activeSession.isPasswordProtected,
+                                onCheckedChange = { isChecked ->
+                                    activeSession.isPasswordProtected = isChecked
+                                    if (!isChecked) {
+                                        activeSession.passwordHash = null
+                                        activeSession.passwordSalt = null
+                                    }
+                                }
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text("Proteger acceso a la configuración con contraseña")
+                        }
+
+                        if (activeSession.isPasswordProtected) {
+                            Spacer(modifier = Modifier.height(8.dp))
+                            var inputPassword by rememberSaveable { mutableStateOf("") }
+                            var confirmPassword by rememberSaveable { mutableStateOf("") }
+                            var isPasswordVisible by rememberSaveable { mutableStateOf(false) }
+                            var passwordSavedMsg by remember { mutableStateOf(false) }
+
+                            var isInputFocused by remember { mutableStateOf(false) }
+                            var isConfirmFocused by remember { mutableStateOf(false) }
+                            var confirmHasBeenFocused by remember { mutableStateOf(false) }
+                            var confirmDebounceTriggered by remember { mutableStateOf(false) }
+
+                            val inputPasswordBringIntoViewRequester = remember { BringIntoViewRequester() }
+                            val confirmPasswordBringIntoViewRequester = remember { BringIntoViewRequester() }
+
+                            LaunchedEffect(isInputFocused) {
+                                if (isInputFocused) {
+                                    delay(250.milliseconds)
+                                    inputPasswordBringIntoViewRequester.bringIntoView()
+                                }
+                            }
+
+                            LaunchedEffect(isConfirmFocused) {
+                                if (isConfirmFocused) {
+                                    delay(250.milliseconds)
+                                    confirmPasswordBringIntoViewRequester.bringIntoView()
+                                }
+                            }
+
+                            LaunchedEffect(confirmPassword) {
+                                if (confirmPassword.isNotEmpty()) {
+                                    confirmDebounceTriggered = false
+                                    delay(900.milliseconds)
+                                    confirmDebounceTriggered = true
+                                } else {
+                                    confirmDebounceTriggered = false
+                                }
+                            }
+
+                            val isInputMaxLimit = inputPassword.length >= 10
+                            val isConfirmMaxLimit = confirmPassword.length >= 10
+                            val isMismatch = confirmPassword.isNotEmpty() && (confirmPassword != inputPassword)
+                            val isFocusLost = confirmHasBeenFocused && !isConfirmFocused
+                            val showMismatchError = isMismatch && (isFocusLost || confirmDebounceTriggered)
+
+                            Text(
+                                if (activeSession.passwordHash.isNullOrEmpty())
+                                    "Establezca una contraseña numérica para proteger la configuración:"
+                                else
+                                    "Cambiar contraseña (actualmente protegida):",
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+
+                            val currentVisualTransformation = if (isPasswordVisible) VisualTransformation.None else PasswordVisualTransformation()
+
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .bringIntoViewRequester(inputPasswordBringIntoViewRequester)
+                            ) {
+                                OutlinedTextField(
+                                    value = inputPassword,
+                                    onValueChange = { newValue ->
+                                        if (newValue.all { char -> char.isDigit() }) {
+                                            if (newValue.length <= 10) {
+                                                inputPassword = newValue
+                                                passwordSavedMsg = false
+                                            }
+                                        }
+                                    },
+                                    label = { Text("Contraseña") },
+                                    singleLine = true,
+                                    visualTransformation = currentVisualTransformation,
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                                    isError = isInputMaxLimit,
+                                    trailingIcon = {
+                                        IconButton(onClick = { isPasswordVisible = !isPasswordVisible }) {
+                                            Icon(
+                                                imageVector = if (isPasswordVisible) AppIcons.VisibilityOff else AppIcons.Visibility,
+                                                contentDescription = if (isPasswordVisible) "Ocultar contraseña" else "Mostrar contraseña"
+                                            )
+                                        }
+                                    },
+                                    colors = OutlinedTextFieldDefaults.colors(
+                                        focusedContainerColor = Color.Transparent,
+                                        unfocusedContainerColor = Color.Transparent,
+                                        errorContainerColor = Color.Transparent
+                                    ),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .onFocusChanged { focusState ->
+                                            isInputFocused = focusState.isFocused
+                                        }
+                                )
+
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(24.dp),
+                                    contentAlignment = Alignment.CenterStart
+                                ) {
+                                    if (isInputMaxLimit) {
+                                        Text(
+                                            "Límite máximo de 10 dígitos alcanzado",
+                                            color = MaterialTheme.colorScheme.error,
+                                            style = MaterialTheme.typography.bodySmall
+                                        )
+                                    }
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.height(4.dp))
+
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .bringIntoViewRequester(confirmPasswordBringIntoViewRequester)
+                            ) {
+                                val isConfirmError = showMismatchError || isConfirmMaxLimit
+                                val isConfirmEnabled = !isInputMaxLimit && inputPassword.isNotEmpty()
+                                OutlinedTextField(
+                                    value = confirmPassword,
+                                    onValueChange = { newValue ->
+                                        if (newValue.all { char -> char.isDigit() }) {
+                                            if (newValue.length <= 10) {
+                                                confirmPassword = newValue
+                                                passwordSavedMsg = false
+                                            }
+                                        }
+                                    },
+                                    enabled = isConfirmEnabled,
+                                    label = { Text("Confirmar contraseña") },
+                                    singleLine = true,
+                                    visualTransformation = currentVisualTransformation,
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                                    trailingIcon = {
+                                        IconButton(onClick = { isPasswordVisible = !isPasswordVisible }) {
+                                            Icon(
+                                                imageVector = if (isPasswordVisible) AppIcons.VisibilityOff else AppIcons.Visibility,
+                                                contentDescription = if (isPasswordVisible) "Ocultar contraseña" else "Mostrar contraseña"
+                                            )
+                                        }
+                                    },
+                                    isError = isConfirmError,
+                                    colors = OutlinedTextFieldDefaults.colors(
+                                        focusedContainerColor = Color.Transparent,
+                                        unfocusedContainerColor = Color.Transparent,
+                                        errorContainerColor = Color.Transparent
+                                    ),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .onFocusChanged { focusState ->
+                                            if (focusState.isFocused) {
+                                                confirmHasBeenFocused = true
+                                            }
+                                            isConfirmFocused = focusState.isFocused
+                                        }
+                                )
+
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(24.dp),
+                                    contentAlignment = Alignment.CenterStart
+                                ) {
+                                    if (isConfirmMaxLimit) {
+                                        Text(
+                                            "Límite máximo de 10 dígitos alcanzado",
+                                            color = MaterialTheme.colorScheme.error,
+                                            style = MaterialTheme.typography.bodySmall
+                                        )
+                                    } else if (showMismatchError) {
+                                        Text(
+                                            "Las contraseñas no coinciden",
+                                            color = MaterialTheme.colorScheme.error,
+                                            style = MaterialTheme.typography.bodySmall
+                                        )
+                                    }
+                                }
+
+                                Spacer(modifier = Modifier.height(12.dp))
+
+                                Button(
+                                    onClick = {
+                                        if (inputPassword.isNotEmpty() && inputPassword == confirmPassword) {
+                                            val newSalt = PasswordUtils.generateSalt()
+                                            val newHash = PasswordUtils.hashPassword(inputPassword, newSalt)
+                                            activeSession.passwordSalt = newSalt
+                                            activeSession.passwordHash = newHash
+                                            inputPassword = ""
+                                            confirmPassword = ""
+                                            passwordSavedMsg = true
+                                            confirmHasBeenFocused = false
+                                            confirmDebounceTriggered = false
+                                        }
+                                    },
+                                    enabled = inputPassword.isNotEmpty() && confirmPassword.isNotEmpty() && inputPassword == confirmPassword,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Text("Guardar")
+                                }
+
+                                if (passwordSavedMsg) {
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Text(
+                                        "Contraseña actualizada correctamente",
+                                        color = MaterialTheme.colorScheme.primary,
+                                        style = MaterialTheme.typography.bodySmall
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    }
+
                     // Maintenance
                     Column {
                         HorizontalDivider()
@@ -967,9 +1223,8 @@ fun ConfigurationScreen(
                 Spacer(modifier = Modifier.height(48.dp))
             }
         }
-    }
 
-    if (showUnsavedDialog) {
+        if (showUnsavedDialog) {
         AlertDialog(
             onDismissRequest = { showUnsavedDialog = false },
             title = { Text("Cambios sin guardar") },

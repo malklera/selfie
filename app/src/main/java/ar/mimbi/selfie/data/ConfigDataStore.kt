@@ -42,6 +42,9 @@ class ConfigDataStore(
         val PRINT_REQ: Preferences.Key<Int> = intPreferencesKey("print_count")
         val ALLOW_MULTIPLE_COPIES: Preferences.Key<Boolean> = booleanPreferencesKey("allow_multiple_copies")
         val ACTIVE_TEMPLATE_ID: Preferences.Key<Int> = intPreferencesKey("active_template_id")
+        val IS_PASSWORD_PROTECTED: Preferences.Key<Boolean> = booleanPreferencesKey("is_password_protected")
+        val PASSWORD_HASH: Preferences.Key<String> = stringPreferencesKey("password_hash")
+        val PASSWORD_SALT: Preferences.Key<String> = stringPreferencesKey("password_salt")
     }
 
     val activeTemplateIdFlow: Flow<Int?> = dataStore.data
@@ -98,7 +101,10 @@ class ConfigDataStore(
                 showPrintButton = preferences[SHOW_PRINT_BUTTON] ?: false,
                 maxPrintCount = preferences[MAX_PRINT_COUNT] ?: 0,
                 printReq = preferences[PRINT_REQ] ?: 0,
-                allowMultipleCopies = preferences[ALLOW_MULTIPLE_COPIES] ?: true
+                allowMultipleCopies = preferences[ALLOW_MULTIPLE_COPIES] ?: true,
+                isPasswordProtected = preferences[IS_PASSWORD_PROTECTED] ?: false,
+                passwordHash = preferences[PASSWORD_HASH],
+                passwordSalt = preferences[PASSWORD_SALT]
             )
         }
         .catch {
@@ -133,6 +139,17 @@ class ConfigDataStore(
             preferences[MAX_PRINT_COUNT] = config.maxPrintCount
             preferences[PRINT_REQ] = config.printReq
             preferences[ALLOW_MULTIPLE_COPIES] = config.allowMultipleCopies
+            preferences[IS_PASSWORD_PROTECTED] = config.isPasswordProtected
+            if (config.passwordHash != null) {
+                preferences[PASSWORD_HASH] = config.passwordHash
+            } else {
+                preferences.remove(PASSWORD_HASH)
+            }
+            if (config.passwordSalt != null) {
+                preferences[PASSWORD_SALT] = config.passwordSalt
+            } else {
+                preferences.remove(PASSWORD_SALT)
+            }
         }
     }
 

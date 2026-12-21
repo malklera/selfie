@@ -26,5 +26,8 @@ data class AppConfig(
     val showPrintButton: Boolean = false,
     val maxPrintCount: Int = 0,
     val printReq: Int = 0,
-    val allowMultipleCopies: Boolean = true
+    val allowMultipleCopies: Boolean = true,
+    val isPasswordProtected: Boolean = false,
+    val passwordHash: String? = null,
+    val passwordSalt: String? = null
 )
