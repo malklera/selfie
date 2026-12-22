@@ -102,7 +102,7 @@ class ConfigDataStore(
                 maxPrintCount = preferences[MAX_PRINT_COUNT] ?: 0,
                 printReq = preferences[PRINT_REQ] ?: 0,
                 allowMultipleCopies = preferences[ALLOW_MULTIPLE_COPIES] ?: true,
-                isPasswordProtected = preferences[IS_PASSWORD_PROTECTED] ?: false,
+                isPasswordProtected = (preferences[IS_PASSWORD_PROTECTED] ?: false) && !preferences[PASSWORD_HASH].isNullOrEmpty(),
                 passwordHash = preferences[PASSWORD_HASH],
                 passwordSalt = preferences[PASSWORD_SALT]
             )
@@ -139,7 +139,7 @@ class ConfigDataStore(
             preferences[MAX_PRINT_COUNT] = config.maxPrintCount
             preferences[PRINT_REQ] = config.printReq
             preferences[ALLOW_MULTIPLE_COPIES] = config.allowMultipleCopies
-            preferences[IS_PASSWORD_PROTECTED] = config.isPasswordProtected
+            preferences[IS_PASSWORD_PROTECTED] = config.isPasswordProtected && !config.passwordHash.isNullOrEmpty()
             if (config.passwordHash != null) {
                 preferences[PASSWORD_HASH] = config.passwordHash
             } else {

@@ -175,4 +175,20 @@ class ConfigDataStoreTest {
         assertEquals(3, config.countdownSeconds)
         assertEquals(PreviewFit.FILL, config.previewFit)
     }
+
+    @Test
+    fun testSaveConfigPasswordProtectedWithoutHashSavesAsFalse() = runTest {
+        val invalidPasswordConfig = AppConfig(
+            isPasswordProtected = true,
+            passwordHash = null,
+            passwordSalt = null
+        )
+        configDataStore.saveConfig(invalidPasswordConfig)
+
+        val loadedConfig = configDataStore.appConfigFlow.first()
+        assertFalse(
+            "isPasswordProtected should be false when passwordHash is null",
+            loadedConfig.isPasswordProtected
+        )
+    }
 }

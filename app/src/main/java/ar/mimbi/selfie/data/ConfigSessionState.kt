@@ -64,6 +64,11 @@ class ConfigSessionState(
     }
 
     fun toAppConfig(): AppConfig {
+        if (isPasswordProtected && passwordHash.isNullOrEmpty()) {
+            isPasswordProtected = false
+            passwordHash = null
+            passwordSalt = null
+        }
         val finalSeconds = countdownSeconds.toIntOrNull() ?: 3
         val finalMaxPrintCount = maxPrintCount.toIntOrNull() ?: 0
         return AppConfig(

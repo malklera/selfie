@@ -411,4 +411,36 @@ class ConfigSessionStateTest {
         assertEquals("Untouched fit should follow saved config", DecorationFit.COVER, returned.decorationFit)
         assertTrue(returned.hasChanges())
     }
+
+    @Test
+    fun testPasswordProtectedAutoTogglesOffWhenNoPasswordSetOnSave() {
+        val initialConfig = AppConfig(isPasswordProtected = false)
+        val session = ConfigSessionState(initialConfig, initialTemplateId = 1, defaultResKey = null)
+
+        session.isPasswordProtected = true
+        assertTrue("Session should indicate changes when password protection is toggled on", session.hasChanges())
+
+        val exportedConfig = session.toAppConfig()
+        assertFalse("isPasswordProtected in session should automatically toggle off if no password was set", session.isPasswordProtected)
+        assertFalse("Exported AppConfig should have isPasswordProtected = false", exportedConfig.isPasswordProtected)
+        assertEquals(null, exportedConfig.passwordHash)
+        assertEquals(null, exportedConfig.passwordSalt)
+    }
+
+    @Test
+    fun testPasswordProtectedPreservedWhenPasswordSetOnSave() {
+        val initialConfig = AppConfig(isPasswordProtected = false)
+        val session = ConfigSessionState(initialConfig, initialTemplateId = 1, defaultResKey = null)
+
+        session.isPasswordProtected = true
+        session.passwordSalt = "testSalt"
+        session.passwordHash = "testHash"
+        assertTrue(session.hasChanges())
+
+        val exportedConfig = session.toAppConfig()
+        assertTrue("isPasswordProtected should remain true when a password hash is present", session.isPasswordProtected)
+        assertTrue("Exported AppConfig should have isPasswordProtected = true", exportedConfig.isPasswordProtected)
+        assertEquals("testHash", exportedConfig.passwordHash)
+        assertEquals("testSalt", exportedConfig.passwordSalt)
+    }
 }

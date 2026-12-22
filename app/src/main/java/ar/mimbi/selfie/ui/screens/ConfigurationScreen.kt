@@ -909,7 +909,10 @@ fun ConfigurationScreen(
                     }
 
                     // Security / Password Protection
-                    Column {
+                    val securityTitleBringIntoViewRequester = remember { BringIntoViewRequester() }
+                    Column(
+                        modifier = Modifier.bringIntoViewRequester(securityTitleBringIntoViewRequester)
+                    ) {
                         HorizontalDivider()
                         Spacer(modifier = Modifier.height(16.dp))
                         Text("Seguridad", style = MaterialTheme.typography.titleLarge)
@@ -950,6 +953,8 @@ fun ConfigurationScreen(
 
                             var isInputFocused by remember { mutableStateOf(false) }
                             var isConfirmFocused by remember { mutableStateOf(false) }
+                            var inputHasBeenFocused by remember { mutableStateOf(false) }
+                            var inputDebounceTriggered by remember { mutableStateOf(false) }
                             var confirmHasBeenFocused by remember { mutableStateOf(false) }
                             var confirmDebounceTriggered by remember { mutableStateOf(false) }
 
@@ -970,6 +975,16 @@ fun ConfigurationScreen(
                                 }
                             }
 
+                            LaunchedEffect(inputPassword) {
+                                if (inputPassword.isNotEmpty()) {
+                                    inputDebounceTriggered = false
+                                    delay(900.milliseconds)
+                                    inputDebounceTriggered = true
+                                } else {
+                                    inputDebounceTriggered = false
+                                }
+                            }
+
                             LaunchedEffect(confirmPassword) {
                                 if (confirmPassword.isNotEmpty()) {
                                     confirmDebounceTriggered = false
@@ -980,17 +995,28 @@ fun ConfigurationScreen(
                                 }
                             }
 
+                            val hasSetPassword = !activeSession.passwordHash.isNullOrEmpty()
                             val isInputMaxLimit = inputPassword.length >= 10
                             val isConfirmMaxLimit = confirmPassword.length >= 10
-                            val isMismatch = confirmPassword.isNotEmpty() && (confirmPassword != inputPassword)
-                            val isFocusLost = confirmHasBeenFocused && !isConfirmFocused
-                            val showMismatchError = isMismatch && (isFocusLost || confirmDebounceTriggered)
+
+                            val isActualCorrect = hasSetPassword && PasswordUtils.verifyPassword(
+                                inputPassword,
+                                activeSession.passwordSalt,
+                                activeSession.passwordHash
+                            )
+                            val isActualIncorrect = hasSetPassword && inputPassword.isNotEmpty() && !isActualCorrect
+                            val isInputFocusLost = inputHasBeenFocused && !isInputFocused
+                            val showActualIncorrectError = isActualIncorrect && (isInputFocusLost || inputDebounceTriggered)
+
+                            val isMismatch = !hasSetPassword && confirmPassword.isNotEmpty() && (confirmPassword != inputPassword)
+                            val isConfirmFocusLost = confirmHasBeenFocused && !isConfirmFocused
+                            val showMismatchError = isMismatch && (isConfirmFocusLost || confirmDebounceTriggered)
 
                             Text(
-                                if (activeSession.passwordHash.isNullOrEmpty())
+                                if (!hasSetPassword)
                                     "Establezca una contraseña numérica para proteger la configuración:"
                                 else
-                                    "Cambiar contraseña (actualmente protegida):",
+                                    "Cambiar contraseña:",
                                 style = MaterialTheme.typography.bodyMedium
                             )
                             Spacer(modifier = Modifier.height(8.dp))
@@ -1002,6 +1028,7 @@ fun ConfigurationScreen(
                                     .fillMaxWidth()
                                     .bringIntoViewRequester(inputPasswordBringIntoViewRequester)
                             ) {
+                                val isInputError = isInputMaxLimit || showActualIncorrectError
                                 OutlinedTextField(
                                     value = inputPassword,
                                     onValueChange = { newValue ->
@@ -1012,11 +1039,11 @@ fun ConfigurationScreen(
                                             }
                                         }
                                     },
-                                    label = { Text("Contraseña") },
+                                    label = { Text(if (hasSetPassword) "Actual" else "Contraseña") },
                                     singleLine = true,
                                     visualTransformation = currentVisualTransformation,
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-                                    isError = isInputMaxLimit,
+                                    isError = isInputError,
                                     trailingIcon = {
                                         IconButton(onClick = { isPasswordVisible = !isPasswordVisible }) {
                                             Icon(
@@ -1033,6 +1060,9 @@ fun ConfigurationScreen(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .onFocusChanged { focusState ->
+                                            if (focusState.isFocused) {
+                                                inputHasBeenFocused = true
+                                            }
                                             isInputFocused = focusState.isFocused
                                         }
                                 )
@@ -1049,6 +1079,12 @@ fun ConfigurationScreen(
                                             color = MaterialTheme.colorScheme.error,
                                             style = MaterialTheme.typography.bodySmall
                                         )
+                                    } else if (showActualIncorrectError) {
+                                        Text(
+                                            "La contraseña actual es incorrecta",
+                                            color = MaterialTheme.colorScheme.error,
+                                            style = MaterialTheme.typography.bodySmall
+                                        )
                                     }
                                 }
                             }
@@ -1061,7 +1097,11 @@ fun ConfigurationScreen(
                                     .bringIntoViewRequester(confirmPasswordBringIntoViewRequester)
                             ) {
                                 val isConfirmError = showMismatchError || isConfirmMaxLimit
-                                val isConfirmEnabled = !isInputMaxLimit && inputPassword.isNotEmpty()
+                                val isConfirmEnabled = if (hasSetPassword) {
+                                    !isInputMaxLimit && isActualCorrect
+                                } else {
+                                    !isInputMaxLimit && inputPassword.isNotEmpty()
+                                }
                                 OutlinedTextField(
                                     value = confirmPassword,
                                     onValueChange = { newValue ->
@@ -1073,7 +1113,7 @@ fun ConfigurationScreen(
                                         }
                                     },
                                     enabled = isConfirmEnabled,
-                                    label = { Text("Confirmar contraseña") },
+                                    label = { Text(if (hasSetPassword) "Nueva contraseña" else "Confirmar contraseña") },
                                     singleLine = true,
                                     visualTransformation = currentVisualTransformation,
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
@@ -1124,24 +1164,52 @@ fun ConfigurationScreen(
 
                                 Spacer(modifier = Modifier.height(12.dp))
 
+                                val isButtonEnabled = if (hasSetPassword) {
+                                    isActualCorrect && confirmPassword.isNotEmpty()
+                                } else {
+                                    inputPassword.isNotEmpty() && confirmPassword.isNotEmpty() && inputPassword == confirmPassword
+                                }
+
                                 Button(
                                     onClick = {
-                                        if (inputPassword.isNotEmpty() && inputPassword == confirmPassword) {
-                                            val newSalt = PasswordUtils.generateSalt()
-                                            val newHash = PasswordUtils.hashPassword(inputPassword, newSalt)
-                                            activeSession.passwordSalt = newSalt
-                                            activeSession.passwordHash = newHash
-                                            inputPassword = ""
-                                            confirmPassword = ""
-                                            passwordSavedMsg = true
-                                            confirmHasBeenFocused = false
-                                            confirmDebounceTriggered = false
+                                        if (hasSetPassword) {
+                                            if (isActualCorrect && confirmPassword.isNotEmpty()) {
+                                                val newSalt = PasswordUtils.generateSalt()
+                                                val newHash = PasswordUtils.hashPassword(confirmPassword, newSalt)
+                                                activeSession.passwordSalt = newSalt
+                                                activeSession.passwordHash = newHash
+                                                inputPassword = ""
+                                                confirmPassword = ""
+                                                passwordSavedMsg = true
+                                                inputHasBeenFocused = false
+                                                inputDebounceTriggered = false
+                                                confirmHasBeenFocused = false
+                                                confirmDebounceTriggered = false
+                                            }
+                                        } else {
+                                            if (inputPassword.isNotEmpty() && inputPassword == confirmPassword) {
+                                                val newSalt = PasswordUtils.generateSalt()
+                                                val newHash = PasswordUtils.hashPassword(inputPassword, newSalt)
+                                                activeSession.passwordSalt = newSalt
+                                                activeSession.passwordHash = newHash
+                                                inputPassword = ""
+                                                confirmPassword = ""
+                                                passwordSavedMsg = true
+                                                inputHasBeenFocused = false
+                                                inputDebounceTriggered = false
+                                                confirmHasBeenFocused = false
+                                                confirmDebounceTriggered = false
+                                                coroutineScope.launch {
+                                                    delay(100.milliseconds)
+                                                    securityTitleBringIntoViewRequester.bringIntoView()
+                                                }
+                                            }
                                         }
                                     },
-                                    enabled = inputPassword.isNotEmpty() && confirmPassword.isNotEmpty() && inputPassword == confirmPassword,
+                                    enabled = isButtonEnabled,
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
-                                    Text("Guardar")
+                                    Text(if (hasSetPassword) "Cambiar" else "Guardar")
                                 }
 
                                 if (passwordSavedMsg) {
@@ -1180,45 +1248,43 @@ fun ConfigurationScreen(
                         Spacer(modifier = Modifier.height(16.dp))
                         Text("Acerca de", style = MaterialTheme.typography.titleLarge)
                         Spacer(modifier = Modifier.height(8.dp))
+
+                        val versionText = AppVersion.getVersionText()
+                        val fullVersionStr = "Versión: $versionText"
+                        val fullLicenseStr = "Licencia: MIT"
+                        val fullAuthorStr = "Autor: github.com/malklera"
+
+                        Text(
+                            fullVersionStr,
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    copyToClipboard(clipboard, coroutineScope, context, fullVersionStr)
+                                }
+                                .padding(vertical = 4.dp)
+                        )
+                        Text(
+                            fullLicenseStr,
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    copyToClipboard(clipboard, coroutineScope, context, fullLicenseStr)
+                                }
+                                .padding(vertical = 4.dp)
+                        )
+                        Text(
+                            fullAuthorStr,
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    copyToClipboard(clipboard, coroutineScope, context, fullAuthorStr)
+                                }
+                                .padding(vertical = 4.dp)
+                        )
                     }
-                }
-
-                Column {
-                    val versionText = AppVersion.getVersionText()
-                    val fullVersionStr = "Versión: $versionText"
-                    val fullLicenseStr = "Licencia: MIT"
-                    val fullAuthorStr = "Autor: github.com/malklera"
-
-                    Text(
-                        fullVersionStr,
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable {
-                                copyToClipboard(clipboard, coroutineScope, context, fullVersionStr)
-                            }
-                            .padding(vertical = 4.dp)
-                    )
-                    Text(
-                        fullLicenseStr,
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable {
-                                copyToClipboard(clipboard, coroutineScope, context, fullLicenseStr)
-                            }
-                            .padding(vertical = 4.dp)
-                    )
-                    Text(
-                        fullAuthorStr,
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable {
-                                copyToClipboard(clipboard, coroutineScope, context, fullAuthorStr)
-                            }
-                            .padding(vertical = 4.dp)
-                    )
                 }
                 Spacer(modifier = Modifier.height(48.dp))
             }
