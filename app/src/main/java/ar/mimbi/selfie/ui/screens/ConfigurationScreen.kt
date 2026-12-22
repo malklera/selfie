@@ -40,6 +40,8 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
@@ -95,6 +97,9 @@ fun ConfigurationScreen(
     val density = LocalDensity.current
     val coroutineScope = rememberCoroutineScope()
     val isKeyboardVisible = WindowInsets.ime.getBottom(density) > 0
+
+    var scrollContainerWindowY by remember { mutableFloatStateOf(0f) }
+    var securityTitleWindowY by remember { mutableFloatStateOf(0f) }
 
     LaunchedEffect(isKeyboardVisible) {
         if (!isKeyboardVisible) {
@@ -250,31 +255,69 @@ fun ConfigurationScreen(
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
             topBar = {
                 DisableSelection {
-                    CenterAlignedTopAppBar(
-                        title = { Text("Configuración") },
-                        actions = {
-                            IconButton(onClick = {
-                                focusManager.clearFocus()
-                                UserActionTracker.trackAction("Guardar configuración")
-                                activeSession.isSaved = true
-                                onSave(activeSession.toAppConfig())
-                                Toast.makeText(context, "Configuración guardada", Toast.LENGTH_SHORT).show()
-                            }) {
-                                Icon(AppIcons.Save, contentDescription = "Guardar")
-                            }
-                            IconButton(onClick = {
-                                focusManager.clearFocus()
-                                UserActionTracker.trackAction("Cerrar configuración")
-                                if (hasChanges) {
-                                    showUnsavedDialog = true
-                                } else {
-                                    onClose()
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(Color.Black)
+                            .statusBarsPadding()
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(44.dp)
+                                .padding(horizontal = 16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = "Configuración",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = Color.White,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                IconButton(
+                                    onClick = {
+                                        focusManager.clearFocus()
+                                        UserActionTracker.trackAction("Guardar configuración")
+                                        activeSession.isSaved = true
+                                        onSave(activeSession.toAppConfig())
+                                        Toast.makeText(context, "Configuración guardada", Toast.LENGTH_SHORT).show()
+                                    },
+                                    modifier = Modifier.size(36.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = AppIcons.Save,
+                                        contentDescription = "Guardar",
+                                        tint = Color.White,
+                                        modifier = Modifier.size(20.dp)
+                                    )
                                 }
-                            }) {
-                                Icon(AppIcons.Close, contentDescription = "Cerrar")
+                                IconButton(
+                                    onClick = {
+                                        focusManager.clearFocus()
+                                        UserActionTracker.trackAction("Cerrar configuración")
+                                        if (hasChanges) {
+                                            showUnsavedDialog = true
+                                        } else {
+                                            onClose()
+                                        }
+                                    },
+                                    modifier = Modifier.size(36.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = AppIcons.Close,
+                                        contentDescription = "Cerrar",
+                                        tint = Color.White,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
                             }
                         }
-                    )
+                    }
                 }
             }
         ) { padding ->
@@ -291,6 +334,9 @@ fun ConfigurationScreen(
                         )
                     }
                     .padding(padding)
+                    .onGloballyPositioned { coordinates ->
+                        scrollContainerWindowY = coordinates.positionInWindow().y
+                    }
                     .imePadding()
                     .padding(16.dp)
                     .verticalScroll(scrollState),
@@ -909,13 +955,16 @@ fun ConfigurationScreen(
                     }
 
                     // Security / Password Protection
-                    val securityTitleBringIntoViewRequester = remember { BringIntoViewRequester() }
-                    Column(
-                        modifier = Modifier.bringIntoViewRequester(securityTitleBringIntoViewRequester)
-                    ) {
+                    Column {
                         HorizontalDivider()
                         Spacer(modifier = Modifier.height(16.dp))
-                        Text("Seguridad", style = MaterialTheme.typography.titleLarge)
+                        Text(
+                            "Seguridad",
+                            style = MaterialTheme.typography.titleLarge,
+                            modifier = Modifier.onGloballyPositioned { coordinates ->
+                                securityTitleWindowY = coordinates.positionInWindow().y
+                            }
+                        )
                         Spacer(modifier = Modifier.height(8.dp))
 
                         Row(
@@ -1200,8 +1249,10 @@ fun ConfigurationScreen(
                                                 confirmHasBeenFocused = false
                                                 confirmDebounceTriggered = false
                                                 coroutineScope.launch {
-                                                    delay(100.milliseconds)
-                                                    securityTitleBringIntoViewRequester.bringIntoView()
+                                                    delay(50.milliseconds)
+                                                    val deltaY = securityTitleWindowY - scrollContainerWindowY
+                                                    val targetScroll = (scrollState.value + deltaY).toInt().coerceAtLeast(0)
+                                                    scrollState.animateScrollTo(targetScroll)
                                                 }
                                             }
                                         }
