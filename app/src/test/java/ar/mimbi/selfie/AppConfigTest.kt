@@ -27,6 +27,8 @@ class AppConfigTest {
         assertEquals(CoverFit.STRETCH, config.coverFit)
         assertEquals(AppOrientation.PORTRAIT, config.appOrientation)
         assertTrue(config.allowMultipleCopies)
+        assertFalse(config.autoReturnToWelcome)
+        assertEquals(10, config.autoReturnSeconds)
     }
 
 }

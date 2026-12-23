@@ -116,6 +116,15 @@ fun ConfigurationScreen(
         }
     }
 
+    val autoReturnFocusRequester = remember { BringIntoViewRequester() }
+    var autoReturnFocused by remember { mutableStateOf(false) }
+
+    LaunchedEffect(isKeyboardVisible, autoReturnFocused) {
+        if (isKeyboardVisible && autoReturnFocused) {
+            autoReturnFocusRequester.bringIntoView()
+        }
+    }
+
     var nativeSizes by remember {
         mutableStateOf(CameraResolutionRepository.getNativeSizesCached() ?: NativeSizes(4.0f / 3.0f, emptyList()))
     }
@@ -950,6 +959,76 @@ fun ConfigurationScreen(
                                     Text("Impresión", fontWeight = FontWeight.Bold)
                                     Text("Configuración de impresora, plantillas y cola", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
+                            }
+                        }
+                    }
+
+                    // Auto Return to Welcome Screen
+                    Column {
+                        HorizontalDivider()
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Text(
+                            "Pantalla de bienvenida",
+                            style = MaterialTheme.typography.titleLarge
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    activeSession.autoReturnToWelcome = !activeSession.autoReturnToWelcome
+                                }
+                        ) {
+                            Switch(
+                                checked = activeSession.autoReturnToWelcome,
+                                onCheckedChange = { isChecked ->
+                                    activeSession.autoReturnToWelcome = isChecked
+                                }
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text("Volver a la pantalla de bienvenida automáticamente")
+                        }
+
+                        if (activeSession.autoReturnToWelcome) {
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(
+                                    text = "Tiempo (segundos)",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                OutlinedTextField(
+                                    value = activeSession.autoReturnSeconds,
+                                    onValueChange = { newValue ->
+                                        if (newValue.all { char -> char.isDigit() }) {
+                                            activeSession.autoReturnSeconds = newValue
+                                        }
+                                    },
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                    singleLine = true,
+                                    textStyle = LocalTextStyle.current.copy(textAlign = TextAlign.Center),
+                                    modifier = Modifier
+                                        .width(80.dp)
+                                        .bringIntoViewRequester(autoReturnFocusRequester)
+                                        .onFocusChanged { focusState ->
+                                            autoReturnFocused = focusState.isFocused
+                                            if (focusState.isFocused) {
+                                                coroutineScope.launch {
+                                                    autoReturnFocusRequester.bringIntoView()
+                                                }
+                                                if (activeSession.autoReturnSeconds == "0") {
+                                                    activeSession.autoReturnSeconds = ""
+                                                }
+                                            }
+                                        }
+                                )
                             }
                         }
                     }

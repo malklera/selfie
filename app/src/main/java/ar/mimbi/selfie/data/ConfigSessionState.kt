@@ -29,6 +29,8 @@ class ConfigSessionState(
     var maxPrintCount: String by mutableStateOf(this.initialConfig.maxPrintCount.toString())
     var printReq: Int by mutableIntStateOf(this.initialConfig.printReq)
     var allowMultipleCopies: Boolean by mutableStateOf(this.initialConfig.allowMultipleCopies)
+    var autoReturnToWelcome: Boolean by mutableStateOf(this.initialConfig.autoReturnToWelcome)
+    var autoReturnSeconds: String by mutableStateOf(this.initialConfig.autoReturnSeconds.toString())
     var isPasswordProtected: Boolean by mutableStateOf(this.initialConfig.isPasswordProtected)
     var passwordHash: String? by mutableStateOf(this.initialConfig.passwordHash)
     var passwordSalt: String? by mutableStateOf(this.initialConfig.passwordSalt)
@@ -40,6 +42,7 @@ class ConfigSessionState(
         if (isSaved) return false
         val finalCountdown = countdownSeconds.toIntOrNull() ?: initialConfig.countdownSeconds
         val finalMaxPrint = maxPrintCount.toIntOrNull() ?: initialConfig.maxPrintCount
+        val finalAutoReturnSeconds = autoReturnSeconds.toIntOrNull() ?: initialConfig.autoReturnSeconds
 
         return frontPath != initialConfig.frontPath ||
                 captureBoxPath != initialConfig.captureBoxPath ||
@@ -57,6 +60,9 @@ class ConfigSessionState(
                 maxPrintCount != initialConfig.maxPrintCount.toString() ||
                 printReq != initialConfig.printReq ||
                 allowMultipleCopies != initialConfig.allowMultipleCopies ||
+                autoReturnToWelcome != initialConfig.autoReturnToWelcome ||
+                finalAutoReturnSeconds != initialConfig.autoReturnSeconds ||
+                autoReturnSeconds != initialConfig.autoReturnSeconds.toString() ||
                 isPasswordProtected != initialConfig.isPasswordProtected ||
                 passwordHash != initialConfig.passwordHash ||
                 passwordSalt != initialConfig.passwordSalt ||
@@ -71,6 +77,7 @@ class ConfigSessionState(
         }
         val finalSeconds = countdownSeconds.toIntOrNull() ?: 3
         val finalMaxPrintCount = maxPrintCount.toIntOrNull() ?: 0
+        val finalAutoReturnSeconds = autoReturnSeconds.toIntOrNull() ?: 10
         return AppConfig(
             frontPath = frontPath,
             captureBoxPath = captureBoxPath,
@@ -86,6 +93,8 @@ class ConfigSessionState(
             maxPrintCount = finalMaxPrintCount,
             printReq = printReq,
             allowMultipleCopies = allowMultipleCopies,
+            autoReturnToWelcome = autoReturnToWelcome,
+            autoReturnSeconds = finalAutoReturnSeconds,
             isPasswordProtected = isPasswordProtected,
             passwordHash = passwordHash,
             passwordSalt = passwordSalt
@@ -153,6 +162,12 @@ object ConfigSessionManager {
             }
             if (sess.allowMultipleCopies == sess.initialConfig.allowMultipleCopies && sess.initialConfig.allowMultipleCopies != cfg.allowMultipleCopies) {
                 sess.allowMultipleCopies = cfg.allowMultipleCopies
+            }
+            if (sess.autoReturnToWelcome == sess.initialConfig.autoReturnToWelcome && sess.initialConfig.autoReturnToWelcome != cfg.autoReturnToWelcome) {
+                sess.autoReturnToWelcome = cfg.autoReturnToWelcome
+            }
+            if (sess.autoReturnSeconds == sess.initialConfig.autoReturnSeconds.toString() && sess.initialConfig.autoReturnSeconds != cfg.autoReturnSeconds) {
+                sess.autoReturnSeconds = cfg.autoReturnSeconds.toString()
             }
             if (sess.isPasswordProtected == sess.initialConfig.isPasswordProtected && sess.initialConfig.isPasswordProtected != cfg.isPasswordProtected) {
                 sess.isPasswordProtected = cfg.isPasswordProtected

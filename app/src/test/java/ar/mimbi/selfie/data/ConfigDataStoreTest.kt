@@ -55,6 +55,8 @@ class ConfigDataStoreTest {
         assertEquals(0, config.maxPrintCount)
         assertEquals(0, config.printReq)
         assertTrue(config.allowMultipleCopies)
+        assertFalse(config.autoReturnToWelcome)
+        assertEquals(10, config.autoReturnSeconds)
 
         assertNull(configDataStore.getActiveTemplateId())
         assertNull(configDataStore.activeTemplateIdFlow.first())
@@ -76,7 +78,9 @@ class ConfigDataStoreTest {
             showPrintButton = true,
             maxPrintCount = 10,
             printReq = 4,
-            allowMultipleCopies = false
+            allowMultipleCopies = false,
+            autoReturnToWelcome = true,
+            autoReturnSeconds = 15
         )
 
         configDataStore.saveConfig(initialConfig)
@@ -96,6 +100,8 @@ class ConfigDataStoreTest {
         assertEquals(10, loadedConfig.maxPrintCount)
         assertEquals(4, loadedConfig.printReq)
         assertFalse(loadedConfig.allowMultipleCopies)
+        assertTrue(loadedConfig.autoReturnToWelcome)
+        assertEquals(15, loadedConfig.autoReturnSeconds)
     }
 
     @Test

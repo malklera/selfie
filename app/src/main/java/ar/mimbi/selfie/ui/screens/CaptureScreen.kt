@@ -499,6 +499,24 @@ fun CaptureScreen(
             }
         }
 
+        // Auto-return to welcome screen after configured seconds when in CAPTURED state
+        LaunchedEffect(kioskState, config.autoReturnToWelcome, config.autoReturnSeconds) {
+            if (kioskState == KioskState.CAPTURED && config.autoReturnToWelcome && config.autoReturnSeconds > 0) {
+                delay((config.autoReturnSeconds * 1000L).milliseconds)
+                if (kioskState == KioskState.CAPTURED) {
+                    capturedBitmap?.let { old ->
+                        if (!old.isRecycled) old.recycle()
+                    }
+                    capturedBitmap = null
+                    capturedUriString = null
+                    isSaveFailed = false
+                    saveErrorMessage = null
+                    pendingPrintCopies = null
+                    kioskState = KioskState.WELCOME
+                }
+            }
+        }
+
         // LAYER 1: Permanent Camera Preview Feed & Capture Box Overlay
         // AndroidView(previewView) is ALWAYS present in composition so SurfaceView is NEVER destroyed.
         Box(

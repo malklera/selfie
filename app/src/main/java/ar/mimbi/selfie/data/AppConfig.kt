@@ -27,6 +27,8 @@ data class AppConfig(
     val maxPrintCount: Int = 0,
     val printReq: Int = 0,
     val allowMultipleCopies: Boolean = true,
+    val autoReturnToWelcome: Boolean = false,
+    val autoReturnSeconds: Int = 10,
     val isPasswordProtected: Boolean = false,
     val passwordHash: String? = null,
     val passwordSalt: String? = null

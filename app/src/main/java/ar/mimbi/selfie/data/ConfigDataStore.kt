@@ -41,6 +41,8 @@ class ConfigDataStore(
         val MAX_PRINT_COUNT: Preferences.Key<Int> = intPreferencesKey("max_print_count")
         val PRINT_REQ: Preferences.Key<Int> = intPreferencesKey("print_count")
         val ALLOW_MULTIPLE_COPIES: Preferences.Key<Boolean> = booleanPreferencesKey("allow_multiple_copies")
+        val AUTO_RETURN_TO_WELCOME: Preferences.Key<Boolean> = booleanPreferencesKey("auto_return_to_welcome")
+        val AUTO_RETURN_SECONDS: Preferences.Key<Int> = intPreferencesKey("auto_return_seconds")
         val ACTIVE_TEMPLATE_ID: Preferences.Key<Int> = intPreferencesKey("active_template_id")
         val IS_PASSWORD_PROTECTED: Preferences.Key<Boolean> = booleanPreferencesKey("is_password_protected")
         val PASSWORD_HASH: Preferences.Key<String> = stringPreferencesKey("password_hash")
@@ -102,6 +104,8 @@ class ConfigDataStore(
                 maxPrintCount = preferences[MAX_PRINT_COUNT] ?: 0,
                 printReq = preferences[PRINT_REQ] ?: 0,
                 allowMultipleCopies = preferences[ALLOW_MULTIPLE_COPIES] ?: true,
+                autoReturnToWelcome = preferences[AUTO_RETURN_TO_WELCOME] ?: false,
+                autoReturnSeconds = preferences[AUTO_RETURN_SECONDS] ?: 10,
                 isPasswordProtected = (preferences[IS_PASSWORD_PROTECTED] ?: false) && !preferences[PASSWORD_HASH].isNullOrEmpty(),
                 passwordHash = preferences[PASSWORD_HASH],
                 passwordSalt = preferences[PASSWORD_SALT]
@@ -139,6 +143,8 @@ class ConfigDataStore(
             preferences[MAX_PRINT_COUNT] = config.maxPrintCount
             preferences[PRINT_REQ] = config.printReq
             preferences[ALLOW_MULTIPLE_COPIES] = config.allowMultipleCopies
+            preferences[AUTO_RETURN_TO_WELCOME] = config.autoReturnToWelcome
+            preferences[AUTO_RETURN_SECONDS] = config.autoReturnSeconds
             preferences[IS_PASSWORD_PROTECTED] = config.isPasswordProtected && !config.passwordHash.isNullOrEmpty()
             if (config.passwordHash != null) {
                 preferences[PASSWORD_HASH] = config.passwordHash

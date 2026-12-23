@@ -55,7 +55,7 @@ KeePassXC.
 
 - [ ] Add support for other languages, began with english and portugues
 
-- [ ] Add toggle to go back to welcome screen automatically, allow to set the time in seconds. put it above the security section
+- [x] Add toggle to go back to welcome screen automatically, allow to set the time in seconds. put it above the security section
 
 - [x] Add option to cover or crop cover image like in decoration
 

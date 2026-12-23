@@ -49,6 +49,26 @@ class ConfigSessionStateTest {
     }
 
     @Test
+    fun testAutoReturnConfigChangesDetectedAndSaved() {
+        val initialConfig = AppConfig()
+        val session = ConfigSessionState(initialConfig, initialTemplateId = 1, defaultResKey = null)
+
+        assertFalse(session.autoReturnToWelcome)
+        assertEquals("10", session.autoReturnSeconds)
+        assertFalse(session.hasChanges())
+
+        session.autoReturnToWelcome = true
+        assertTrue(session.hasChanges())
+
+        session.autoReturnSeconds = "20"
+        assertTrue(session.hasChanges())
+
+        val updatedConfig = session.toAppConfig()
+        assertTrue(updatedConfig.autoReturnToWelcome)
+        assertEquals(20, updatedConfig.autoReturnSeconds)
+    }
+
+    @Test
     fun testPrintConfigChangesDetectedAndSavedInAppConfig() {
         val initialConfig = AppConfig(maxPrintCount = 5, printReq = 3)
         val session = ConfigSessionState(initialConfig, initialTemplateId = 1, defaultResKey = null)
