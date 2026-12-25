@@ -37,6 +37,8 @@ class ConfigDataStore(
         val DECORATION_FIT: Preferences.Key<String> = stringPreferencesKey("decoration_fit")
         val COVER_FIT: Preferences.Key<String> = stringPreferencesKey("cover_fit")
         val APP_ORIENTATION: Preferences.Key<String> = stringPreferencesKey("app_orientation")
+        val CAMERA_FACING: Preferences.Key<String> = stringPreferencesKey("camera_facing")
+        val SHOW_CAMERA_SWITCH_BUTTON: Preferences.Key<Boolean> = booleanPreferencesKey("show_camera_switch_button")
         val SHOW_PRINT_BUTTON: Preferences.Key<Boolean> = booleanPreferencesKey("show_print_button")
         val MAX_PRINT_COUNT: Preferences.Key<Int> = intPreferencesKey("max_print_count")
         val PRINT_REQ: Preferences.Key<Int> = intPreferencesKey("print_count")
@@ -89,6 +91,11 @@ class ConfigDataStore(
                 runCatching { AppOrientation.valueOf(it) }.getOrNull()
             } ?: AppOrientation.PORTRAIT
 
+            val cameraFacingStr = preferences[CAMERA_FACING]
+            val cameraFacing = cameraFacingStr?.let {
+                runCatching { CameraFacing.valueOf(it) }.getOrNull()
+            } ?: CameraFacing.FRONT
+
             AppConfig(
                 frontPath = preferences[FRONT_PATH],
                 captureBoxPath = preferences[CAPTURE_BOX_PATH],
@@ -100,6 +107,8 @@ class ConfigDataStore(
                 decorationFit = decorationFit,
                 coverFit = coverFit,
                 appOrientation = appOrientation,
+                cameraFacing = cameraFacing,
+                showCameraSwitchButton = preferences[SHOW_CAMERA_SWITCH_BUTTON] ?: false,
                 showPrintButton = preferences[SHOW_PRINT_BUTTON] ?: false,
                 maxPrintCount = preferences[MAX_PRINT_COUNT] ?: 0,
                 printReq = preferences[PRINT_REQ] ?: 0,
@@ -139,6 +148,8 @@ class ConfigDataStore(
             preferences[DECORATION_FIT] = config.decorationFit.name
             preferences[COVER_FIT] = config.coverFit.name
             preferences[APP_ORIENTATION] = config.appOrientation.name
+            preferences[CAMERA_FACING] = config.cameraFacing.name
+            preferences[SHOW_CAMERA_SWITCH_BUTTON] = config.showCameraSwitchButton
             preferences[SHOW_PRINT_BUTTON] = config.showPrintButton
             preferences[MAX_PRINT_COUNT] = config.maxPrintCount
             preferences[PRINT_REQ] = config.printReq

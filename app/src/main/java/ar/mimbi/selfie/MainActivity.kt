@@ -162,11 +162,12 @@ fun SelfieApp(configDataStore: ConfigDataStore) {
         }
     }
 
+    val currentFacing = ConfigSessionManager.configSession?.cameraFacing ?: config?.cameraFacing ?: ar.mimbi.selfie.data.CameraFacing.FRONT
     var nativeSizes by remember {
-        mutableStateOf(CameraResolutionRepository.getNativeSizesCached() ?: NativeSizes(4.0f / 3.0f, emptyList()))
+        mutableStateOf(CameraResolutionRepository.getNativeSizesCached(currentFacing) ?: NativeSizes(4.0f / 3.0f, emptyList()))
     }
-    LaunchedEffect(context) {
-        nativeSizes = CameraResolutionRepository.getNativeSizes(context)
+    LaunchedEffect(context, currentFacing) {
+        nativeSizes = CameraResolutionRepository.getNativeSizes(context, currentFacing)
     }
     val defaultResKey = remember(nativeSizes) { nativeSizes.sizes.firstOrNull()?.key }
 

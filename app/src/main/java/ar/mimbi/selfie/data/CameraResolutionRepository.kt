@@ -8,8 +8,8 @@ import kotlinx.coroutines.withContext
  * Interface for resolving camera native sizes and default resolutions.
  */
 interface CameraResolutionResolver {
-    fun getNativeSizes(context: Context): NativeSizes
-    fun getDefaultResolution(context: Context): CameraResolution?
+    fun getNativeSizes(context: Context, facing: CameraFacing = CameraFacing.FRONT): NativeSizes
+    fun getDefaultResolution(context: Context, facing: CameraFacing = CameraFacing.FRONT): CameraResolution?
 }
 
 typealias NativeSizeProvider = CameraResolutionResolver
@@ -18,24 +18,24 @@ typealias NativeSizeProvider = CameraResolutionResolver
  * Default implementation of [CameraResolutionResolver] delegating to [CameraResolutionHelper].
  */
 object DefaultCameraResolutionResolver : CameraResolutionResolver {
-    override fun getNativeSizes(context: Context): NativeSizes {
-        return CameraResolutionHelper.getNativeSizes(context)
+    override fun getNativeSizes(context: Context, facing: CameraFacing): NativeSizes {
+        return CameraResolutionHelper.getNativeSizes(context, facing)
     }
 
-    override fun getDefaultResolution(context: Context): CameraResolution? {
-        return CameraResolutionHelper.getDefaultResolution(context)
+    override fun getDefaultResolution(context: Context, facing: CameraFacing): CameraResolution? {
+        return CameraResolutionHelper.getDefaultResolution(context, facing)
     }
 }
 
 /**
  * Repository for accessing camera resolution information.
  * Offloads camera service binder calls to [Dispatchers.IO] and caches
- * the resulting [NativeSizes] in memory to prevent main-thread binder IPC calls.
+ * the resulting [NativeSizes] per camera facing in memory to prevent main-thread binder IPC calls.
  */
 object CameraResolutionRepository {
 
     @Volatile
-    private var cachedNativeSizes: NativeSizes? = null
+    private var cachedNativeSizesMap: MutableMap<CameraFacing, NativeSizes> = java.util.concurrent.ConcurrentHashMap()
 
     @Volatile
     private var resolver: CameraResolutionResolver = DefaultCameraResolutionResolver
@@ -52,36 +52,38 @@ object CameraResolutionRepository {
      * Resets state and resolver back to defaults for testing.
      */
     fun resetForTesting() {
-        cachedNativeSizes = null
+        cachedNativeSizesMap.clear()
         resolver = DefaultCameraResolutionResolver
     }
 
     /**
-     * Retrieves the front camera's native resolutions on [Dispatchers.IO].
+     * Retrieves the specified camera's native resolutions on [Dispatchers.IO].
      * Returns the cached value if already fetched.
      */
     suspend fun getNativeSizes(
-        context: Context
+        context: Context,
+        facing: CameraFacing = CameraFacing.FRONT
     ): NativeSizes = withContext(Dispatchers.IO) {
-        cachedNativeSizes?.let { return@withContext it }
-        val sizes = resolver.getNativeSizes(context)
-        cachedNativeSizes = sizes
+        cachedNativeSizesMap[facing]?.let { return@withContext it }
+        val sizes = resolver.getNativeSizes(context, facing)
+        cachedNativeSizesMap[facing] = sizes
         sizes
     }
 
     /**
      * Returns the in-memory cached [NativeSizes] if available, or null if not yet loaded.
      */
-    fun getNativeSizesCached(): NativeSizes? = cachedNativeSizes
+    fun getNativeSizesCached(facing: CameraFacing = CameraFacing.FRONT): NativeSizes? = cachedNativeSizesMap[facing]
 
     /**
      * Retrieves the maximum supported camera resolution on [Dispatchers.IO].
      */
     suspend fun getMaxResolution(
-        context: Context
+        context: Context,
+        facing: CameraFacing = CameraFacing.FRONT
     ): CameraResolution? = withContext(Dispatchers.IO) {
-        val native = getNativeSizes(context)
-        native.sizes.firstOrNull() ?: resolver.getDefaultResolution(context)
+        val native = getNativeSizes(context, facing)
+        native.sizes.firstOrNull() ?: resolver.getDefaultResolution(context, facing)
     }
 
     /**
@@ -89,16 +91,17 @@ object CameraResolutionRepository {
      * or null if not yet loaded.
      */
     fun getMaxResolutionCached(
-        context: Context
+        context: Context,
+        facing: CameraFacing = CameraFacing.FRONT
     ): CameraResolution? {
-        return cachedNativeSizes?.sizes?.firstOrNull() ?: resolver.getDefaultResolution(context)
+        return cachedNativeSizesMap[facing]?.sizes?.firstOrNull() ?: resolver.getDefaultResolution(context, facing)
     }
 
     /**
      * Clears the in-memory cache.
      */
     fun clearCache() {
-        cachedNativeSizes = null
+        cachedNativeSizesMap.clear()
     }
 }
 

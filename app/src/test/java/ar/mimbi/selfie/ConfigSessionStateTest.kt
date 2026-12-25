@@ -215,6 +215,18 @@ class ConfigSessionStateTest {
         session.appOrientation = AppOrientation.PORTRAIT
         assertFalse(session.hasChanges())
 
+        // cameraFacing
+        session.cameraFacing = ar.mimbi.selfie.data.CameraFacing.BACK
+        assertTrue(session.hasChanges())
+        session.cameraFacing = ar.mimbi.selfie.data.CameraFacing.FRONT
+        assertFalse(session.hasChanges())
+
+        // showCameraSwitchButton
+        session.showCameraSwitchButton = true
+        assertTrue(session.hasChanges())
+        session.showCameraSwitchButton = false
+        assertFalse(session.hasChanges())
+
         // showPrintButton
         session.showPrintButton = true
         assertTrue(session.hasChanges())
@@ -303,6 +315,8 @@ class ConfigSessionStateTest {
         session.decorationFit = DecorationFit.COVER
         session.coverFit = CoverFit.COVER
         session.appOrientation = AppOrientation.LANDSCAPE
+        session.cameraFacing = ar.mimbi.selfie.data.CameraFacing.BACK
+        session.showCameraSwitchButton = true
         session.showPrintButton = true
         session.maxPrintCount = "15"
         session.printReq = 3
@@ -320,6 +334,8 @@ class ConfigSessionStateTest {
         assertEquals(DecorationFit.COVER, exportedConfig.decorationFit)
         assertEquals(CoverFit.COVER, exportedConfig.coverFit)
         assertEquals(AppOrientation.LANDSCAPE, exportedConfig.appOrientation)
+        assertEquals(ar.mimbi.selfie.data.CameraFacing.BACK, exportedConfig.cameraFacing)
+        assertTrue(exportedConfig.showCameraSwitchButton)
         assertTrue(exportedConfig.showPrintButton)
         assertEquals(15, exportedConfig.maxPrintCount)
         assertEquals(3, exportedConfig.printReq)

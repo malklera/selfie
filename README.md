@@ -43,7 +43,9 @@ KeePassXC.
 
 ## TODO
 
-- [ ] Add support for use of frontal camera.
+- [x] Add support for use of frontal camera.
+
+- [ ] Add a new entry for the border decoration, so you can have different files for frontal/back camera, because of the difference in resolution, is this needed? the aspect ratio should be the same, check the config first
 
 - [x] Add an option to directly send to print only one copy without user input, just a toast indicating that it was send
 

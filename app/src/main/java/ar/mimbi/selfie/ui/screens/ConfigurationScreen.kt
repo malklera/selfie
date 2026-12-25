@@ -57,6 +57,7 @@ import ar.mimbi.selfie.findActivity
 import ar.mimbi.selfie.util.PasswordUtils
 import ar.mimbi.selfie.data.AppConfig
 import ar.mimbi.selfie.data.AppOrientation
+import ar.mimbi.selfie.data.CameraFacing
 import ar.mimbi.selfie.data.CameraResolution
 import ar.mimbi.selfie.data.CameraResolutionHelper
 import ar.mimbi.selfie.data.CameraResolutionRepository
@@ -125,16 +126,21 @@ fun ConfigurationScreen(
         }
     }
 
-    var nativeSizes by remember {
-        mutableStateOf(CameraResolutionRepository.getNativeSizesCached() ?: NativeSizes(4.0f / 3.0f, emptyList()))
-    }
-    LaunchedEffect(context) {
-        nativeSizes = CameraResolutionRepository.getNativeSizes(context)
-    }
-    val defaultResKey = remember(nativeSizes) { nativeSizes.sizes.firstOrNull()?.key }
-
     val activeSession = session ?: remember(initialConfig) {
-        ConfigSessionState(initialConfig, 0, defaultResKey)
+        ConfigSessionState(initialConfig, 0, null)
+    }
+
+    var nativeSizes by remember {
+        mutableStateOf(CameraResolutionRepository.getNativeSizesCached(activeSession.cameraFacing) ?: NativeSizes(4.0f / 3.0f, emptyList()))
+    }
+    LaunchedEffect(context, activeSession.cameraFacing) {
+        nativeSizes = CameraResolutionRepository.getNativeSizes(context, activeSession.cameraFacing)
+    }
+
+    LaunchedEffect(activeSession.cameraFacing, nativeSizes) {
+        if (nativeSizes.sizes.isNotEmpty() && nativeSizes.sizes.none { it.key == activeSession.pictureResolution }) {
+            activeSession.pictureResolution = nativeSizes.sizes.firstOrNull()?.key
+        }
     }
 
     DisposableEffect(activeSession.appOrientation) {
@@ -600,6 +606,74 @@ fun ConfigurationScreen(
                                     softWrap = false
                                 )
                             }
+                        }
+                    }
+
+                    // Camera selection
+                    Column {
+                        HorizontalDivider()
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Text("Cámara", style = MaterialTheme.typography.titleLarge)
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            RadioButton(
+                                selected = activeSession.cameraFacing == CameraFacing.FRONT,
+                                onClick = {
+                                    UserActionTracker.trackAction("Cámara: Frontal (Selfie)")
+                                    activeSession.cameraFacing = CameraFacing.FRONT
+                                }
+                            )
+                            Text(
+                                "Frontal (Selfie)",
+                                Modifier.clickable {
+                                    UserActionTracker.trackAction("Cámara: Frontal (Selfie)")
+                                    activeSession.cameraFacing = CameraFacing.FRONT
+                                }
+                            )
+                        }
+
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            RadioButton(
+                                selected = activeSession.cameraFacing == CameraFacing.BACK,
+                                onClick = {
+                                    UserActionTracker.trackAction("Cámara: Principal (Trasera)")
+                                    activeSession.cameraFacing = CameraFacing.BACK
+                                }
+                            )
+                            Text(
+                                "Principal (Trasera)",
+                                Modifier.clickable {
+                                    UserActionTracker.trackAction("Cámara: Principal (Trasera)")
+                                    activeSession.cameraFacing = CameraFacing.BACK
+                                }
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    val newValue = !activeSession.showCameraSwitchButton
+                                    activeSession.showCameraSwitchButton = newValue
+                                    UserActionTracker.trackAction("Mostrar botón cambiar cámara: $newValue")
+                                }
+                        ) {
+                            Switch(
+                                checked = activeSession.showCameraSwitchButton,
+                                onCheckedChange = { checked ->
+                                    activeSession.showCameraSwitchButton = checked
+                                    UserActionTracker.trackAction("Mostrar botón cambiar cámara: $checked")
+                                }
+                            )
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Text(
+                                text = "Mostrar botón de cambiar cámara en pantalla de bienvenida",
+                                style = MaterialTheme.typography.bodyMedium
+                            )
                         }
                     }
 

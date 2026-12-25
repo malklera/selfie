@@ -25,6 +25,8 @@ class ConfigSessionState(
     var decorationFit: DecorationFit by mutableStateOf(this.initialConfig.decorationFit)
     var coverFit: CoverFit by mutableStateOf(this.initialConfig.coverFit)
     var appOrientation: AppOrientation by mutableStateOf(this.initialConfig.appOrientation)
+    var cameraFacing: CameraFacing by mutableStateOf(this.initialConfig.cameraFacing)
+    var showCameraSwitchButton: Boolean by mutableStateOf(this.initialConfig.showCameraSwitchButton)
     var showPrintButton: Boolean by mutableStateOf(this.initialConfig.showPrintButton)
     var maxPrintCount: String by mutableStateOf(this.initialConfig.maxPrintCount.toString())
     var printReq: Int by mutableIntStateOf(this.initialConfig.printReq)
@@ -55,6 +57,8 @@ class ConfigSessionState(
                 decorationFit != initialConfig.decorationFit ||
                 coverFit != initialConfig.coverFit ||
                 appOrientation != initialConfig.appOrientation ||
+                cameraFacing != initialConfig.cameraFacing ||
+                showCameraSwitchButton != initialConfig.showCameraSwitchButton ||
                 showPrintButton != initialConfig.showPrintButton ||
                 finalMaxPrint != initialConfig.maxPrintCount ||
                 maxPrintCount != initialConfig.maxPrintCount.toString() ||
@@ -89,6 +93,8 @@ class ConfigSessionState(
             decorationFit = decorationFit,
             coverFit = coverFit,
             appOrientation = appOrientation,
+            cameraFacing = cameraFacing,
+            showCameraSwitchButton = showCameraSwitchButton,
             showPrintButton = showPrintButton,
             maxPrintCount = finalMaxPrintCount,
             printReq = printReq,
@@ -150,6 +156,12 @@ object ConfigSessionManager {
             }
             if (sess.appOrientation == sess.initialConfig.appOrientation && sess.initialConfig.appOrientation != cfg.appOrientation) {
                 sess.appOrientation = cfg.appOrientation
+            }
+            if (sess.cameraFacing == sess.initialConfig.cameraFacing && sess.initialConfig.cameraFacing != cfg.cameraFacing) {
+                sess.cameraFacing = cfg.cameraFacing
+            }
+            if (sess.showCameraSwitchButton == sess.initialConfig.showCameraSwitchButton && sess.initialConfig.showCameraSwitchButton != cfg.showCameraSwitchButton) {
+                sess.showCameraSwitchButton = cfg.showCameraSwitchButton
             }
             if (sess.showPrintButton == sess.initialConfig.showPrintButton && sess.initialConfig.showPrintButton != cfg.showPrintButton) {
                 sess.showPrintButton = cfg.showPrintButton

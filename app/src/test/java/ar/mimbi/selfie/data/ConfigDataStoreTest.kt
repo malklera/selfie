@@ -51,6 +51,8 @@ class ConfigDataStoreTest {
         assertEquals(DecorationFit.STRETCH, config.decorationFit)
         assertEquals(CoverFit.STRETCH, config.coverFit)
         assertEquals(AppOrientation.PORTRAIT, config.appOrientation)
+        assertEquals(CameraFacing.FRONT, config.cameraFacing)
+        assertFalse(config.showCameraSwitchButton)
         assertFalse(config.showPrintButton)
         assertEquals(0, config.maxPrintCount)
         assertEquals(0, config.printReq)
@@ -75,6 +77,8 @@ class ConfigDataStoreTest {
             decorationFit = DecorationFit.COVER,
             coverFit = CoverFit.COVER,
             appOrientation = AppOrientation.LANDSCAPE,
+            cameraFacing = CameraFacing.BACK,
+            showCameraSwitchButton = true,
             showPrintButton = true,
             maxPrintCount = 10,
             printReq = 4,
@@ -96,6 +100,8 @@ class ConfigDataStoreTest {
         assertEquals(DecorationFit.COVER, loadedConfig.decorationFit)
         assertEquals(CoverFit.COVER, loadedConfig.coverFit)
         assertEquals(AppOrientation.LANDSCAPE, loadedConfig.appOrientation)
+        assertEquals(CameraFacing.BACK, loadedConfig.cameraFacing)
+        assertTrue(loadedConfig.showCameraSwitchButton)
         assertTrue(loadedConfig.showPrintButton)
         assertEquals(10, loadedConfig.maxPrintCount)
         assertEquals(4, loadedConfig.printReq)

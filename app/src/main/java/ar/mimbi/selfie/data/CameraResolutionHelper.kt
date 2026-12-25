@@ -60,7 +60,9 @@ object CameraResolutionHelper {
     }
 
     fun getNativeSizes(
-        context: Context): NativeSizes {
+        context: Context,
+        facing: CameraFacing = CameraFacing.FRONT
+    ): NativeSizes {
         try {
             val cameraManager = context.getSystemService(Context.CAMERA_SERVICE) as? CameraManager
                 ?: return NativeSizes(4.0f / 3.0f, emptyList())
@@ -68,11 +70,17 @@ object CameraResolutionHelper {
             val cameraIdList = cameraManager.cameraIdList
             if (cameraIdList.isEmpty()) return NativeSizes(4.0f / 3.0f, emptyList())
 
+            val targetLensFacing = if (facing == CameraFacing.BACK) {
+                CameraCharacteristics.LENS_FACING_BACK
+            } else {
+                CameraCharacteristics.LENS_FACING_FRONT
+            }
+
             var selectedCameraId: String? = null
             for (id in cameraIdList) {
                 val chars = cameraManager.getCameraCharacteristics(id)
-                val facing = chars.get(CameraCharacteristics.LENS_FACING)
-                if (facing == CameraCharacteristics.LENS_FACING_FRONT) {
+                val lens = chars.get(CameraCharacteristics.LENS_FACING)
+                if (lens == targetLensFacing) {
                     selectedCameraId = id
                     break
                 }
@@ -111,7 +119,9 @@ object CameraResolutionHelper {
     }
 
     private fun getSupportedResolutions(
-        context: Context): Pair<List<CameraResolution>, List<CameraResolution>> {
+        context: Context,
+        facing: CameraFacing = CameraFacing.FRONT
+    ): Pair<List<CameraResolution>, List<CameraResolution>> {
         try {
             val cameraManager = context.getSystemService(Context.CAMERA_SERVICE) as? CameraManager
                 ?: return Pair(emptyList(), emptyList())
@@ -119,11 +129,17 @@ object CameraResolutionHelper {
             val cameraIdList = cameraManager.cameraIdList
             if (cameraIdList.isEmpty()) return Pair(emptyList(), emptyList())
 
+            val targetLensFacing = if (facing == CameraFacing.BACK) {
+                CameraCharacteristics.LENS_FACING_BACK
+            } else {
+                CameraCharacteristics.LENS_FACING_FRONT
+            }
+
             var selectedCameraId: String? = null
             for (id in cameraIdList) {
                 val chars = cameraManager.getCameraCharacteristics(id)
-                val facing = chars.get(CameraCharacteristics.LENS_FACING)
-                if (facing == CameraCharacteristics.LENS_FACING_FRONT) {
+                val lens = chars.get(CameraCharacteristics.LENS_FACING)
+                if (lens == targetLensFacing) {
                     selectedCameraId = id
                     break
                 }
@@ -167,8 +183,10 @@ object CameraResolutionHelper {
     }
 
     fun getDefaultResolution(
-        context: Context): CameraResolution? {
-        val (list9To16, list3To4) = getSupportedResolutions(context)
+        context: Context,
+        facing: CameraFacing = CameraFacing.FRONT
+    ): CameraResolution? {
+        val (list9To16, list3To4) = getSupportedResolutions(context, facing)
         return list9To16.firstOrNull() ?: list3To4.firstOrNull()
     }
 

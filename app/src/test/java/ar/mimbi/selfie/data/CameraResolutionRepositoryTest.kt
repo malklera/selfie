@@ -121,8 +121,27 @@ class CameraResolutionRepositoryTest {
         assertEquals(1, fakeResolver.getDefaultResolutionCallCount)
     }
 
+    @Test
+    fun testCachePerCameraFacing() = runBlocking {
+        val frontSizes = NativeSizes(4.0f / 3.0f, listOf(CameraResolution(1920, 1080)))
+        val backSizes = NativeSizes(4.0f / 3.0f, listOf(CameraResolution(3840, 2160)))
+
+        fakeResolver.frontNativeSizesToReturn = frontSizes
+        fakeResolver.backNativeSizesToReturn = backSizes
+
+        val loadedFront = CameraResolutionRepository.getNativeSizes(context, CameraFacing.FRONT)
+        val loadedBack = CameraResolutionRepository.getNativeSizes(context, CameraFacing.BACK)
+
+        assertEquals(frontSizes, loadedFront)
+        assertEquals(backSizes, loadedBack)
+        assertEquals(frontSizes, CameraResolutionRepository.getNativeSizesCached(CameraFacing.FRONT))
+        assertEquals(backSizes, CameraResolutionRepository.getNativeSizesCached(CameraFacing.BACK))
+    }
+
     private class FakeCameraResolutionResolver(
         var nativeSizesToReturn: NativeSizes = NativeSizes(4.0f / 3.0f, emptyList()),
+        var frontNativeSizesToReturn: NativeSizes? = null,
+        var backNativeSizesToReturn: NativeSizes? = null,
         var defaultResolutionToReturn: CameraResolution? = null
     ) : CameraResolutionResolver {
 
@@ -132,12 +151,15 @@ class CameraResolutionRepositoryTest {
         var getDefaultResolutionCallCount: Int = 0
             private set
 
-        override fun getNativeSizes(context: Context): NativeSizes {
+        override fun getNativeSizes(context: Context, facing: CameraFacing): NativeSizes {
             getNativeSizesCallCount++
-            return nativeSizesToReturn
+            return when (facing) {
+                CameraFacing.FRONT -> frontNativeSizesToReturn ?: nativeSizesToReturn
+                CameraFacing.BACK -> backNativeSizesToReturn ?: nativeSizesToReturn
+            }
         }
 
-        override fun getDefaultResolution(context: Context): CameraResolution? {
+        override fun getDefaultResolution(context: Context, facing: CameraFacing): CameraResolution? {
             getDefaultResolutionCallCount++
             return defaultResolutionToReturn
         }

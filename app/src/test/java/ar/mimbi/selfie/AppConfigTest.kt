@@ -26,6 +26,8 @@ class AppConfigTest {
         assertEquals(DecorationFit.STRETCH, config.decorationFit)
         assertEquals(CoverFit.STRETCH, config.coverFit)
         assertEquals(AppOrientation.PORTRAIT, config.appOrientation)
+        assertEquals(ar.mimbi.selfie.data.CameraFacing.FRONT, config.cameraFacing)
+        assertFalse(config.showCameraSwitchButton)
         assertTrue(config.allowMultipleCopies)
         assertFalse(config.autoReturnToWelcome)
         assertEquals(10, config.autoReturnSeconds)

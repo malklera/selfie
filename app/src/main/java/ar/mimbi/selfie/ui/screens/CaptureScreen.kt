@@ -69,6 +69,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.annotation.VisibleForTesting
 import ar.mimbi.selfie.data.AppConfig
+import ar.mimbi.selfie.data.CameraFacing
 import ar.mimbi.selfie.data.CameraResolutionHelper
 import ar.mimbi.selfie.data.CameraResolutionRepository
 import ar.mimbi.selfie.data.CoverFit
@@ -78,6 +79,7 @@ import ar.mimbi.selfie.data.FixedAspect
 import ar.mimbi.selfie.data.ImageGeometryHelper
 import ar.mimbi.selfie.data.PreviewFit
 import ar.mimbi.selfie.data.UserActionTracker
+import ar.mimbi.selfie.ui.icons.AppIcons
 import ar.mimbi.selfie.ui.components.PasswordPromptDialog
 import ar.mimbi.selfie.ui.components.SecretSettingsButton
 import ar.mimbi.selfie.ui.components.showErrorToast
@@ -170,17 +172,20 @@ fun CaptureScreen(
 
     val saveMutex = remember { Mutex() }
 
-    var selectedResolution by remember(config.inputResolution) {
+    var activeCameraFacing by remember(config.cameraFacing) {
+        mutableStateOf(config.cameraFacing)
+    }
+
+    var selectedResolution by remember(config.inputResolution, activeCameraFacing) {
         mutableStateOf(
             CameraResolutionHelper.parseResolution(config.inputResolution)
-                ?: CameraResolutionRepository.getMaxResolutionCached(context)
+                ?: CameraResolutionRepository.getMaxResolutionCached(context, activeCameraFacing)
         )
     }
 
-    LaunchedEffect(config.inputResolution, context) {
-        if (selectedResolution == null) {
-            selectedResolution = CameraResolutionRepository.getMaxResolution(context)
-        }
+    LaunchedEffect(config.inputResolution, activeCameraFacing, context) {
+        selectedResolution = CameraResolutionHelper.parseResolution(config.inputResolution)
+            ?: CameraResolutionRepository.getMaxResolution(context, activeCameraFacing)
     }
 
     var realSensorSize by remember { mutableStateOf<Size?>(null) }
@@ -292,7 +297,7 @@ fun CaptureScreen(
     // Observe display/configuration changes and update camera target rotations
 
     // Bind CameraX Use Cases (runs upon composition, streams in background behind Welcome screen)
-    LaunchedEffect(cameraGranted, selectedResolution, lifecycleOwner) {
+    LaunchedEffect(cameraGranted, selectedResolution, activeCameraFacing, lifecycleOwner) {
         if (!cameraGranted) return@LaunchedEffect
 
         val cameraProviderFuture = ProcessCameraProvider.getInstance(context)
@@ -330,7 +335,11 @@ fun CaptureScreen(
                 }
             boundPreview = preview
 
-            val cameraSelector = CameraSelector.DEFAULT_FRONT_CAMERA
+            val cameraSelector = if (activeCameraFacing == CameraFacing.BACK) {
+                CameraSelector.DEFAULT_BACK_CAMERA
+            } else {
+                CameraSelector.DEFAULT_FRONT_CAMERA
+            }
 
             try {
                 cameraProvider.unbindAll()
@@ -445,6 +454,7 @@ fun CaptureScreen(
                     executor = cameraExecutor,
                     scope = scope,
                     saveMutex = saveMutex,
+                    cameraFacing = activeCameraFacing,
                     onPhotoProcessed = { bitmap ->
                         ContextCompat.getMainExecutor(context).execute {
                             capturedBitmap?.let { old ->
@@ -600,6 +610,33 @@ fun CaptureScreen(
                     KioskDefaultMessage()
                     LaunchedEffect(Unit) {
                         onImageReady()
+                    }
+                }
+
+                if (config.showCameraSwitchButton) {
+                    FilledIconButton(
+                        onClick = {
+                            val newFacing = if (activeCameraFacing == CameraFacing.FRONT) {
+                                CameraFacing.BACK
+                            } else {
+                                CameraFacing.FRONT
+                            }
+                            activeCameraFacing = newFacing
+                            UserActionTracker.trackAction("Cambiar cámara a: ${newFacing.name}")
+                        },
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .statusBarsPadding()
+                            .padding(16.dp),
+                        colors = IconButtonDefaults.filledIconButtonColors(
+                            containerColor = Color.Black.copy(alpha = 0.6f),
+                            contentColor = Color.White
+                        )
+                    ) {
+                        Icon(
+                            AppIcons.Refresh,
+                            contentDescription = "Cambiar cámara"
+                        )
                     }
                 }
 
@@ -1126,7 +1163,8 @@ private fun loadProcessAndDecorateImageProxy(
     fixedAspect: FixedAspect,
     screenAspect: Float,
     decorationFit: DecorationFit,
-    overlay: Bitmap? = null
+    overlay: Bitmap? = null,
+    cameraFacing: CameraFacing = CameraFacing.FRONT
 ): ProcessedImageResult? {
     try {
         val buffer = imageProxy.planes[0].buffer
@@ -1176,9 +1214,11 @@ private fun loadProcessAndDecorateImageProxy(
         val orientedWidth = orientedBounds.width().roundToInt()
         val orientedHeight = orientedBounds.height().roundToInt()
 
-        // Front camera mirroring around center
+        // Mirroring around center for front camera only
         val totalTransform = Matrix(orientMatrix)
-        totalTransform.postScale(-1f, 1f, orientedWidth / 2f, orientedHeight / 2f)
+        if (cameraFacing == CameraFacing.FRONT) {
+            totalTransform.postScale(-1f, 1f, orientedWidth / 2f, orientedHeight / 2f)
+        }
 
         val outputRegion = ImageGeometryHelper.calculateOutputRegion(
             frameW = orientedWidth,
@@ -1261,6 +1301,7 @@ private fun takePhoto(
     executor: Executor,
     scope: kotlinx.coroutines.CoroutineScope,
     saveMutex: Mutex,
+    cameraFacing: CameraFacing = CameraFacing.FRONT,
     onPhotoProcessed: (Bitmap) -> Unit,
     onPhotoSaved: (Uri) -> Unit,
     onSaveFailed: (String) -> Unit,
@@ -1286,7 +1327,8 @@ private fun takePhoto(
                         fixedAspect = fixedAspect,
                         screenAspect = screenAspect,
                         decorationFit = decorationFit,
-                        overlay = captureBoxBitmap
+                        overlay = captureBoxBitmap,
+                        cameraFacing = cameraFacing
                     )
                     image.close()
 

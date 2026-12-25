@@ -12,6 +12,9 @@ enum class AppOrientation {
 PORTRAIT,
 LANDSCAPE,
 AUTO }
+enum class CameraFacing {
+FRONT,
+BACK }
 data class AppConfig(
     val frontPath: String? = null,
     val captureBoxPath: String? = null,
@@ -23,6 +26,8 @@ data class AppConfig(
     val decorationFit: DecorationFit = DecorationFit.STRETCH,
     val coverFit: CoverFit = CoverFit.STRETCH,
     val appOrientation: AppOrientation = AppOrientation.PORTRAIT,
+    val cameraFacing: CameraFacing = CameraFacing.FRONT,
+    val showCameraSwitchButton: Boolean = false,
     val showPrintButton: Boolean = false,
     val maxPrintCount: Int = 0,
     val printReq: Int = 0,
