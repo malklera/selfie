@@ -1,12 +1,23 @@
 package ar.mimbi.selfie.printing.model
 
+import android.content.Context
 import android.print.PrintAttributes
+import androidx.annotation.StringRes
+import ar.mimbi.selfie.R
 
 enum class ColorMode(
-    val label: String
+    @param:StringRes val labelRes: Int
 ) {
-    COLOR("Color"),
-    GREYSCALE("Escala de Grises");
+    COLOR(R.string.color_mode_color),
+    GREYSCALE(R.string.color_mode_greyscale);
+
+    fun getLabel(context: Context): String = context.getString(labelRes)
+
+    val label: String
+        get() = when (this) {
+            COLOR -> "Color"
+            GREYSCALE -> "Escala de Grises"
+        }
 
     fun toAndroidColorMode(): Int {
         return when (this) {
@@ -17,7 +28,8 @@ enum class ColorMode(
 
     companion object {
         fun fromString(
-            name: String?): ColorMode {
+            name: String?
+        ): ColorMode {
             if (name.isNullOrBlank()) return COLOR
             return try {
                 valueOf(name.uppercase())

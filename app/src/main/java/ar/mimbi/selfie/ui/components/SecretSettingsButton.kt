@@ -1,6 +1,7 @@
 package ar.mimbi.selfie.ui.components
 
 import androidx.compose.foundation.layout.size
+import ar.mimbi.selfie.R
 import ar.mimbi.selfie.ui.icons.AppIcons
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -14,6 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
@@ -61,7 +63,7 @@ fun SecretSettingsButton(
     ) {
         Icon(
             imageVector = AppIcons.Settings,
-            contentDescription = "Configuración",
+            contentDescription = stringResource(R.string.secret_settings_content_desc),
             tint = Color.White.copy(alpha = 0.2f),
             modifier = Modifier.size(43.dp)
         )

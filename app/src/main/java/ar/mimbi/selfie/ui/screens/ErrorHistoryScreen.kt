@@ -3,6 +3,7 @@ package ar.mimbi.selfie.ui.screens
 import android.content.ClipData
 import android.os.Build
 import android.widget.Toast
+import ar.mimbi.selfie.R
 import ar.mimbi.selfie.ui.components.showErrorToast
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -14,6 +15,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -48,10 +50,10 @@ fun ErrorHistoryScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Historial de Errores") },
+                title = { Text(stringResource(R.string.error_history_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(AppIcons.ArrowBack, contentDescription = "Atrás")
+                        Icon(AppIcons.ArrowBack, contentDescription = stringResource(R.string.btn_back_alt))
                     }
                 },
                 actions = {
@@ -65,7 +67,7 @@ fun ErrorHistoryScreen(
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Borrar logs")
+                            Text(stringResource(R.string.error_history_clear_logs))
                         }
                     }
                 }
@@ -75,8 +77,8 @@ fun ErrorHistoryScreen(
         if (showClearConfirmDialog) {
             AlertDialog(
                 onDismissRequest = { showClearConfirmDialog = false },
-                title = { Text("Borrar historial de errores") },
-                text = { Text("¿Está seguro de que desea eliminar todos los registros de error?") },
+                title = { Text(stringResource(R.string.error_history_dialog_title)) },
+                text = { Text(stringResource(R.string.error_history_dialog_text)) },
                 confirmButton = {
                     TextButton(
                         onClick = {
@@ -86,26 +88,26 @@ fun ErrorHistoryScreen(
                                     withContext(Dispatchers.IO) {
                                         database.errorLogDao().clearAll()
                                     }
-                                    Toast.makeText(context, "Historial borrado", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context, R.string.error_history_cleared_toast, Toast.LENGTH_SHORT).show()
                                 } catch (_: Exception) {
-                                    showErrorToast(context, "Error al borrar historial", isLongDuration = false)
+                                    showErrorToast(context, context.getString(R.string.error_history_clear_failed_toast), isLongDuration = false)
                                 }
                             }
                         }
                     ) {
-                        Text("Borrar", color = MaterialTheme.colorScheme.error)
+                        Text(stringResource(R.string.btn_delete), color = MaterialTheme.colorScheme.error)
                     }
                 },
                 dismissButton = {
                     TextButton(onClick = { showClearConfirmDialog = false }) {
-                        Text("Cancelar")
+                        Text(stringResource(R.string.btn_cancel))
                     }
                 }
             )
         }
         if (logs.isEmpty()) {
             Box(modifier = Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-                Text("No hay errores registrados", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(R.string.error_history_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         } else {
             LazyColumn(
@@ -151,7 +153,7 @@ fun ErrorLogItem(
                             val clip = ClipData.newPlainText("Error Log", formatLogForCopy(log, dateString))
                             clipboard.setClipEntry(androidx.compose.ui.platform.ClipEntry(clip))
                             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-                                Toast.makeText(context, "Copiado al portapapeles", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, context.getString(R.string.copied_to_clipboard), Toast.LENGTH_SHORT).show()
                             }
                         }
                     },
@@ -159,7 +161,7 @@ fun ErrorLogItem(
                 ) {
                     Icon(
                         AppIcons.ContentCopy,
-                        contentDescription = "Copiar",
+                        contentDescription = stringResource(R.string.btn_copy),
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(16.dp)
                     )
@@ -179,9 +181,9 @@ fun ErrorLogItem(
                     
                     Spacer(modifier = Modifier.height(8.dp))
                     
-                    DetailLine("Commit:", log.buildCommit)
-                    DetailLine("Pantalla:", log.screen)
-                    DetailLine("Última Acción:", log.lastAction)
+                    DetailLine(stringResource(R.string.error_history_detail_commit), log.buildCommit)
+                    DetailLine(stringResource(R.string.error_history_detail_screen), log.screen)
+                    DetailLine(stringResource(R.string.error_history_detail_action), log.lastAction)
                 }
             }
         }

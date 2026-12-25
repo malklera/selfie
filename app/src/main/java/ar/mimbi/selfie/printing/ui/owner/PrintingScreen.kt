@@ -9,6 +9,7 @@ import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import ar.mimbi.selfie.R
 import ar.mimbi.selfie.ui.icons.AppIcons
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -18,6 +19,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -75,14 +77,14 @@ fun PrintingScreen(
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text("Impresión") },
+                title = { Text(stringResource(R.string.printing_title)) },
                 navigationIcon = {
                     IconButton(onClick = {
                         focusManager.clearFocus()
                         UserActionTracker.trackAction("Volver desde pantalla de impresión")
                         onBack()
                     }) {
-                        Icon(AppIcons.ArrowBack, contentDescription = "Volver")
+                        Icon(AppIcons.ArrowBack, contentDescription = stringResource(R.string.btn_back))
                     }
                 }
             )
@@ -125,7 +127,7 @@ fun PrintingScreen(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = "Mostrar botón",
+                    text = stringResource(R.string.printing_show_button),
                     style = MaterialTheme.typography.bodyLarge,
                     modifier = Modifier.weight(1f)
                 )
@@ -152,7 +154,7 @@ fun PrintingScreen(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = "Permitir multiple copias",
+                    text = stringResource(R.string.printing_allow_multiple_copies),
                     style = MaterialTheme.typography.bodyLarge,
                     modifier = Modifier.weight(1f)
                 )
@@ -169,7 +171,7 @@ fun PrintingScreen(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = "Máximo número de impresiones",
+                    text = stringResource(R.string.printing_max_prints_label),
                     style = MaterialTheme.typography.bodyLarge,
                     modifier = Modifier.weight(1f)
                 )
@@ -208,9 +210,9 @@ fun PrintingScreen(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("Impresos", style = MaterialTheme.typography.bodyLarge)
+                    Text(stringResource(R.string.printing_printed_label), style = MaterialTheme.typography.bodyLarge)
                     Text(
-                        "Cantidad realizada: ${activeSession.printReq}",
+                        stringResource(R.string.printing_count_format, activeSession.printReq),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -224,7 +226,7 @@ fun PrintingScreen(
                     },
                     enabled = activeSession.printReq > 0
                 ) {
-                    Text("Resetear a 0")
+                    Text(stringResource(R.string.printing_reset_zero))
                 }
             }
 
@@ -233,7 +235,7 @@ fun PrintingScreen(
             // Printer system
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
-                    "Configuración del Sistema de Impresión",
+                    stringResource(R.string.printing_system_section),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
@@ -254,8 +256,8 @@ fun PrintingScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column {
-                            Text("Configuración de Impresora", fontWeight = FontWeight.Bold)
-                            Text("Estado, conexión y adaptador de impresora", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(stringResource(R.string.printing_printer_config_title), fontWeight = FontWeight.Bold)
+                            Text(stringResource(R.string.printing_printer_config_desc), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
@@ -276,8 +278,8 @@ fun PrintingScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column {
-                            Text("Plantillas de Impresión", fontWeight = FontWeight.Bold)
-                            Text("Configurar distribución de fotos por página (1, 2, 4 fotos)", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(stringResource(R.string.printing_template_config_title), fontWeight = FontWeight.Bold)
+                            Text(stringResource(R.string.printing_template_config_desc), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
@@ -298,8 +300,8 @@ fun PrintingScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column {
-                            Text("Gestión de Cola de Impresión", fontWeight = FontWeight.Bold)
-                            Text("Ver lotes, imprimir pendientes/restantes y reintentar", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(stringResource(R.string.printing_queue_mgmt_title), fontWeight = FontWeight.Bold)
+                            Text(stringResource(R.string.printing_queue_mgmt_desc), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }

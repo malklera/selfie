@@ -1,16 +1,25 @@
 package ar.mimbi.selfie.printing.model
 
+import android.content.Context
 import android.print.PrintAttributes
+import androidx.annotation.StringRes
+import ar.mimbi.selfie.R
 
 enum class MediaSize(
     val widthCm: Float,
     val heightCm: Float,
-    val label: String,
+    val defaultLabel: String,
+    @param:StringRes val labelRes: Int? = null
 ) {
     ISO_A4(21.0f, 29.7f, "A4"),
     ISO_A3(29.7f, 42.0f, "A3"),
     ISO_A5(14.8f, 21.0f, "A5"),
-    NA_LETTER(21.59f, 27.94f, "Carta");
+    NA_LETTER(21.59f, 27.94f, "Carta", R.string.media_size_letter);
+
+    fun getLabel(context: Context): String = labelRes?.let { context.getString(it) } ?: defaultLabel
+
+    val label: String
+        get() = defaultLabel
 
     fun toAndroidMediaSize(isLandscape: Boolean): PrintAttributes.MediaSize {
         val base = when (this) {

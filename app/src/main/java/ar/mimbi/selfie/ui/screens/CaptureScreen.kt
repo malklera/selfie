@@ -21,6 +21,7 @@ import android.app.Activity
 import android.provider.Settings
 import android.util.Log
 import android.util.Size
+import ar.mimbi.selfie.R
 import ar.mimbi.selfie.BuildConfig
 import android.view.Surface
 import android.view.View
@@ -47,6 +48,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -169,6 +171,9 @@ fun CaptureScreen(
     var captureErrorMessage by remember { mutableStateOf<String?>(null) }
     var isFolderCheckPassed by remember { mutableStateOf(false) }
     var folderErrorMessage by remember { mutableStateOf<String?>(null) }
+
+    val singleCopyAddedToastMsg = stringResource(R.string.capture_added_to_queue_single)
+    val photoErrorToastMsg = stringResource(R.string.capture_photo_error_toast)
 
     val saveMutex = remember { Mutex() }
 
@@ -498,7 +503,7 @@ fun CaptureScreen(
                                 captureErrorMessage = "Error al tomar la foto tras $MAX_CAPTURE_ATTEMPTS intentos: $error"
                                 captureAttempt = 0
                                 kioskState = KioskState.WELCOME
-                                showErrorToast(context, "No se pudo tomar la foto. Volviendo al inicio.", isLongDuration = true)
+                                showErrorToast(context, photoErrorToastMsg, isLongDuration = true)
                             } else {
                                 Log.w("CaptureScreen", "Capture error on attempt $currentAttempt of $MAX_CAPTURE_ATTEMPTS: $error. Retrying...")
                                 captureAttempt = currentAttempt
@@ -635,7 +640,7 @@ fun CaptureScreen(
                     ) {
                         Icon(
                             AppIcons.Refresh,
-                            contentDescription = "Cambiar cámara"
+                            contentDescription = stringResource(R.string.capture_change_camera)
                         )
                     }
                 }
@@ -778,11 +783,11 @@ fun CaptureScreen(
                         if (showRemainingPrintsDialog) {
                             AlertDialog(
                                 onDismissRequest = { showRemainingPrintsDialog = false },
-                                title = { Text("Impresiones restantes") },
-                                text = { Text("Este es el número de impresiones restantes.") },
+                                title = { Text(stringResource(R.string.capture_remaining_prints_title)) },
+                                text = { Text(stringResource(R.string.capture_remaining_prints_desc)) },
                                 confirmButton = {
                                     TextButton(onClick = { showRemainingPrintsDialog = false }) {
-                                        Text("Aceptar")
+                                        Text(stringResource(R.string.btn_accept))
                                     }
                                 }
                             )
@@ -790,14 +795,16 @@ fun CaptureScreen(
 
                         if (showConfirmationDialog && selectedCopies != null) {
                             val copies = selectedCopies ?: return@Column
+                            val addedSingleMsg = stringResource(R.string.capture_added_to_queue_single)
+                            val addedPluralFormat = stringResource(R.string.capture_added_to_queue_plural)
                             AlertDialog(
                                 onDismissRequest = {
                                     showConfirmationDialog = false
                                     selectedCopies = null
                                     showCopiesMenu = true
                                 },
-                                title = { Text("Confirmar impresión") },
-                                text = { Text("¿Desea imprimir $copies ${if (copies == 1) "copia" else "copias"}?") },
+                                title = { Text(stringResource(R.string.capture_confirm_print_title)) },
+                                text = { Text(if (copies == 1) stringResource(R.string.capture_confirm_print_desc_single) else stringResource(R.string.capture_confirm_print_desc_plural, copies)) },
                                 confirmButton = {
                                     Button(
                                         onClick = {
@@ -812,12 +819,12 @@ fun CaptureScreen(
                                             }
                                             Toast.makeText(
                                                 context,
-                                                "Foto agregada a la cola de impresión ($copies ${if (copies == 1) "copia" else "copias"})",
+                                                if (copies == 1) addedSingleMsg else String.format(addedPluralFormat, copies),
                                                 Toast.LENGTH_SHORT
                                             ).show()
                                         }
                                     ) {
-                                        Text("Confirmar")
+                                        Text(stringResource(R.string.btn_confirm))
                                     }
                                 },
                                 dismissButton = {
@@ -828,7 +835,7 @@ fun CaptureScreen(
                                             showCopiesMenu = true
                                         }
                                     ) {
-                                        Text("Cancelar")
+                                        Text(stringResource(R.string.btn_cancel))
                                     }
                                 }
                             )
@@ -846,7 +853,7 @@ fun CaptureScreen(
                                         horizontalAlignment = Alignment.CenterHorizontally
                                     ) {
                                         Text(
-                                            text = "Seleccionar cantidad de copias",
+                                            text = stringResource(R.string.capture_select_copies_title),
                                             style = MaterialTheme.typography.titleMedium,
                                             fontWeight = FontWeight.Bold
                                         )
@@ -882,7 +889,7 @@ fun CaptureScreen(
 
                                         Spacer(modifier = Modifier.height(12.dp))
                                         TextButton(onClick = { showCopiesMenu = false }) {
-                                            Text("Cancelar")
+                                            Text(stringResource(R.string.btn_cancel))
                                         }
                                     }
                                 }
@@ -952,7 +959,7 @@ fun CaptureScreen(
                                                 }
                                                 Toast.makeText(
                                                     context,
-                                                    "Foto agregada a la cola de impresión (1 copia)",
+                                                    singleCopyAddedToastMsg,
                                                     Toast.LENGTH_SHORT
                                                 ).show()
                                             }
@@ -1054,7 +1061,7 @@ fun CaptureScreen(
                     )
                     Spacer(modifier = Modifier.height(16.dp))
                     Text(
-                        text = "Permiso de cámara requerido",
+                        text = stringResource(R.string.capture_camera_perm_title),
                         color = Color.White,
                         fontSize = 24.sp,
                         fontWeight = FontWeight.Bold,
@@ -1062,7 +1069,7 @@ fun CaptureScreen(
                     )
                     Spacer(modifier = Modifier.height(12.dp))
                     Text(
-                        text = "La aplicación necesita acceso a la cámara para tomar fotos.",
+                        text = stringResource(R.string.capture_camera_perm_desc),
                         color = Color.LightGray,
                         fontSize = 16.sp,
                         textAlign = TextAlign.Center
@@ -1081,7 +1088,7 @@ fun CaptureScreen(
                             )
                         ) {
                             Text(
-                                text = "Conceder permiso",
+                                text = stringResource(R.string.capture_grant_permission),
                                 maxLines = 1,
                                 softWrap = false
                             )
@@ -1096,7 +1103,7 @@ fun CaptureScreen(
                             }
                         ) {
                             Text(
-                                text = "Abrir ajustes",
+                                text = stringResource(R.string.capture_open_settings),
                                 color = Color.White,
                                 maxLines = 1,
                                 softWrap = false
@@ -1145,7 +1152,7 @@ fun CaptureScreen(
 private fun KioskDefaultMessage() {
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Text(
-            text = "Toca aqui para foto",
+            text = stringResource(R.string.capture_tap_for_photo),
             color = Color.White,
             fontSize = 32.sp
         )
@@ -1638,12 +1645,12 @@ private fun checkDestinationWritable(
             if (documentFile == null || !documentFile.exists()) {
                 ErrorLogger.log("Configuración: La carpeta elegida ya no existe ($path)")
                 Log.e("CaptureScreen", "Configuración: La carpeta elegida ya no existe ($path)")
-                return "Configuración: La carpeta elegida ya no existe"
+                return context.getString(R.string.capture_err_destination_not_found)
             }
             if (!documentFile.canWrite()) {
                 ErrorLogger.log("Configuración: No tiene permiso para escribir en esa carpeta ($path)")
                 Log.e("CaptureScreen", "Configuración: No tiene permiso para escribir en esa carpeta ($path)")
-                return "Configuración: No tiene permiso para escribir en la carpeta seleccionada"
+                return context.getString(R.string.capture_err_no_permission)
             }
         } else {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -1658,19 +1665,19 @@ private fun checkDestinationWritable(
                 if (!dir.exists() && !dir.mkdirs()) {
                     ErrorLogger.log("Configuración: No se puede crear la carpeta en $fullPath")
                     Log.e("CaptureScreen", "Configuración: No se puede crear la carpeta en $fullPath")
-                    return "Configuración: No se puede crear la carpeta de destino"
+                    return context.getString(R.string.capture_err_cannot_create_dest)
                 }
                 if (!dir.canWrite()) {
                     ErrorLogger.log("Configuración: Sin permiso de escritura en $fullPath")
                     Log.e("CaptureScreen", "Configuración: Sin permiso de escritura en $fullPath")
-                    return "Configuración: Sin permiso de escritura en la carpeta de destino"
+                    return context.getString(R.string.capture_err_no_write_perm_dest)
                 }
             }
         }
     } catch (e: Exception) {
         ErrorLogger.log("Error al verificar carpeta $path: ${e.localizedMessage}")
         Log.e("CaptureScreen", "Error al verificar carpeta $path", e)
-        return "Error al verificar la carpeta de destino"
+        return context.getString(R.string.capture_err_verify_dest)
     }
     return null
 }

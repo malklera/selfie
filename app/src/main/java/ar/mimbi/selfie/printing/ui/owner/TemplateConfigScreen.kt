@@ -8,6 +8,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import ar.mimbi.selfie.R
 import ar.mimbi.selfie.ui.icons.AppIcons
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -20,6 +21,8 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import ar.mimbi.selfie.data.AppOrientation
@@ -61,10 +64,10 @@ fun TemplateConfigScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Configuración de Plantillas") },
+                title = { Text(stringResource(R.string.template_config_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(AppIcons.ArrowBack, contentDescription = "Volver")
+                        Icon(AppIcons.ArrowBack, contentDescription = stringResource(R.string.btn_back))
                     }
                 }
             )
@@ -77,7 +80,7 @@ fun TemplateConfigScreen(
                 .padding(16.dp)
         ) {
             Text(
-                text = "Seleccione la plantilla activa para las fotos:",
+                text = stringResource(R.string.template_config_select_instruction),
                 style = MaterialTheme.typography.titleMedium
             )
 
@@ -112,6 +115,7 @@ private fun TemplateItemCard(
     isSelected: Boolean,
     onSelect: () -> Unit
 ) {
+    val context = LocalContext.current
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -234,22 +238,28 @@ private fun TemplateItemCard(
             val maxPictureWidthMm = formatMm((maxSlot?.width ?: 0f) * template.widthCm * 10f)
             val maxPictureHeightMm = formatMm((maxSlot?.height ?: 0f) * template.heightCm * 10f)
 
-            val photoCountText = if (template.slotCount == 1) "1 foto" else "${template.slotCount} fotos"
+            val photoCountText = if (template.slotCount == 1) {
+                stringResource(R.string.template_config_photo_singular)
+            } else {
+                stringResource(R.string.template_config_photo_plural, template.slotCount)
+            }
+
+            val mediaSizeLabel = template.mediaSize.getLabel(context)
 
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Plantilla ${template.id}",
+                    text = stringResource(R.string.template_config_template_title, template.id),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
-                    text = "${template.pageType} - ${pageWidthMm}x${pageHeightMm} mm",
+                    text = stringResource(R.string.template_config_dimensions_format, mediaSizeLabel, pageWidthMm, pageHeightMm),
                     style = MaterialTheme.typography.bodyMedium
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
-                    text = template.colorMode.label,
+                    text = stringResource(template.colorMode.labelRes),
                     style = MaterialTheme.typography.bodyMedium
                 )
                 Spacer(modifier = Modifier.height(2.dp))
@@ -259,7 +269,7 @@ private fun TemplateItemCard(
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
-                    text = "Tamaño: ${maxPictureWidthMm}x${maxPictureHeightMm} mm",
+                    text = stringResource(R.string.template_config_size_format, maxPictureWidthMm, maxPictureHeightMm),
                     style = MaterialTheme.typography.bodyMedium
                 )
             }

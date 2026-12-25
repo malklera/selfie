@@ -15,6 +15,7 @@ import android.print.PrintDocumentAdapter
 import android.print.PrintDocumentInfo
 import android.print.PrintManager
 import android.provider.Settings
+import ar.mimbi.selfie.R
 import ar.mimbi.selfie.ui.components.showErrorToast
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -24,6 +25,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -52,16 +54,20 @@ fun PrinterConfigScreen(
     val printManager = context.getSystemService(Context.PRINT_SERVICE) as? PrintManager
     val isPrintServiceAvailable = printManager != null
 
+    val openSettingsFailedMsg = stringResource(R.string.printer_config_open_settings_failed)
+    val testJobErrorFormat = stringResource(R.string.printer_config_test_job_error)
+    val serviceUnavailableMsg = stringResource(R.string.printer_config_test_service_unavailable)
+
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text("Configuración de Impresora") },
+                title = { Text(stringResource(R.string.printing_printer_config_title)) },
                 navigationIcon = {
                     IconButton(onClick = {
                         UserActionTracker.trackAction("Volver desde configuración de impresora")
                         onBack()
                     }) {
-                        Icon(AppIcons.ArrowBack, contentDescription = "Volver")
+                        Icon(AppIcons.ArrowBack, contentDescription = stringResource(R.string.btn_back))
                     }
                 }
             )
@@ -84,14 +90,14 @@ fun PrinterConfigScreen(
                             } catch (_: Exception) {
                                 showErrorToast(
                                     context,
-                                    "No se pudieron abrir los ajustes de impresión del sistema",
+                                    openSettingsFailedMsg,
                                     isLongDuration = false
                                 )
                             }
                         },
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("Abrir Ajustes de Impresión de Android")
+                        Text(stringResource(R.string.printer_config_open_android_settings))
                     }
 
             // Test Print Card
@@ -105,13 +111,13 @@ fun PrinterConfigScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Text(
-                        text = "Prueba de Impresión",
+                        text = stringResource(R.string.printer_config_test_title),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
 
                     Text(
-                        text = "Imprima una página de prueba para verificar que la impresora está correctamente conectada y configurada en el sistema.",
+                        text = stringResource(R.string.printer_config_test_desc),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -129,14 +135,14 @@ fun PrinterConfigScreen(
                                 } catch (e: Exception) {
                                     showErrorToast(
                                         context,
-                                        "Error al iniciar trabajo de impresión: ${e.message}",
+                                        String.format(testJobErrorFormat, e.message ?: ""),
                                         isLongDuration = false
                                     )
                                 }
                             } else {
                                 showErrorToast(
                                     context,
-                                    "Servicio de impresión no disponible",
+                                    serviceUnavailableMsg,
                                     isLongDuration = false
                                 )
                             }
@@ -144,7 +150,7 @@ fun PrinterConfigScreen(
                         enabled = isPrintServiceAvailable,
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("Imprimir Página de Prueba")
+                        Text(stringResource(R.string.printer_config_test_print_btn))
                     }
                 }
             }
@@ -188,7 +194,7 @@ fun RealtimePrinterQuerySection() {
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(
-                text = "Resultado de la Consulta a la Impresora",
+                text = stringResource(R.string.printer_config_query_title),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )

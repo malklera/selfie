@@ -53,7 +53,9 @@ KeePassXC.
 
 - [x] Add toggle for accessing config screen with a pasword, numbers only, ensure there is a way of resetting it.
 
-- [ ] Refactor to allow the use of different languages, move all user facing text to use this system.
+- [x] Refactor to allow the use of different languages, move all user facing text to use this system.
+
+- [ ] Add language selector to config screen, default will be acording to locale of the device at install time
 
 - [ ] Add support for other languages, began with english and portugues
 

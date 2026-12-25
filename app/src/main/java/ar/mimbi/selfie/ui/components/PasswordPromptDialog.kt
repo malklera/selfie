@@ -27,11 +27,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import ar.mimbi.selfie.R
 import ar.mimbi.selfie.ui.icons.AppIcons
 import ar.mimbi.selfie.util.PasswordUtils
 import kotlinx.coroutines.delay
@@ -59,11 +61,9 @@ fun PasswordPromptDialog(
     if (showResetInstructions) {
         AlertDialog(
             onDismissRequest = { showResetInstructions = false },
-            title = { Text("Restablecer Contraseña") },
+            title = { Text(stringResource(R.string.password_reset_title)) },
             text = {
-                Text(
-                    "Para restablecer la contraseña y el acceso a la configuración, borra los datos de la aplicación en los ajustes de Android."
-                )
+                Text(stringResource(R.string.password_reset_text))
             },
             confirmButton = {
                 TextButton(
@@ -83,12 +83,12 @@ fun PasswordPromptDialog(
                         }
                     }
                 ) {
-                    Text("Abrir ajustes de la app")
+                    Text(stringResource(R.string.password_reset_open_settings))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showResetInstructions = false }) {
-                    Text("Cerrar")
+                    Text(stringResource(R.string.btn_close))
                 }
             }
         )
@@ -100,11 +100,11 @@ fun PasswordPromptDialog(
                 onDismiss()
             }
         },
-        title = { Text("Acceso Protegido") },
+        title = { Text(stringResource(R.string.password_prompt_title)) },
         text = {
             Column(modifier = Modifier.fillMaxWidth()) {
                 Text(
-                    "Ingresa la contraseña para acceder a la configuración:",
+                    stringResource(R.string.password_prompt_instruction),
                     style = MaterialTheme.typography.bodyMedium
                 )
                 Spacer(modifier = Modifier.height(12.dp))
@@ -121,7 +121,7 @@ fun PasswordPromptDialog(
                             }
                         }
                     },
-                    label = { Text("Contraseña") },
+                    label = { Text(stringResource(R.string.password_field_label)) },
                     singleLine = true,
                     visualTransformation = if (isPasswordVisible) VisualTransformation.None else PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(
@@ -141,7 +141,7 @@ fun PasswordPromptDialog(
                         IconButton(onClick = { isPasswordVisible = !isPasswordVisible }) {
                             Icon(
                                 imageVector = if (isPasswordVisible) AppIcons.VisibilityOff else AppIcons.Visibility,
-                                contentDescription = if (isPasswordVisible) "Ocultar contraseña" else "Mostrar contraseña"
+                                contentDescription = if (isPasswordVisible) stringResource(R.string.password_hide_desc) else stringResource(R.string.password_show_desc)
                             )
                         }
                     },
@@ -156,7 +156,7 @@ fun PasswordPromptDialog(
                 if (isPasswordLimitReached) {
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "Límite máximo de 10 dígitos alcanzado",
+                        text = stringResource(R.string.password_limit_reached),
                         color = MaterialTheme.colorScheme.error,
                         style = MaterialTheme.typography.bodySmall
                     )
@@ -164,7 +164,7 @@ fun PasswordPromptDialog(
                 if (showError) {
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "Contraseña incorrecta",
+                        text = stringResource(R.string.password_incorrect),
                         color = MaterialTheme.colorScheme.error,
                         style = MaterialTheme.typography.bodySmall
                     )
@@ -174,7 +174,7 @@ fun PasswordPromptDialog(
                     onClick = { showResetInstructions = true },
                     modifier = Modifier.padding(top = 4.dp)
                 ) {
-                    Text("Olvidé contraseña")
+                    Text(stringResource(R.string.password_forgot))
                 }
             }
         },
@@ -188,12 +188,12 @@ fun PasswordPromptDialog(
                     }
                 }
             ) {
-                Text("Ingresar")
+                Text(stringResource(R.string.password_enter_btn))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancelar")
+                Text(stringResource(R.string.btn_cancel))
             }
         }
     )

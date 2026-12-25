@@ -14,6 +14,7 @@ import android.provider.MediaStore
 import android.provider.OpenableColumns
 import android.util.Log
 import android.widget.Toast
+import ar.mimbi.selfie.R
 import ar.mimbi.selfie.ui.components.showErrorToast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -46,6 +47,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -175,6 +177,11 @@ fun ConfigurationScreen(
 
     var showUnsavedDialog by rememberSaveable { mutableStateOf(false) }
 
+    val configErrSaveCover = stringResource(R.string.config_err_save_cover)
+    val configErrSaveBox = stringResource(R.string.config_err_save_box)
+    val configErrSaveFolder = stringResource(R.string.config_err_save_folder)
+    val configSavedToast = stringResource(R.string.config_saved_toast)
+
     val containerSize = LocalWindowInfo.current.containerSize
     val screenW = containerSize.width
     val screenH = containerSize.height
@@ -220,7 +227,7 @@ fun ConfigurationScreen(
             if (applied) {
                 activeSession.frontPath = it.toString()
             } else {
-                showErrorToast(context, "No se pudo guardar el acceso a la imagen de portada", isLongDuration = false)
+                showErrorToast(context, configErrSaveCover, isLongDuration = false)
             }
         }
     }
@@ -240,7 +247,7 @@ fun ConfigurationScreen(
             if (applied) {
                 activeSession.captureBoxPath = it.toString()
             } else {
-                showErrorToast(context, "No se pudo guardar el acceso a la imagen del cuadro de captura", isLongDuration = false)
+                showErrorToast(context, configErrSaveBox, isLongDuration = false)
             }
         }
     }
@@ -260,7 +267,7 @@ fun ConfigurationScreen(
             if (applied) {
                 activeSession.destinationPath = it.toString()
             } else {
-                showErrorToast(context, "No se pudo guardar el acceso a la carpeta seleccionada", isLongDuration = false)
+                showErrorToast(context, configErrSaveFolder, isLongDuration = false)
             }
         }
     }
@@ -285,7 +292,7 @@ fun ConfigurationScreen(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text(
-                                text = "Configuración",
+                                text = stringResource(R.string.config_title),
                                 style = MaterialTheme.typography.titleMedium,
                                 color = Color.White,
                                 fontWeight = FontWeight.Bold
@@ -300,13 +307,13 @@ fun ConfigurationScreen(
                                         UserActionTracker.trackAction("Guardar configuración")
                                         activeSession.isSaved = true
                                         onSave(activeSession.toAppConfig())
-                                        Toast.makeText(context, "Configuración guardada", Toast.LENGTH_SHORT).show()
+                                        Toast.makeText(context, configSavedToast, Toast.LENGTH_SHORT).show()
                                     },
                                     modifier = Modifier.size(36.dp)
                                 ) {
                                     Icon(
                                         imageVector = AppIcons.Save,
-                                        contentDescription = "Guardar",
+                                        contentDescription = stringResource(R.string.btn_save),
                                         tint = Color.White,
                                         modifier = Modifier.size(20.dp)
                                     )
@@ -325,7 +332,7 @@ fun ConfigurationScreen(
                                 ) {
                                     Icon(
                                         imageVector = AppIcons.Close,
-                                        contentDescription = "Cerrar",
+                                        contentDescription = stringResource(R.string.btn_close),
                                         tint = Color.White,
                                         modifier = Modifier.size(20.dp)
                                     )
@@ -360,12 +367,12 @@ fun ConfigurationScreen(
                 DisableSelection {
                     // Front
                     Column {
-                        Text("Portada", style = MaterialTheme.typography.titleLarge)
+                        Text(stringResource(R.string.config_cover_title), style = MaterialTheme.typography.titleLarge)
                         Spacer(modifier = Modifier.height(8.dp))
                         activeSession.frontPath?.let { path ->
                             SubcomposeAsyncImage(
                                 model = path,
-                                contentDescription = "Vista previa de portada",
+                                contentDescription = stringResource(R.string.config_cover_preview_desc),
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(200.dp)
@@ -375,7 +382,7 @@ fun ConfigurationScreen(
                                 val state = painter.state
                                 if (state is AsyncImagePainter.State.Error || state is AsyncImagePainter.State.Empty) {
                                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                        Text("Error al cargar imagen", color = Color.Red)
+                                        Text(stringResource(R.string.config_image_load_error), color = Color.Red)
                                     }
                                 } else {
                                     SubcomposeAsyncImageContent()
@@ -397,21 +404,21 @@ fun ConfigurationScreen(
                             }
 
                             Text(
-                                "Ruta: ${formatPathForDisplay(context, path)}",
+                                stringResource(R.string.config_path_format, formatPathForDisplay(context, path)),
                                 style = MaterialTheme.typography.bodySmall
                             )
                             Spacer(modifier = Modifier.height(8.dp))
-                        } ?: Text("Ninguna imagen seleccionada")
+                        } ?: Text(stringResource(R.string.config_no_image_selected))
 
                         Button(onClick = {
                             focusManager.clearFocus()
                             imagePicker.launch(arrayOf("image/*"))
                         }) {
-                            Text("Seleccionar Imagen")
+                            Text(stringResource(R.string.config_select_image))
                         }
 
                         Spacer(modifier = Modifier.height(12.dp))
-                        Text("Ajuste de la portada:", style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(R.string.config_cover_fit_title), style = MaterialTheme.typography.titleMedium)
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(16.dp),
                             verticalAlignment = Alignment.CenterVertically
@@ -424,7 +431,7 @@ fun ConfigurationScreen(
                                         activeSession.coverFit = CoverFit.STRETCH
                                     }
                                 )
-                                Text("Estirar", Modifier.clickable { activeSession.coverFit = CoverFit.STRETCH })
+                                Text(stringResource(R.string.config_fit_stretch), Modifier.clickable { activeSession.coverFit = CoverFit.STRETCH })
                             }
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 RadioButton(
@@ -434,7 +441,7 @@ fun ConfigurationScreen(
                                         activeSession.coverFit = CoverFit.COVER
                                     }
                                 )
-                                Text("Cubrir", Modifier.clickable { activeSession.coverFit = CoverFit.COVER })
+                                Text(stringResource(R.string.config_fit_cover), Modifier.clickable { activeSession.coverFit = CoverFit.COVER })
                             }
                         }
                         Text(
@@ -448,12 +455,12 @@ fun ConfigurationScreen(
                     Column {
                         HorizontalDivider()
                         Spacer(modifier = Modifier.height(16.dp))
-                        Text("Cuadro de captura", style = MaterialTheme.typography.titleLarge)
+                        Text(stringResource(R.string.config_capture_box_title), style = MaterialTheme.typography.titleLarge)
                         Spacer(modifier = Modifier.height(8.dp))
                         activeSession.captureBoxPath?.let { path ->
                             SubcomposeAsyncImage(
                                 model = path,
-                                contentDescription = "Vista previa de cuadro de captura",
+                                contentDescription = stringResource(R.string.config_capture_box_preview_desc),
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(200.dp)
@@ -463,7 +470,7 @@ fun ConfigurationScreen(
                                 val state = painter.state
                                 if (state is AsyncImagePainter.State.Error || state is AsyncImagePainter.State.Empty) {
                                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                        Text("Error al cargar imagen", color = Color.Red)
+                                        Text(stringResource(R.string.config_image_load_error), color = Color.Red)
                                     }
                                 } else {
                                     SubcomposeAsyncImageContent()
@@ -485,21 +492,21 @@ fun ConfigurationScreen(
                             }
 
                             Text(
-                                "Ruta: ${formatPathForDisplay(context, path)}",
+                                stringResource(R.string.config_path_format, formatPathForDisplay(context, path)),
                                 style = MaterialTheme.typography.bodySmall
                             )
                             Spacer(modifier = Modifier.height(8.dp))
-                        } ?: Text("Ninguna imagen seleccionada")
+                        } ?: Text(stringResource(R.string.config_no_image_selected))
 
                         Button(onClick = {
                             focusManager.clearFocus()
                             captureBoxPicker.launch(arrayOf("image/*"))
                         }) {
-                            Text("Seleccionar Imagen")
+                            Text(stringResource(R.string.config_select_image))
                         }
 
                         Spacer(modifier = Modifier.height(12.dp))
-                        Text("Ajuste del cuadro:", style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(R.string.config_box_fit_title), style = MaterialTheme.typography.titleMedium)
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(16.dp),
                             verticalAlignment = Alignment.CenterVertically
@@ -512,7 +519,7 @@ fun ConfigurationScreen(
                                         activeSession.decorationFit = DecorationFit.STRETCH
                                     }
                                 )
-                                Text("Estirar", Modifier.clickable { activeSession.decorationFit = DecorationFit.STRETCH })
+                                Text(stringResource(R.string.config_fit_stretch), Modifier.clickable { activeSession.decorationFit = DecorationFit.STRETCH })
                             }
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 RadioButton(
@@ -522,7 +529,7 @@ fun ConfigurationScreen(
                                         activeSession.decorationFit = DecorationFit.COVER
                                     }
                                 )
-                                Text("Cubrir", Modifier.clickable { activeSession.decorationFit = DecorationFit.COVER })
+                                Text(stringResource(R.string.config_fit_cover), Modifier.clickable { activeSession.decorationFit = DecorationFit.COVER })
                             }
                         }
                         Text(
@@ -542,7 +549,7 @@ fun ConfigurationScreen(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text(
-                                text = "Cuenta regresiva",
+                                text = stringResource(R.string.config_countdown_title),
                                 style = MaterialTheme.typography.titleLarge,
                                 modifier = Modifier.weight(1f)
                             )
@@ -578,9 +585,9 @@ fun ConfigurationScreen(
                     Column {
                         HorizontalDivider()
                         Spacer(modifier = Modifier.height(16.dp))
-                        Text("Destino", style = MaterialTheme.typography.titleLarge)
+                        Text(stringResource(R.string.config_dest_title), style = MaterialTheme.typography.titleLarge)
                         Spacer(modifier = Modifier.height(8.dp))
-                        Text("Ruta: ${formatPathForDisplay(context, activeSession.destinationPath)}")
+                        Text(stringResource(R.string.config_path_format, formatPathForDisplay(context, activeSession.destinationPath)))
                         Spacer(modifier = Modifier.height(8.dp))
                         FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -591,7 +598,7 @@ fun ConfigurationScreen(
                                 directoryPicker.launch(null)
                             }) {
                                 Text(
-                                    text = "Seleccionar Carpeta",
+                                    text = stringResource(R.string.config_select_folder),
                                     maxLines = 1,
                                     softWrap = false
                                 )
@@ -601,7 +608,7 @@ fun ConfigurationScreen(
                                 openFolder(context, activeSession.destinationPath)
                             }) {
                                 Text(
-                                    text = "Abrir",
+                                    text = stringResource(R.string.config_open_folder),
                                     maxLines = 1,
                                     softWrap = false
                                 )
@@ -613,7 +620,7 @@ fun ConfigurationScreen(
                     Column {
                         HorizontalDivider()
                         Spacer(modifier = Modifier.height(16.dp))
-                        Text("Cámara", style = MaterialTheme.typography.titleLarge)
+                        Text(stringResource(R.string.config_camera_title), style = MaterialTheme.typography.titleLarge)
                         Spacer(modifier = Modifier.height(8.dp))
 
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -625,7 +632,7 @@ fun ConfigurationScreen(
                                 }
                             )
                             Text(
-                                "Frontal (Selfie)",
+                                stringResource(R.string.config_camera_front),
                                 Modifier.clickable {
                                     UserActionTracker.trackAction("Cámara: Frontal (Selfie)")
                                     activeSession.cameraFacing = CameraFacing.FRONT
@@ -642,7 +649,7 @@ fun ConfigurationScreen(
                                 }
                             )
                             Text(
-                                "Principal (Trasera)",
+                                stringResource(R.string.config_camera_back),
                                 Modifier.clickable {
                                     UserActionTracker.trackAction("Cámara: Principal (Trasera)")
                                     activeSession.cameraFacing = CameraFacing.BACK
@@ -671,7 +678,7 @@ fun ConfigurationScreen(
                             )
                             Spacer(modifier = Modifier.width(12.dp))
                             Text(
-                                text = "Mostrar botón de cambiar cámara en pantalla de bienvenida",
+                                text = stringResource(R.string.config_show_switch_camera),
                                 style = MaterialTheme.typography.bodyMedium
                             )
                         }
@@ -1030,8 +1037,8 @@ fun ConfigurationScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Column {
-                                    Text("Impresión", fontWeight = FontWeight.Bold)
-                                    Text("Configuración de impresora, plantillas y cola", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text(stringResource(R.string.config_printing_section), fontWeight = FontWeight.Bold)
+                                    Text(stringResource(R.string.config_printing_desc), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                             }
                         }
@@ -1042,7 +1049,7 @@ fun ConfigurationScreen(
                         HorizontalDivider()
                         Spacer(modifier = Modifier.height(16.dp))
                         Text(
-                            "Pantalla de bienvenida",
+                            stringResource(R.string.config_welcome_screen_section),
                             style = MaterialTheme.typography.titleLarge
                         )
                         Spacer(modifier = Modifier.height(8.dp))
@@ -1062,7 +1069,7 @@ fun ConfigurationScreen(
                                 }
                             )
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Volver a la pantalla de bienvenida automáticamente")
+                            Text(stringResource(R.string.config_auto_return_welcome))
                         }
 
                         if (activeSession.autoReturnToWelcome) {
@@ -1073,7 +1080,7 @@ fun ConfigurationScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 Text(
-                                    text = "Tiempo (segundos)",
+                                    text = stringResource(R.string.config_time_seconds),
                                     style = MaterialTheme.typography.bodyMedium,
                                     modifier = Modifier.weight(1f)
                                 )
@@ -1112,7 +1119,7 @@ fun ConfigurationScreen(
                         HorizontalDivider()
                         Spacer(modifier = Modifier.height(16.dp))
                         Text(
-                            "Seguridad",
+                            stringResource(R.string.config_security_section),
                             style = MaterialTheme.typography.titleLarge,
                             modifier = Modifier.onGloballyPositioned { coordinates ->
                                 securityTitleWindowY = coordinates.positionInWindow().y
@@ -1143,7 +1150,7 @@ fun ConfigurationScreen(
                                 }
                             )
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Proteger acceso a la configuración con contraseña")
+                            Text(stringResource(R.string.config_protect_password))
                         }
 
                         if (activeSession.isPasswordProtected) {
@@ -1216,9 +1223,9 @@ fun ConfigurationScreen(
 
                             Text(
                                 if (!hasSetPassword)
-                                    "Establezca una contraseña numérica para proteger la configuración:"
+                                    stringResource(R.string.config_set_password_instruction)
                                 else
-                                    "Cambiar contraseña:",
+                                    stringResource(R.string.config_change_password_instruction),
                                 style = MaterialTheme.typography.bodyMedium
                             )
                             Spacer(modifier = Modifier.height(8.dp))
@@ -1241,7 +1248,7 @@ fun ConfigurationScreen(
                                             }
                                         }
                                     },
-                                    label = { Text(if (hasSetPassword) "Actual" else "Contraseña") },
+                                    label = { Text(if (hasSetPassword) stringResource(R.string.config_current_password_label) else stringResource(R.string.password_field_label)) },
                                     singleLine = true,
                                     visualTransformation = currentVisualTransformation,
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
@@ -1250,7 +1257,7 @@ fun ConfigurationScreen(
                                         IconButton(onClick = { isPasswordVisible = !isPasswordVisible }) {
                                             Icon(
                                                 imageVector = if (isPasswordVisible) AppIcons.VisibilityOff else AppIcons.Visibility,
-                                                contentDescription = if (isPasswordVisible) "Ocultar contraseña" else "Mostrar contraseña"
+                                                contentDescription = if (isPasswordVisible) stringResource(R.string.password_hide_desc) else stringResource(R.string.password_show_desc)
                                             )
                                         }
                                     },
@@ -1277,13 +1284,13 @@ fun ConfigurationScreen(
                                 ) {
                                     if (isInputMaxLimit) {
                                         Text(
-                                            "Límite máximo de 10 dígitos alcanzado",
+                                            stringResource(R.string.password_limit_reached),
                                             color = MaterialTheme.colorScheme.error,
                                             style = MaterialTheme.typography.bodySmall
                                         )
                                     } else if (showActualIncorrectError) {
                                         Text(
-                                            "La contraseña actual es incorrecta",
+                                            stringResource(R.string.config_current_password_incorrect),
                                             color = MaterialTheme.colorScheme.error,
                                             style = MaterialTheme.typography.bodySmall
                                         )
@@ -1315,7 +1322,7 @@ fun ConfigurationScreen(
                                         }
                                     },
                                     enabled = isConfirmEnabled,
-                                    label = { Text(if (hasSetPassword) "Nueva contraseña" else "Confirmar contraseña") },
+                                    label = { Text(if (hasSetPassword) stringResource(R.string.config_new_password_label) else stringResource(R.string.config_confirm_password_label)) },
                                     singleLine = true,
                                     visualTransformation = currentVisualTransformation,
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
@@ -1323,7 +1330,7 @@ fun ConfigurationScreen(
                                         IconButton(onClick = { isPasswordVisible = !isPasswordVisible }) {
                                             Icon(
                                                 imageVector = if (isPasswordVisible) AppIcons.VisibilityOff else AppIcons.Visibility,
-                                                contentDescription = if (isPasswordVisible) "Ocultar contraseña" else "Mostrar contraseña"
+                                                contentDescription = if (isPasswordVisible) stringResource(R.string.password_hide_desc) else stringResource(R.string.password_show_desc)
                                             )
                                         }
                                     },
@@ -1351,13 +1358,13 @@ fun ConfigurationScreen(
                                 ) {
                                     if (isConfirmMaxLimit) {
                                         Text(
-                                            "Límite máximo de 10 dígitos alcanzado",
+                                            stringResource(R.string.password_limit_reached),
                                             color = MaterialTheme.colorScheme.error,
                                             style = MaterialTheme.typography.bodySmall
                                         )
                                     } else if (showMismatchError) {
                                         Text(
-                                            "Las contraseñas no coinciden",
+                                            stringResource(R.string.config_passwords_do_not_match),
                                             color = MaterialTheme.colorScheme.error,
                                             style = MaterialTheme.typography.bodySmall
                                         )
@@ -1413,13 +1420,13 @@ fun ConfigurationScreen(
                                     enabled = isButtonEnabled,
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
-                                    Text(if (hasSetPassword) "Cambiar" else "Guardar")
+                                    Text(if (hasSetPassword) stringResource(R.string.config_btn_change) else stringResource(R.string.btn_save))
                                 }
 
                                 if (passwordSavedMsg) {
                                     Spacer(modifier = Modifier.height(4.dp))
                                     Text(
-                                        "Contraseña actualizada correctamente",
+                                        stringResource(R.string.config_password_updated_toast),
                                         color = MaterialTheme.colorScheme.primary,
                                         style = MaterialTheme.typography.bodySmall
                                     )
@@ -1433,7 +1440,7 @@ fun ConfigurationScreen(
                     Column {
                         HorizontalDivider()
                         Spacer(modifier = Modifier.height(16.dp))
-                        Text("Mantenimiento", style = MaterialTheme.typography.titleLarge)
+                        Text(stringResource(R.string.config_maintenance_title), style = MaterialTheme.typography.titleLarge)
                         Spacer(modifier = Modifier.height(8.dp))
                         Button(
                             onClick = {
@@ -1442,7 +1449,7 @@ fun ConfigurationScreen(
                                 onNavigateToErrorHistory()
                             }
                         ) {
-                            Text("Ver Historial de Errores")
+                            Text(stringResource(R.string.config_view_error_history))
                         }
                     }
 
@@ -1450,13 +1457,13 @@ fun ConfigurationScreen(
                     Column {
                         HorizontalDivider()
                         Spacer(modifier = Modifier.height(16.dp))
-                        Text("Acerca de", style = MaterialTheme.typography.titleLarge)
+                        Text(stringResource(R.string.config_about_title), style = MaterialTheme.typography.titleLarge)
                         Spacer(modifier = Modifier.height(8.dp))
 
                         val versionText = AppVersion.getVersionText()
-                        val fullVersionStr = "Versión: $versionText"
-                        val fullLicenseStr = "Licencia: MIT"
-                        val fullAuthorStr = "Autor: github.com/malklera"
+                        val fullVersionStr = stringResource(R.string.config_version_format, versionText)
+                        val fullLicenseStr = stringResource(R.string.config_license)
+                        val fullAuthorStr = stringResource(R.string.config_author)
 
                         Text(
                             fullVersionStr,
@@ -1497,19 +1504,19 @@ fun ConfigurationScreen(
         if (showUnsavedDialog) {
         AlertDialog(
             onDismissRequest = { showUnsavedDialog = false },
-            title = { Text("Cambios sin guardar") },
-            text = { Text("Tiene cambios sin guardar. ¿Qué desea hacer?") },
+            title = { Text(stringResource(R.string.config_unsaved_changes_title)) },
+            text = { Text(stringResource(R.string.config_unsaved_changes_text)) },
             confirmButton = {
                 TextButton(onClick = {
                     focusManager.clearFocus()
                     if (BuildConfig.DEBUG) Log.d("ConfigScreen", "Dialog Save clicked")
                     activeSession.isSaved = true
                     onSave(activeSession.toAppConfig())
-                    Toast.makeText(context, "Configuración guardada", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, configSavedToast, Toast.LENGTH_SHORT).show()
                     showUnsavedDialog = false
                     onClose()
                 }) {
-                    Text("Guardar")
+                    Text(stringResource(R.string.btn_save))
                 }
             },
             dismissButton = {
@@ -1520,13 +1527,13 @@ fun ConfigurationScreen(
                         showUnsavedDialog = false
                         onClose()
                     }) {
-                        Text("Descartar")
+                        Text(stringResource(R.string.btn_discard))
                     }
                     TextButton(onClick = {
                         focusManager.clearFocus()
                         showUnsavedDialog = false
                     }) {
-                        Text("Cancelar")
+                        Text(stringResource(R.string.btn_cancel))
                     }
                 }
             }

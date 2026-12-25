@@ -1,6 +1,7 @@
 package ar.mimbi.selfie.printing.ui.owner
 
 import android.widget.Toast
+import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -14,6 +15,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import ar.mimbi.selfie.R
 import ar.mimbi.selfie.ui.icons.AppIcons
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -23,6 +25,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -44,12 +47,12 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds
 
-private enum class PageStatusFilter(val label: String) {
-    ALL("Todas"),
-    READY("Listas"),
-    INCOMPLETE("Incompletas"),
-    PRINTED("Impresas"),
-    FAILED("Fallidas")
+private enum class PageStatusFilter(@param:StringRes val labelRes: Int) {
+    ALL(R.string.filter_all),
+    READY(R.string.filter_ready),
+    INCOMPLETE(R.string.filter_incomplete),
+    PRINTED(R.string.filter_printed),
+    FAILED(R.string.filter_failed)
 }
 
 private sealed interface FloatingToastState {
@@ -71,6 +74,16 @@ fun QueueManagementScreen(
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
     val lifecycleOwner = LocalLifecycleOwner.current
+
+    val msgSendingReady = stringResource(R.string.queue_mgmt_sending_ready)
+    val msgSentAndroidService = stringResource(R.string.queue_mgmt_sent_android_service)
+    val msgNoReadyPages = stringResource(R.string.queue_mgmt_no_ready_pages)
+    val msgRetryingFailed = stringResource(R.string.queue_mgmt_retrying_failed)
+    val msgFailedRetried = stringResource(R.string.queue_mgmt_failed_retried)
+    val msgNoFailedPages = stringResource(R.string.queue_mgmt_no_failed_pages)
+    val msgSendingSelectedFormat = stringResource(R.string.queue_mgmt_sending_selected)
+    val msgPrintServiceError = stringResource(R.string.queue_mgmt_print_service_error)
+    val msgRetryingSingle = stringResource(R.string.queue_mgmt_retrying_single)
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -148,55 +161,55 @@ fun QueueManagementScreen(
         Scaffold(
             topBar = {
                 CenterAlignedTopAppBar(
-                    title = { Text("Gestión de Cola") },
+                    title = { Text(stringResource(R.string.queue_mgmt_title)) },
                     navigationIcon = {
                         IconButton(onClick = {
                             UserActionTracker.trackAction("Volver desde gestión de cola")
                             onBack()
                         }) {
-                            Icon(AppIcons.ArrowBack, contentDescription = "Volver")
+                            Icon(AppIcons.ArrowBack, contentDescription = stringResource(R.string.btn_back))
                         }
                     },
                     actions = {
                         IconButton(onClick = { showMenu = !showMenu }) {
-                            Icon(AppIcons.MoreVert, contentDescription = "Opciones")
+                            Icon(AppIcons.MoreVert, contentDescription = stringResource(R.string.queue_mgmt_options))
                         }
                         DropdownMenu(
                             expanded = showMenu,
                             onDismissRequest = { showMenu = false }
                         ) {
                             DropdownMenuItem(
-                                text = { Text("Imprimir páginas listas") },
+                                text = { Text(stringResource(R.string.queue_mgmt_print_ready)) },
                                 leadingIcon = { Icon(AppIcons.Print, contentDescription = null) },
                                 onClick = {
                                     showMenu = false
-                                    runPrintAction("Enviando páginas listas a impresión...") {
+                                    runPrintAction(msgSendingReady) {
                                         val success = queueManager.printReadyPages(context)
                                         if (success) {
-                                            Pair(true, "Enviado al servicio de impresión de Android")
+                                            Pair(true, msgSentAndroidService)
                                         } else {
-                                            Pair(false, "No hay páginas listas para imprimir")
+                                            Pair(false, msgNoReadyPages)
                                         }
                                     }
                                 }
                             )
                             DropdownMenuItem(
-                                text = { Text("Reintentar fallidas") },
+                                text = { Text(stringResource(R.string.queue_mgmt_retry_failed)) },
                                 leadingIcon = { Icon(AppIcons.Refresh, contentDescription = null) },
                                 onClick = {
                                     showMenu = false
-                                    runPrintAction("Reintentando páginas fallidas...") {
+                                    runPrintAction(msgRetryingFailed) {
                                         val success = queueManager.retryFailedPages(context)
                                         if (success) {
-                                            Pair(true, "Reintento de páginas fallidas enviado")
+                                            Pair(true, msgFailedRetried)
                                         } else {
-                                            Pair(false, "No hay páginas fallidas para reintentar")
+                                            Pair(false, msgNoFailedPages)
                                         }
                                     }
                                 }
                             )
                             DropdownMenuItem(
-                                text = { Text("Limpiar impresos") },
+                                text = { Text(stringResource(R.string.queue_mgmt_clear_printed)) },
                                 leadingIcon = { Icon(AppIcons.Delete, contentDescription = null) },
                                 onClick = {
                                     showMenu = false
@@ -205,7 +218,7 @@ fun QueueManagementScreen(
                             )
                             HorizontalDivider()
                             DropdownMenuItem(
-                                text = { Text("Vaciar cola completa", color = MaterialTheme.colorScheme.error) },
+                                text = { Text(stringResource(R.string.queue_mgmt_empty_queue), color = MaterialTheme.colorScheme.error) },
                                 leadingIcon = { Icon(AppIcons.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
                                 onClick = {
                                     showMenu = false
@@ -260,7 +273,7 @@ fun QueueManagementScreen(
                             )
                         ) {
                             Text(
-                                text = if (hasSelectedPages) "Desmarcar todo" else "Seleccionar todo",
+                                text = if (hasSelectedPages) stringResource(R.string.queue_mgmt_deselect_all) else stringResource(R.string.queue_mgmt_select_all),
                                 maxLines = 1
                             )
                         }
@@ -269,13 +282,13 @@ fun QueueManagementScreen(
                             onClick = {
                                 val pageIdsToPrint = selectedPageIds.toList()
                                 UserActionTracker.trackAction("Imprimir ${pageIdsToPrint.size} páginas seleccionadas")
-                                runPrintAction("Enviando ${pageIdsToPrint.size} página(s) a impresión...") {
+                                runPrintAction(String.format(msgSendingSelectedFormat, pageIdsToPrint.size)) {
                                     val success = queueManager.printPages(context, pageIdsToPrint, allowPartial = true)
                                     if (success) {
                                         selectedPageIds = emptySet()
-                                        Pair(true, "Enviado al servicio de impresión de Android")
+                                        Pair(true, msgSentAndroidService)
                                     } else {
-                                        Pair(false, "Error al iniciar servicio de impresión")
+                                        Pair(false, msgPrintServiceError)
                                     }
                                 }
                             },
@@ -292,7 +305,7 @@ fun QueueManagementScreen(
                             )
                         ) {
                             Text(
-                                text = "Imprimir (${selectedPageIds.size})",
+                                text = stringResource(R.string.queue_mgmt_print_count_format, selectedPageIds.size),
                                 maxLines = 1
                             )
                         }
@@ -314,7 +327,7 @@ fun QueueManagementScreen(
                             )
                         ) {
                             Text(
-                                text = "Quitar (${selectedPageIds.size})",
+                                text = stringResource(R.string.queue_mgmt_remove_count_format, selectedPageIds.size),
                                 maxLines = 1
                             )
                         }
@@ -335,10 +348,11 @@ fun QueueManagementScreen(
                                 PageStatusFilter.PRINTED -> queueCounts.printed
                                 PageStatusFilter.FAILED -> queueCounts.failed
                             }
+                            val filterLabel = stringResource(filter.labelRes)
                             FilterChip(
                                 selected = currentFilter == filter,
                                 onClick = { currentFilter = filter },
-                                label = { Text("${filter.label} ($count)", maxLines = 1, overflow = TextOverflow.Clip) }
+                                label = { Text("$filterLabel ($count)", maxLines = 1, overflow = TextOverflow.Clip) }
                             )
                         }
                     }
@@ -354,7 +368,7 @@ fun QueueManagementScreen(
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
-                                text = "No hay páginas en la cola para este filtro",
+                                text = stringResource(R.string.queue_mgmt_empty_filter),
                                 style = MaterialTheme.typography.bodyLarge,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -381,12 +395,12 @@ fun QueueManagementScreen(
                                 }
                             },
                             onRetryPage = {
-                                runPrintAction("Reintentando impresión de página...") {
+                                runPrintAction(msgRetryingSingle) {
                                     val success = queueManager.printPages(context, listOf(page.id))
                                     if (success) {
-                                        Pair(true, "Enviado al servicio de impresión de Android")
+                                        Pair(true, msgSentAndroidService)
                                     } else {
-                                        Pair(false, "Error al iniciar impresión")
+                                        Pair(false, msgPrintServiceError)
                                     }
                                 }
                             }
@@ -413,10 +427,11 @@ fun QueueManagementScreen(
 
     // Confirmation dialog for deleting selected pages
     if (showDeleteConfirmDialog) {
+        val deletedToastMsg = stringResource(R.string.queue_mgmt_deleted_toast)
         AlertDialog(
             onDismissRequest = { showDeleteConfirmDialog = false },
-            title = { Text("Quitar de la cola") },
-            text = { Text("¿Desea quitar las ${selectedPageIds.size} página(s) seleccionadas de la cola de impresión?") },
+            title = { Text(stringResource(R.string.queue_mgmt_dialog_delete_title)) },
+            text = { Text(stringResource(R.string.queue_mgmt_dialog_delete_text, selectedPageIds.size)) },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -425,16 +440,16 @@ fun QueueManagementScreen(
                         coroutineScope.launch {
                             queueManager.deletePages(idsToRemove)
                             selectedPageIds = emptySet()
-                            Toast.makeText(context, "Páginas eliminadas de la cola", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, deletedToastMsg, Toast.LENGTH_SHORT).show()
                         }
                     }
                 ) {
-                    Text("Quitar", color = MaterialTheme.colorScheme.error)
+                    Text(stringResource(R.string.btn_remove), color = MaterialTheme.colorScheme.error)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showDeleteConfirmDialog = false }) {
-                    Text("Cancelar")
+                    Text(stringResource(R.string.btn_cancel))
                 }
             }
         )
@@ -442,10 +457,11 @@ fun QueueManagementScreen(
 
     // Confirmation dialog for clearing queue
     if (showClearConfirmDialog) {
+        val clearedToastMsg = stringResource(R.string.queue_mgmt_cleared_toast)
         AlertDialog(
             onDismissRequest = { showClearConfirmDialog = false },
-            title = { Text("Vaciar cola de impresión") },
-            text = { Text("¿Está seguro de que desea eliminar todas las páginas y fotos de la cola?") },
+            title = { Text(stringResource(R.string.queue_mgmt_dialog_clear_title)) },
+            text = { Text(stringResource(R.string.queue_mgmt_dialog_clear_text)) },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -453,16 +469,16 @@ fun QueueManagementScreen(
                         coroutineScope.launch {
                             queueManager.clearQueue()
                             selectedPageIds = emptySet()
-                            Toast.makeText(context, "Cola vaciada", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, clearedToastMsg, Toast.LENGTH_SHORT).show()
                         }
                     }
                 ) {
-                    Text("Vaciar", color = MaterialTheme.colorScheme.error)
+                    Text(stringResource(R.string.queue_mgmt_empty_queue), color = MaterialTheme.colorScheme.error)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showClearConfirmDialog = false }) {
-                    Text("Cancelar")
+                    Text(stringResource(R.string.btn_cancel))
                 }
             }
         )
@@ -470,26 +486,27 @@ fun QueueManagementScreen(
 
     // Confirmation dialog for clearing printed items
     if (showClearPrintedConfirmDialog) {
+        val printedClearedToastMsg = stringResource(R.string.queue_mgmt_printed_cleared_toast)
         AlertDialog(
             onDismissRequest = { showClearPrintedConfirmDialog = false },
-            title = { Text("Limpiar impresos") },
-            text = { Text("¿Desea eliminar de la cola todas las páginas ya impresas?") },
+            title = { Text(stringResource(R.string.queue_mgmt_dialog_clear_printed_title)) },
+            text = { Text(stringResource(R.string.queue_mgmt_dialog_clear_printed_text)) },
             confirmButton = {
                 TextButton(
                     onClick = {
                         showClearPrintedConfirmDialog = false
                         coroutineScope.launch {
                             queueManager.clearPrintedItems()
-                            Toast.makeText(context, "Páginas impresas eliminadas", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, printedClearedToastMsg, Toast.LENGTH_SHORT).show()
                         }
                     }
                 ) {
-                    Text("Limpiar")
+                    Text(stringResource(R.string.queue_mgmt_clear_printed))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showClearPrintedConfirmDialog = false }) {
-                    Text("Cancelar")
+                    Text(stringResource(R.string.btn_cancel))
                 }
             }
         )
@@ -500,21 +517,21 @@ fun QueueManagementScreen(
 private fun QueueStatusBanner(
     activeTemplate: PrintTemplate?
 ) {
-        Column(
-            modifier = Modifier
-                .padding(12.dp)
-                .fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            activeTemplate?.let { template ->
-                Text(
-                    text = "Plantilla Activa: ${template.id}",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
-                )
-            }
+    Column(
+        modifier = Modifier
+            .padding(12.dp)
+            .fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        activeTemplate?.let { template ->
+            Text(
+                text = stringResource(R.string.queue_mgmt_active_template, template.id),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary
+            )
         }
+    }
 }
 
 @Composable
@@ -527,6 +544,7 @@ private fun PrintPageCard(
     val context = LocalContext.current
     val isSelectable = PrintPageSelection.isSelectable(page)
     val requiresLongPressToSelect = PrintPageSelection.requiresLongPressToSelect(page)
+    val longPressToastMsg = stringResource(R.string.queue_mgmt_long_press_hint)
 
     OutlinedCard(
         colors = CardDefaults.outlinedCardColors(
@@ -549,7 +567,7 @@ private fun PrintPageCard(
                     if (requiresLongPressToSelect) {
                         Toast.makeText(
                             context,
-                            "Mantén presionado para seleccionar esta página",
+                            longPressToastMsg,
                             Toast.LENGTH_SHORT
                         ).show()
                     } else {
@@ -630,7 +648,7 @@ private fun PrintPageCard(
                         ),
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
                     ) {
-                        Text("Reintentar página", maxLines = 1)
+                        Text(stringResource(R.string.queue_mgmt_retry_page), maxLines = 1)
                     }
                 }
             }
@@ -654,7 +672,7 @@ private fun SlotThumbnailBox(
         if (item != null) {
             AsyncImage(
                 model = item.photoUri,
-                contentDescription = "Ranura ${slotIndex + 1}",
+                contentDescription = stringResource(R.string.queue_mgmt_slot_n, slotIndex + 1),
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Fit
             )
@@ -682,7 +700,7 @@ private fun SlotThumbnailBox(
             ) {
                 Icon(
                     AppIcons.Add,
-                    contentDescription = "Ranura libre",
+                    contentDescription = stringResource(R.string.queue_mgmt_slot_free),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
                     modifier = Modifier.size(24.dp)
                 )
@@ -714,7 +732,7 @@ private fun PageStatusBadge(status: PrintPageStatus) {
         shape = RoundedCornerShape(12.dp)
     ) {
         Text(
-            text = status.labelSpanish,
+            text = stringResource(status.labelRes),
             color = textColor,
             style = MaterialTheme.typography.labelMedium,
             fontWeight = FontWeight.Bold,
