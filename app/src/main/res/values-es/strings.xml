@@ -236,4 +236,6 @@
     <string name="config_err_save_box">No se pudo guardar el acceso a la imagen del cuadro de captura</string>
     <string name="config_err_save_folder">No se pudo guardar el acceso a la carpeta seleccionada</string>
     <string name="config_err_no_folder_selected">No hay carpeta seleccionada</string>
+    <string name="config_language_title">Idioma</string>
+    <string name="config_language_spanish">Español</string>
 </resources>

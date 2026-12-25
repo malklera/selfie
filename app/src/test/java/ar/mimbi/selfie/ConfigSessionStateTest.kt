@@ -251,6 +251,11 @@ class ConfigSessionStateTest {
         session.allowMultipleCopies = true
         assertFalse(session.hasChanges())
 
+        // appLanguage
+        session.appLanguage = ar.mimbi.selfie.data.AppLanguage.SPANISH
+        session.appLanguage = ar.mimbi.selfie.data.AppLanguage.SPANISH
+        assertFalse(session.hasChanges())
+
         // selectedTemplateId
         session.selectedTemplateId = 2
         assertTrue(session.hasChanges())
@@ -321,6 +326,7 @@ class ConfigSessionStateTest {
         session.maxPrintCount = "15"
         session.printReq = 3
         session.allowMultipleCopies = false
+        session.appLanguage = ar.mimbi.selfie.data.AppLanguage.SPANISH
 
         val exportedConfig = session.toAppConfig()
 
@@ -340,6 +346,7 @@ class ConfigSessionStateTest {
         assertEquals(15, exportedConfig.maxPrintCount)
         assertEquals(3, exportedConfig.printReq)
         assertFalse(exportedConfig.allowMultipleCopies)
+        assertEquals(ar.mimbi.selfie.data.AppLanguage.SPANISH, exportedConfig.appLanguage)
     }
 
     @Test

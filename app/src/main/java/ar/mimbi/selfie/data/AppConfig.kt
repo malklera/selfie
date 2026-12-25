@@ -15,6 +15,26 @@ AUTO }
 enum class CameraFacing {
 FRONT,
 BACK }
+enum class AppLanguage(
+    val code: String,
+    val displayName: String,
+    val flagEmoji: String,
+) {
+    SPANISH("es", "Español", "🇪🇸");
+
+    companion object {
+        fun fromCode(code: String?): AppLanguage {
+            return entries.firstOrNull { it.code.equals(code, ignoreCase = true) }
+                ?: getDefault()
+        }
+
+        fun getDefault(locale: java.util.Locale = java.util.Locale.getDefault()): AppLanguage {
+            val languageCode = locale.language
+            return entries.firstOrNull { it.code.equals(languageCode, ignoreCase = true) }
+                ?: SPANISH
+        }
+    }
+}
 data class AppConfig(
     val frontPath: String? = null,
     val captureBoxPath: String? = null,
@@ -36,5 +56,6 @@ data class AppConfig(
     val autoReturnSeconds: Int = 10,
     val isPasswordProtected: Boolean = false,
     val passwordHash: String? = null,
-    val passwordSalt: String? = null
+    val passwordSalt: String? = null,
+    val appLanguage: AppLanguage = AppLanguage.getDefault()
 )

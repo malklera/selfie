@@ -58,6 +58,7 @@ import ar.mimbi.selfie.BuildConfig
 import ar.mimbi.selfie.findActivity
 import ar.mimbi.selfie.util.PasswordUtils
 import ar.mimbi.selfie.data.AppConfig
+import ar.mimbi.selfie.data.AppLanguage
 import ar.mimbi.selfie.data.AppOrientation
 import ar.mimbi.selfie.data.CameraFacing
 import ar.mimbi.selfie.data.CameraResolution
@@ -1450,6 +1451,35 @@ fun ConfigurationScreen(
                             }
                         ) {
                             Text(stringResource(R.string.config_view_error_history))
+                        }
+                    }
+
+                    // Language
+                    Column {
+                        HorizontalDivider()
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Text(stringResource(R.string.config_language_title), style = MaterialTheme.typography.titleLarge)
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        AppLanguage.entries.forEach { language ->
+                            val isSelected = activeSession.appLanguage == language
+                            val itemText = "${language.flagEmoji} ${language.displayName}"
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                RadioButton(
+                                    selected = isSelected,
+                                    onClick = {
+                                        UserActionTracker.trackAction("Seleccionar idioma ${language.displayName}")
+                                        activeSession.appLanguage = language
+                                    }
+                                )
+                                Text(
+                                    text = itemText,
+                                    modifier = Modifier.clickable {
+                                        UserActionTracker.trackAction("Seleccionar idioma ${language.displayName}")
+                                        activeSession.appLanguage = language
+                                    }
+                                )
+                            }
                         }
                     }
 

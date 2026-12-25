@@ -31,6 +31,29 @@ class AppConfigTest {
         assertTrue(config.allowMultipleCopies)
         assertFalse(config.autoReturnToWelcome)
         assertEquals(10, config.autoReturnSeconds)
+        assertEquals(ar.mimbi.selfie.data.AppLanguage.getDefault(), config.appLanguage)
     }
 
+    @Test
+    fun testAppLanguageGetDefaultAndFromCode() {
+        // Spanish locale
+        val esLocale = java.util.Locale.forLanguageTag("es")
+        assertEquals(ar.mimbi.selfie.data.AppLanguage.SPANISH, ar.mimbi.selfie.data.AppLanguage.getDefault(esLocale))
+
+        // Unavailable locale (e.g. English, French) falls back to Spanish
+        val enLocale = java.util.Locale.forLanguageTag("en")
+        assertEquals(ar.mimbi.selfie.data.AppLanguage.SPANISH, ar.mimbi.selfie.data.AppLanguage.getDefault(enLocale))
+
+        val frLocale = java.util.Locale.forLanguageTag("fr")
+        assertEquals(ar.mimbi.selfie.data.AppLanguage.SPANISH, ar.mimbi.selfie.data.AppLanguage.getDefault(frLocale))
+
+        // fromCode
+        assertEquals(ar.mimbi.selfie.data.AppLanguage.SPANISH, ar.mimbi.selfie.data.AppLanguage.fromCode("es"))
+        assertEquals(ar.mimbi.selfie.data.AppLanguage.SPANISH, ar.mimbi.selfie.data.AppLanguage.fromCode("ES"))
+        assertEquals(ar.mimbi.selfie.data.AppLanguage.SPANISH, ar.mimbi.selfie.data.AppLanguage.fromCode("unknown"))
+
+        // Flag and displayName
+        assertEquals("🇪🇸", ar.mimbi.selfie.data.AppLanguage.SPANISH.flagEmoji)
+        assertEquals("Español", ar.mimbi.selfie.data.AppLanguage.SPANISH.displayName)
+    }
 }

@@ -55,7 +55,7 @@ KeePassXC.
 
 - [x] Refactor to allow the use of different languages, move all user facing text to use this system.
 
-- [ ] Add language selector to config screen, default will be acording to locale of the device at install time
+- [x] Add language selector to config screen, default will be acording to locale of the device at install time
 
 - [ ] Add support for other languages, began with english and portugues
 

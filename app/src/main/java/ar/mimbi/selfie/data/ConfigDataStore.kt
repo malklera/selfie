@@ -49,6 +49,7 @@ class ConfigDataStore(
         val IS_PASSWORD_PROTECTED: Preferences.Key<Boolean> = booleanPreferencesKey("is_password_protected")
         val PASSWORD_HASH: Preferences.Key<String> = stringPreferencesKey("password_hash")
         val PASSWORD_SALT: Preferences.Key<String> = stringPreferencesKey("password_salt")
+        val APP_LANGUAGE: Preferences.Key<String> = stringPreferencesKey("app_language")
     }
 
     val activeTemplateIdFlow: Flow<Int?> = dataStore.data
@@ -96,6 +97,13 @@ class ConfigDataStore(
                 runCatching { CameraFacing.valueOf(it) }.getOrNull()
             } ?: CameraFacing.FRONT
 
+            val appLanguageStr = preferences[APP_LANGUAGE]
+            val appLanguage = if (appLanguageStr != null) {
+                AppLanguage.fromCode(appLanguageStr)
+            } else {
+                AppLanguage.getDefault()
+            }
+
             AppConfig(
                 frontPath = preferences[FRONT_PATH],
                 captureBoxPath = preferences[CAPTURE_BOX_PATH],
@@ -117,7 +125,8 @@ class ConfigDataStore(
                 autoReturnSeconds = preferences[AUTO_RETURN_SECONDS] ?: 10,
                 isPasswordProtected = (preferences[IS_PASSWORD_PROTECTED] ?: false) && !preferences[PASSWORD_HASH].isNullOrEmpty(),
                 passwordHash = preferences[PASSWORD_HASH],
-                passwordSalt = preferences[PASSWORD_SALT]
+                passwordSalt = preferences[PASSWORD_SALT],
+                appLanguage = appLanguage
             )
         }
         .catch {
@@ -167,6 +176,7 @@ class ConfigDataStore(
             } else {
                 preferences.remove(PASSWORD_SALT)
             }
+            preferences[APP_LANGUAGE] = config.appLanguage.code
         }
     }
 

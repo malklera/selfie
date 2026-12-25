@@ -59,6 +59,7 @@ class ConfigDataStoreTest {
         assertTrue(config.allowMultipleCopies)
         assertFalse(config.autoReturnToWelcome)
         assertEquals(10, config.autoReturnSeconds)
+        assertEquals(AppLanguage.getDefault(), config.appLanguage)
 
         assertNull(configDataStore.getActiveTemplateId())
         assertNull(configDataStore.activeTemplateIdFlow.first())
@@ -84,7 +85,8 @@ class ConfigDataStoreTest {
             printReq = 4,
             allowMultipleCopies = false,
             autoReturnToWelcome = true,
-            autoReturnSeconds = 15
+            autoReturnSeconds = 15,
+            appLanguage = AppLanguage.SPANISH
         )
 
         configDataStore.saveConfig(initialConfig)
@@ -108,6 +110,7 @@ class ConfigDataStoreTest {
         assertFalse(loadedConfig.allowMultipleCopies)
         assertTrue(loadedConfig.autoReturnToWelcome)
         assertEquals(15, loadedConfig.autoReturnSeconds)
+        assertEquals(AppLanguage.SPANISH, loadedConfig.appLanguage)
     }
 
     @Test

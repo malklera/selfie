@@ -36,6 +36,7 @@ class ConfigSessionState(
     var isPasswordProtected: Boolean by mutableStateOf(this.initialConfig.isPasswordProtected)
     var passwordHash: String? by mutableStateOf(this.initialConfig.passwordHash)
     var passwordSalt: String? by mutableStateOf(this.initialConfig.passwordSalt)
+    var appLanguage: AppLanguage by mutableStateOf(this.initialConfig.appLanguage)
     var wasResetToZero: Boolean by mutableStateOf(false)
     var selectedTemplateId: Int by mutableIntStateOf(initialTemplateId)
     var isSaved: Boolean by mutableStateOf(false)
@@ -70,6 +71,7 @@ class ConfigSessionState(
                 isPasswordProtected != initialConfig.isPasswordProtected ||
                 passwordHash != initialConfig.passwordHash ||
                 passwordSalt != initialConfig.passwordSalt ||
+                appLanguage != initialConfig.appLanguage ||
                 selectedTemplateId != initialTemplateId
     }
 
@@ -103,7 +105,8 @@ class ConfigSessionState(
             autoReturnSeconds = finalAutoReturnSeconds,
             isPasswordProtected = isPasswordProtected,
             passwordHash = passwordHash,
-            passwordSalt = passwordSalt
+            passwordSalt = passwordSalt,
+            appLanguage = appLanguage
         )
     }
 }
@@ -189,6 +192,9 @@ object ConfigSessionManager {
             }
             if (sess.passwordSalt == sess.initialConfig.passwordSalt && sess.initialConfig.passwordSalt != cfg.passwordSalt) {
                 sess.passwordSalt = cfg.passwordSalt
+            }
+            if (sess.appLanguage == sess.initialConfig.appLanguage && sess.initialConfig.appLanguage != cfg.appLanguage) {
+                sess.appLanguage = cfg.appLanguage
             }
             if (sess.selectedTemplateId == sess.initialTemplateId && sess.initialTemplateId != templateId) {
                 sess.initialTemplateId = templateId
