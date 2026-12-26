@@ -34,19 +34,19 @@ class DefaultTemplatesTest {
         val expected2 = DefaultTemplates.TEMPLATE_DOUBLE_STRIP
         val expected3 = DefaultTemplates.TEMPLATE_4_PHOTOS
 
-        assertEquals(expected1, DefaultTemplates.getById(1))
-        assertEquals(expected2, DefaultTemplates.getById(2))
-        assertEquals(expected3, DefaultTemplates.getById(3))
+        assertEquals(DefaultTemplates.getById(1), expected1)
+        assertEquals(DefaultTemplates.getById(2), expected2)
+        assertEquals(DefaultTemplates.getById(3), expected3)
     }
 
     @Test
     fun getById_withNullOrUnknownId_returnsFallbackSinglePhotoTemplate() {
         val fallback = DefaultTemplates.TEMPLATE_FULL_WIDTH_SINGLE
 
-        assertEquals(fallback, DefaultTemplates.getById(null))
-        assertEquals(fallback, DefaultTemplates.getById(-1))
-        assertEquals(fallback, DefaultTemplates.getById(0))
-        assertEquals(fallback, DefaultTemplates.getById(999))
+        assertEquals(DefaultTemplates.getById(null), fallback)
+        assertEquals(DefaultTemplates.getById(-1), fallback)
+        assertEquals(DefaultTemplates.getById(0), fallback)
+        assertEquals(DefaultTemplates.getById(999), fallback)
     }
 
     @Test
@@ -70,22 +70,21 @@ class DefaultTemplatesTest {
 
     @Test
     fun allTemplates_slotsSatisfyBoundaryAndNonOverlapInvariants() {
-        for (template in DefaultTemplates.ALL_TEMPLATES) {
-            for (slot in template.slots) {
-                assertTrue("Slot left in 0..1", (slot.left in 0.0f..1.0f))
-                assertTrue("Slot top in 0..1", (slot.top in 0.0f..1.0f))
-                assertTrue("Slot width > 0", slot.width > 0.0f)
-                assertTrue("Slot height > 0", slot.height > 0.0f)
-                assertTrue("Slot left + width <= 1.001", slot.left + slot.width <= 1.001f)
-                assertTrue("Slot top + height <= 1.001", slot.top + slot.height <= 1.001f)
+        for ((_, description, slots) in DefaultTemplates.ALL_TEMPLATES) {
+            for ((left, top, width, height) in slots) {
+                assertTrue("Slot left in 0..1", (left in 0.0f..1.0f))
+                assertTrue("Slot top in 0..1", (top in 0.0f..1.0f))
+                assertTrue("Slot width > 0", width > 0.0f)
+                assertTrue("Slot height > 0", height > 0.0f)
+                assertTrue("Slot left + width <= 1.001", left + width <= 1.001f)
+                assertTrue("Slot top + height <= 1.001", top + height <= 1.001f)
             }
 
             // Check no pair of slots within the same template overlap
-            val slots = template.slots
             for (i in slots.indices) {
                 for (j in i + 1 until slots.size) {
                     assertFalse(
-                        "Slots at index $i and $j in template '${template.description}' must not overlap",
+                        "Slots at index $i and $j in template '$description' must not overlap",
                         slotsOverlap(slots[i], slots[j]),
                     )
                 }

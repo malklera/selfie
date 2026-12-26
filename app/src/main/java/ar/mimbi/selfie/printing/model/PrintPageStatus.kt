@@ -1,6 +1,5 @@
 package ar.mimbi.selfie.printing.model
 
-import android.content.Context
 import androidx.annotation.StringRes
 import ar.mimbi.selfie.R
 
@@ -13,8 +12,6 @@ enum class PrintPageStatus(@param:StringRes val labelRes: Int) {
     PRINTED(R.string.status_printed),     // Job completed successfully
     FAILED(R.string.status_failed),      // Render or print failure; retryable
     CANCELED(R.string.status_canceled);   // Job canceled; retryable
-
-    fun getLabel(context: Context): String = context.getString(labelRes)
 
     val labelSpanish: String
         get() = when (this) {

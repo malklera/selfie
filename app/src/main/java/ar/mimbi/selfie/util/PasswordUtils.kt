@@ -18,7 +18,6 @@ object PasswordUtils {
     }
 
     fun verifyPassword(password: String, salt: String?, storedHash: String?): Boolean {
-        if (salt.isNullOrEmpty() || storedHash.isNullOrEmpty()) return false
-        return hashPassword(password, salt) == storedHash
+        return !(salt.isNullOrEmpty() || storedHash.isNullOrEmpty()) && hashPassword(password, salt) == storedHash
     }
 }

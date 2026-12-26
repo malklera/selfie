@@ -1,6 +1,5 @@
 package ar.mimbi.selfie.printing.model
 
-import android.content.Context
 import android.print.PrintAttributes
 import androidx.annotation.StringRes
 import ar.mimbi.selfie.R
@@ -10,8 +9,6 @@ enum class ColorMode(
 ) {
     COLOR(R.string.color_mode_color),
     GREYSCALE(R.string.color_mode_greyscale);
-
-    fun getLabel(context: Context): String = context.getString(labelRes)
 
     val label: String
         get() = when (this) {

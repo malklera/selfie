@@ -8,9 +8,7 @@ object AppVersion {
         gitTag: String = BuildConfig.GIT_TAG,
         gitCommit: String = BuildConfig.GIT_COMMIT
     ): String {
-        return if (gitTag.isNotEmpty()) {
-            gitTag
-        } else {
+        return gitTag.ifEmpty {
             gitCommit
         }
     }

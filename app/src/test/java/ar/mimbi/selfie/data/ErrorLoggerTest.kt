@@ -73,7 +73,7 @@ class ErrorLoggerTest {
         assertEquals("CaptureScreen", logEntry.screen)
         assertEquals("TakePhoto", logEntry.lastAction)
         assertEquals(BuildConfig.GIT_COMMIT, logEntry.buildCommit)
-        assertTrue(logEntry.timestamp >= beforeTime && logEntry.timestamp <= afterTime)
+        assertTrue(logEntry.timestamp in beforeTime..afterTime)
     }
 
     @Test

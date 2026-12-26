@@ -12,8 +12,6 @@ interface CameraResolutionResolver {
     fun getDefaultResolution(context: Context, facing: CameraFacing = CameraFacing.FRONT): CameraResolution?
 }
 
-typealias NativeSizeProvider = CameraResolutionResolver
-
 /**
  * Default implementation of [CameraResolutionResolver] delegating to [CameraResolutionHelper].
  */

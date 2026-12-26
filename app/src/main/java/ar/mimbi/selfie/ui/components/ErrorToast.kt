@@ -47,7 +47,7 @@ fun showErrorToast(
         } catch (_: Exception) {
             val fallbackToast = Toast.makeText(context, message, Toast.LENGTH_LONG).apply {
                 try {
-                    val tv = view?.findViewById<TextView>(android.R.id.message) ?: (view as? TextView)
+                    val tv = view?.findViewById(android.R.id.message) ?: (view as? TextView)
                     tv?.apply {
                         maxLines = Int.MAX_VALUE
                         isSingleLine = false

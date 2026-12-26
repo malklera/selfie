@@ -26,10 +26,6 @@ object ErrorLogger {
     val repository: ErrorLogRepository
         get() = repositoryOverride ?: DefaultErrorLogRepository { dao }
 
-    fun setRepositoryForTesting(repository: ErrorLogRepository?) {
-        repositoryOverride = repository
-    }
-
     fun init(context: Context) {
         init(AppDatabase.getDatabase(context))
     }

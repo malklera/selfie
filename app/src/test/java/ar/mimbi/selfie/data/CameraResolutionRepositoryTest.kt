@@ -54,7 +54,7 @@ class CameraResolutionRepositoryTest {
         assertEquals(1, fakeResolver.getNativeSizesCallCount)
 
         // 3. Cache hit: getNativeSizesCached returns loaded sizes
-        assertEquals(expectedSizes, CameraResolutionRepository.getNativeSizesCached())
+        assertEquals(CameraResolutionRepository.getNativeSizesCached(), expectedSizes)
 
         // 4. Cache hit: subsequent getNativeSizes call does not hit resolver again
         val cachedLoad = CameraResolutionRepository.getNativeSizes(context)
@@ -134,8 +134,11 @@ class CameraResolutionRepositoryTest {
 
         assertEquals(frontSizes, loadedFront)
         assertEquals(backSizes, loadedBack)
-        assertEquals(frontSizes, CameraResolutionRepository.getNativeSizesCached(CameraFacing.FRONT))
-        assertEquals(backSizes, CameraResolutionRepository.getNativeSizesCached(CameraFacing.BACK))
+        assertEquals(
+            CameraResolutionRepository.getNativeSizesCached(CameraFacing.FRONT),
+            frontSizes
+        )
+        assertEquals(CameraResolutionRepository.getNativeSizesCached(CameraFacing.BACK), backSizes)
     }
 
     private class FakeCameraResolutionResolver(

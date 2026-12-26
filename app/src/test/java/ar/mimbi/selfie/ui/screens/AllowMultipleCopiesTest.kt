@@ -88,13 +88,12 @@ class AllowMultipleCopiesTest {
 
         // Simulate printing when allowMultipleCopies is false
         val printedUri = photoUri
-        val printedCopies = copiesToSend
         configDataStore.incrementPrintReq(copiesToSend)
 
         val updatedConfig = configDataStore.appConfigFlow.first()
 
         assertEquals(photoUri, printedUri)
-        assertEquals(1, printedCopies)
+        assertEquals(1, copiesToSend)
         assertEquals(1, updatedConfig.printReq)
         assertEquals(9, (updatedConfig.maxPrintCount - updatedConfig.printReq).coerceAtLeast(0))
     }

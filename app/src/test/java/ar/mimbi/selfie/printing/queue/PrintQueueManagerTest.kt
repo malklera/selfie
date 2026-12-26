@@ -358,7 +358,7 @@ class FakeTemplateRenderer : TemplateRenderer {
 
 class UnavailablePrintServiceContext(base: Context) : ContextWrapper(base) {
     override fun getSystemService(name: String): Any? {
-        if (name == Context.PRINT_SERVICE) return null
+        if (name == PRINT_SERVICE) return null
         return super.getSystemService(name)
     }
 }
