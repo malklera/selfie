@@ -137,8 +137,13 @@ fun Context.findActivity(): Activity? {
 @Composable
 fun SelfieApp(configDataStore: ConfigDataStore) {
     val navController = rememberNavController()
-    val configState = configDataStore.appConfigFlow.collectAsState(initial = null)
-    val config = configState.value
+    var configState by remember { mutableStateOf<AppConfig?>(null) }
+    LaunchedEffect(configDataStore) {
+        configDataStore.appConfigFlow.collect { updatedConfig ->
+            if (updatedConfig != configState) configState = updatedConfig
+        }
+    }
+    val config = configState
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
 
@@ -233,6 +238,10 @@ fun SelfieApp(configDataStore: ConfigDataStore) {
                                 session = session,
                                 onSave = { newConfig ->
                                     session.isSaved = true
+                                    // Reflect the saved config immediately so the active
+                                    // session/language doesn't fall back to the previous
+                                    // persisted config while the save is still running.
+                                    configState = newConfig
                                     ConfigSessionManager.configSession = null
                                     scope.launch {
                                         configDataStore.saveConfig(newConfig)

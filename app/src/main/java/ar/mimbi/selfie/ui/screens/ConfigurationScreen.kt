@@ -1547,7 +1547,6 @@ fun ConfigurationScreen(
                     onSave(activeSession.toAppConfig())
                     Toast.makeText(context, configSavedToast, Toast.LENGTH_SHORT).show()
                     showUnsavedDialog = false
-                    onClose()
                 }) {
                     Text(stringResource(R.string.btn_save))
                 }
