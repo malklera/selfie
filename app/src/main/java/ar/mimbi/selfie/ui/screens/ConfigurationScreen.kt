@@ -15,6 +15,7 @@ import android.provider.OpenableColumns
 import android.util.Log
 import android.widget.Toast
 import ar.mimbi.selfie.R
+import ar.mimbi.selfie.ui.components.AppLanguageProvider
 import ar.mimbi.selfie.ui.components.showErrorToast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -132,6 +133,8 @@ fun ConfigurationScreen(
     val activeSession = session ?: remember(initialConfig) {
         ConfigSessionState(initialConfig, 0, null)
     }
+
+    AppLanguageProvider(appLanguage = activeSession.appLanguage) {
 
     var nativeSizes by remember {
         mutableStateOf(CameraResolutionRepository.getNativeSizesCached(activeSession.cameraFacing) ?: NativeSizes(4.0f / 3.0f, emptyList()))
@@ -396,7 +399,7 @@ fun ConfigurationScreen(
                                 val frontAspectFormatted = ImageGeometryHelper.formatAspectRatio(w, h)
                                 if (abs(frontAspect - screenAspect) / screenAspect > 0.02f) {
                                     Text(
-                                        text = "⚠️ La relación de aspecto de la portada ($frontAspectFormatted) no coincide con la de la pantalla ($screenAspectFormatted).",
+                                        text = stringResource(R.string.config_cover_aspect_warning, frontAspectFormatted, screenAspectFormatted),
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = MaterialTheme.colorScheme.error
                                     )
@@ -446,7 +449,7 @@ fun ConfigurationScreen(
                             }
                         }
                         Text(
-                            text = "'Estirar' deforma si la proporción no coincide; 'Cubrir' recorta los bordes",
+                            text = stringResource(R.string.config_fit_hint),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -484,7 +487,7 @@ fun ConfigurationScreen(
                                 val captureBoxAspectFormatted = ImageGeometryHelper.formatAspectRatio(w, h)
                                 if (abs(captureBoxAspect - screenAspect) / screenAspect > 0.02f) {
                                     Text(
-                                        text = "⚠️ La relación de aspecto del cuadro ($captureBoxAspectFormatted) no coincide con la de la pantalla ($screenAspectFormatted).",
+                                        text = stringResource(R.string.config_box_aspect_warning, captureBoxAspectFormatted, screenAspectFormatted),
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = MaterialTheme.colorScheme.error
                                     )
@@ -534,7 +537,7 @@ fun ConfigurationScreen(
                             }
                         }
                         Text(
-                            text = "'Estirar' deforma si la proporción no coincide; 'Cubrir' recorta los bordes",
+                            text = stringResource(R.string.config_fit_hint),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -689,7 +692,7 @@ fun ConfigurationScreen(
                     Column {
                         HorizontalDivider()
                         Spacer(modifier = Modifier.height(16.dp))
-                        Text("Tamaño de la imagen", style = MaterialTheme.typography.titleLarge)
+                        Text(stringResource(R.string.config_image_size_title), style = MaterialTheme.typography.titleLarge)
                         Spacer(modifier = Modifier.height(8.dp))
 
                         var dropdownExpanded by remember { mutableStateOf(false) }
@@ -701,18 +704,18 @@ fun ConfigurationScreen(
                                 ?: nativeSizes.sizes.firstOrNull()
                         }
 
-                        fun getResolutionDisplayText(
-                            res: CameraResolution): String {
+                        @Composable
+                        fun getResolutionDisplayText(res: CameraResolution): String {
                             val isMax = nativeSizes.sizes.firstOrNull()?.key == res.key
                             return if (isMax) {
-                                "Máxima calidad (${res.width} x ${res.height})"
+                                stringResource(R.string.config_max_quality_format, res.width, res.height)
                             } else {
                                 "${res.width} x ${res.height}"
                             }
                         }
 
                         val displayText = currentResolutionObj?.let { getResolutionDisplayText(it) }
-                            ?: (activeSession.pictureResolution ?: "Máxima calidad")
+                            ?: (activeSession.pictureResolution ?: stringResource(R.string.config_max_quality_default))
 
                         ExposedDropdownMenuBox(
                             expanded = dropdownExpanded,
@@ -737,7 +740,7 @@ fun ConfigurationScreen(
                             ) {
                                 if (nativeSizes.sizes.isEmpty()) {
                                     DropdownMenuItem(
-                                        text = { Text("Sin resoluciones compatibles encontradas") },
+                                        text = { Text(stringResource(R.string.config_no_resolutions_found)) },
                                         onClick = { dropdownExpanded = false }
                                     )
                                 } else {
@@ -756,7 +759,7 @@ fun ConfigurationScreen(
                                                 if (isSelected) {
                                                     Icon(
                                                         AppIcons.Check,
-                                                        contentDescription = "Seleccionado",
+                                                        contentDescription = stringResource(R.string.config_selected),
                                                         tint = MaterialTheme.colorScheme.primary
                                                     )
                                                 }
@@ -780,7 +783,7 @@ fun ConfigurationScreen(
 
                     // Preview
                     Column {
-                        Text("Vista previa", style = MaterialTheme.typography.titleLarge)
+                        Text(stringResource(R.string.config_preview_title), style = MaterialTheme.typography.titleLarge)
                         Spacer(modifier = Modifier.height(8.dp))
 
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -791,7 +794,7 @@ fun ConfigurationScreen(
                                     activeSession.previewFit = PreviewFit.FILL
                                 }
                             )
-                            Text("Rellenar (pantalla completa)", Modifier.clickable { activeSession.previewFit = PreviewFit.FILL })
+                            Text(stringResource(R.string.config_preview_fill), Modifier.clickable { activeSession.previewFit = PreviewFit.FILL })
                         }
 
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -802,7 +805,7 @@ fun ConfigurationScreen(
                                     activeSession.previewFit = PreviewFit.FIT
                                 }
                             )
-                            Text("Ajustar (completa sin recortar)", Modifier.clickable { activeSession.previewFit = PreviewFit.FIT })
+                            Text(stringResource(R.string.config_preview_fit), Modifier.clickable { activeSession.previewFit = PreviewFit.FIT })
                         }
 
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -813,7 +816,7 @@ fun ConfigurationScreen(
                                     activeSession.previewFit = PreviewFit.FIXED_ASPECT
                                 }
                             )
-                            Text("Relación fija", Modifier.clickable { activeSession.previewFit = PreviewFit.FIXED_ASPECT })
+                            Text(stringResource(R.string.config_preview_fixed_aspect), Modifier.clickable { activeSession.previewFit = PreviewFit.FIXED_ASPECT })
                         }
 
                         if (activeSession.previewFit == PreviewFit.FIXED_ASPECT) {
@@ -839,7 +842,7 @@ fun ConfigurationScreen(
                                     value = getAspectDisplayText(activeSession.fixedAspect),
                                     onValueChange = {},
                                     readOnly = true,
-                                    label = { Text("Proporción") },
+                                    label = { Text(stringResource(R.string.config_aspect_ratio_label)) },
                                     trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = aspectDropdownExpanded) },
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -867,7 +870,7 @@ fun ConfigurationScreen(
                                                 if (isSelected) {
                                                     Icon(
                                                         AppIcons.Check,
-                                                        contentDescription = "Seleccionado",
+                                                        contentDescription = stringResource(R.string.config_selected),
                                                         tint = MaterialTheme.colorScheme.primary
                                                     )
                                                 }
@@ -893,7 +896,7 @@ fun ConfigurationScreen(
                     Column {
                         HorizontalDivider()
                         Spacer(modifier = Modifier.height(16.dp))
-                        Text("Orientación de la aplicación", style = MaterialTheme.typography.titleLarge)
+                        Text(stringResource(R.string.config_app_orientation_title), style = MaterialTheme.typography.titleLarge)
                         Spacer(modifier = Modifier.height(8.dp))
 
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -904,7 +907,7 @@ fun ConfigurationScreen(
                                     activeSession.appOrientation = AppOrientation.PORTRAIT
                                 }
                             )
-                            Text("Vertical (Portrait)", Modifier.clickable {
+                            Text(stringResource(R.string.config_orientation_portrait), Modifier.clickable {
                                 UserActionTracker.trackAction("Orientación: Vertical")
                                 activeSession.appOrientation = AppOrientation.PORTRAIT
                             })
@@ -918,7 +921,7 @@ fun ConfigurationScreen(
                                     activeSession.appOrientation = AppOrientation.LANDSCAPE
                                 }
                             )
-                            Text("Horizontal (Landscape)", Modifier.clickable {
+                            Text(stringResource(R.string.config_orientation_landscape), Modifier.clickable {
                                 UserActionTracker.trackAction("Orientación: Horizontal")
                                 activeSession.appOrientation = AppOrientation.LANDSCAPE
                             })
@@ -932,7 +935,7 @@ fun ConfigurationScreen(
                                     activeSession.appOrientation = AppOrientation.AUTO
                                 }
                             )
-                            Text("Automática (Auto)", Modifier.clickable {
+                            Text(stringResource(R.string.config_orientation_auto), Modifier.clickable {
                                 UserActionTracker.trackAction("Orientación: Automática")
                                 activeSession.appOrientation = AppOrientation.AUTO
                             })
@@ -940,7 +943,7 @@ fun ConfigurationScreen(
 
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "Fuerza la orientación de la app e ignora el bloqueo de rotación del sistema.",
+                            text = stringResource(R.string.config_orientation_hint),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -950,7 +953,7 @@ fun ConfigurationScreen(
                     Column {
                         HorizontalDivider()
                         Spacer(modifier = Modifier.height(16.dp))
-                        Text("Diagnóstico de imagen", style = MaterialTheme.typography.titleLarge)
+                        Text(stringResource(R.string.config_image_diag_title), style = MaterialTheme.typography.titleLarge)
                         Spacer(modifier = Modifier.height(8.dp))
 
                         val containerSize = LocalWindowInfo.current.containerSize
@@ -981,9 +984,9 @@ fun ConfigurationScreen(
                         val outputH = outRegion.height
                         val outputAspectFormatted = ImageGeometryHelper.formatAspectRatio(outputW, outputH)
 
-                        val screenText = "Pantalla: ${screenW}x${screenH} ($screenAspectFormatted)"
-                        val entradaText = "Entrada: ${inputW}x${inputH} ($inputAspectFormatted)"
-                        val salidaText = "Salida: ${outputW}x${outputH} ($outputAspectFormatted)"
+                        val screenText = stringResource(R.string.config_diag_screen, screenW, screenH, screenAspectFormatted)
+                        val entradaText = stringResource(R.string.config_diag_input, inputW, inputH, inputAspectFormatted)
+                        val salidaText = stringResource(R.string.config_diag_output, outputW, outputH, outputAspectFormatted)
 
                         Text(
                             screenText,
@@ -1568,6 +1571,7 @@ fun ConfigurationScreen(
                 }
             }
         )
+    }
     }
 }
 

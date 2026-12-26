@@ -584,13 +584,22 @@ private fun PrintPageCard(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             // Header: Página {n} - Plantilla {id} - {pictures}/{slots} fotos - {state}
+            val pageStatusText = stringResource(page.status.labelRes)
+            val pageHeaderText = stringResource(
+                R.string.queue_mgmt_page_header_format,
+                page.pageNumber,
+                page.templateId,
+                page.itemCount,
+                page.slotCount,
+                pageStatusText
+            )
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = page.headerText,
+                    text = pageHeaderText,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.weight(1f),

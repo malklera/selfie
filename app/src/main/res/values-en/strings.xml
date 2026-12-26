@@ -1,0 +1,251 @@
+<resources>
+    <string name="app_name">Selfie</string>
+    <string name="app_author">by Malklera</string>
+
+    <!-- General / Common -->
+    <string name="btn_back">Back</string>
+    <string name="btn_back_alt">Back</string>
+    <string name="btn_cancel">Cancel</string>
+    <string name="btn_confirm">Confirm</string>
+    <string name="btn_accept">Accept</string>
+    <string name="btn_close">Close</string>
+    <string name="btn_save">Save</string>
+    <string name="btn_discard">Discard</string>
+    <string name="btn_copy">Copy</string>
+    <string name="btn_delete">Delete</string>
+    <string name="btn_remove">Remove</string>
+    <string name="btn_open">Open</string>
+    <string name="copied_to_clipboard">Copied to clipboard</string>
+    <string name="none">None</string>
+
+    <!-- Password Prompt Dialog -->
+    <string name="password_prompt_title">Protected Access</string>
+    <string name="password_prompt_instruction">Enter password to access settings:</string>
+    <string name="password_field_label">Password</string>
+    <string name="password_hide_desc">Hide password</string>
+    <string name="password_show_desc">Show password</string>
+    <string name="password_limit_reached">Maximum limit of 10 digits reached</string>
+    <string name="password_incorrect">Incorrect password</string>
+    <string name="password_forgot">Forgot password</string>
+    <string name="password_enter_btn">Enter</string>
+    <string name="password_reset_title">Reset Password</string>
+    <string name="password_reset_text">To reset password and configuration access, clear app data in Android settings.</string>
+    <string name="password_reset_open_settings">Open app settings</string>
+
+    <!-- Secret Settings Button -->
+    <string name="secret_settings_content_desc">Settings</string>
+
+    <!-- Error History Screen -->
+    <string name="error_history_title">Error History</string>
+    <string name="error_history_clear_logs">Clear logs</string>
+    <string name="error_history_dialog_title">Clear error history</string>
+    <string name="error_history_dialog_text">Are you sure you want to delete all error logs?</string>
+    <string name="error_history_cleared_toast">History cleared</string>
+    <string name="error_history_clear_failed_toast">Error clearing history</string>
+    <string name="error_history_empty">No recorded errors</string>
+    <string name="error_history_detail_commit">Commit:</string>
+    <string name="error_history_detail_screen">Screen:</string>
+    <string name="error_history_detail_action">Last Action:</string>
+
+    <!-- Printing Screen -->
+    <string name="printing_title">Printing</string>
+    <string name="printing_show_button">Show button</string>
+    <string name="printing_allow_multiple_copies">Allow multiple copies</string>
+    <string name="printing_max_prints_label">Maximum number of prints</string>
+    <string name="printing_printed_label">Printed</string>
+    <string name="printing_count_format">Completed count: %d</string>
+    <string name="printing_reset_zero">Reset to 0</string>
+    <string name="printing_system_section">Printing System Configuration</string>
+    <string name="printing_printer_config_title">Printer Configuration</string>
+    <string name="printing_printer_config_desc">Printer status, connection, and adapter</string>
+    <string name="printing_template_config_title">Print Templates</string>
+    <string name="printing_template_config_desc">Configure photo layout per page (1, 2, 4 photos)</string>
+    <string name="printing_queue_mgmt_title">Print Queue Management</string>
+    <string name="printing_queue_mgmt_desc">View batches, print pending/remaining, and retry</string>
+
+    <!-- Printer Config Screen -->
+    <string name="printer_config_open_android_settings">Open Android Print Settings</string>
+    <string name="printer_config_open_settings_failed">Could not open system print settings</string>
+    <string name="printer_config_test_title">Test Print</string>
+    <string name="printer_config_test_desc">Print a test page to verify the printer is properly connected and configured.</string>
+    <string name="printer_config_test_print_btn">Print Test Page</string>
+    <string name="printer_config_test_job_error">Error starting print job: %s</string>
+    <string name="printer_config_test_service_unavailable">Print service unavailable</string>
+    <string name="printer_config_query_title">Printer Query Result</string>
+
+    <!-- Template Config Screen -->
+    <string name="template_config_title">Template Configuration</string>
+    <string name="template_config_select_instruction">Select active template for photos:</string>
+    <string name="template_config_template_title">Template %d</string>
+    <string name="template_config_size_format">Size: %1$sx%2$s mm</string>
+    <string name="template_config_dimensions_format">%1$s - %2$sx%3$s mm</string>
+    <string name="template_config_photo_singular">1 photo</string>
+    <string name="template_config_photo_plural">%d photos</string>
+
+    <!-- Queue Management Screen -->
+    <string name="queue_mgmt_title">Queue Management</string>
+    <string name="queue_mgmt_options">Options</string>
+    <string name="queue_mgmt_print_ready">Print ready pages</string>
+    <string name="queue_mgmt_retry_failed">Retry failed</string>
+    <string name="queue_mgmt_clear_printed">Clear printed</string>
+    <string name="queue_mgmt_empty_queue">Clear entire queue</string>
+    <string name="queue_mgmt_deselect_all">Deselect all</string>
+    <string name="queue_mgmt_select_all">Select all</string>
+    <string name="queue_mgmt_print_count_format">Print (%d)</string>
+    <string name="queue_mgmt_remove_count_format">Remove (%d)</string>
+    <string name="queue_mgmt_empty_filter">No pages in queue for this filter</string>
+    <string name="queue_mgmt_active_template">Active Template: %d</string>
+    <string name="queue_mgmt_dialog_delete_title">Remove from queue</string>
+    <string name="queue_mgmt_dialog_delete_text">Do you want to remove the %d selected page(s) from the print queue?</string>
+    <string name="queue_mgmt_dialog_clear_title">Empty print queue</string>
+    <string name="queue_mgmt_dialog_clear_text">Are you sure you want to delete all pages and photos from the queue?</string>
+    <string name="queue_mgmt_dialog_clear_printed_title">Clear printed</string>
+    <string name="queue_mgmt_dialog_clear_printed_text">Do you want to delete all printed pages from the queue?</string>
+    <string name="queue_mgmt_deleted_toast">Pages removed from queue</string>
+    <string name="queue_mgmt_cleared_toast">Queue emptied</string>
+    <string name="queue_mgmt_printed_cleared_toast">Printed pages removed</string>
+    <string name="queue_mgmt_long_press_hint">Press and hold to select this page</string>
+    <string name="queue_mgmt_retry_page">Retry page</string>
+    <string name="queue_mgmt_slot_n">Slot %d</string>
+    <string name="queue_mgmt_slot_free">Free slot</string>
+    <string name="queue_mgmt_sending_ready">Sending ready pages to print...</string>
+    <string name="queue_mgmt_sent_android_service">Sent to Android print service</string>
+    <string name="queue_mgmt_no_ready_pages">No ready pages to print</string>
+    <string name="queue_mgmt_retrying_failed">Retrying failed pages...</string>
+    <string name="queue_mgmt_failed_retried">Retry of failed pages sent</string>
+    <string name="queue_mgmt_no_failed_pages">No failed pages to retry</string>
+    <string name="queue_mgmt_sending_selected">Sending %d page(s) to print...</string>
+    <string name="queue_mgmt_print_service_error">Error starting print service</string>
+    <string name="queue_mgmt_retrying_single">Retrying page print...</string>
+
+    <!-- Page Status Filters -->
+    <string name="filter_all">All</string>
+    <string name="filter_ready">Ready</string>
+    <string name="filter_incomplete">Incomplete</string>
+    <string name="filter_printed">Printed</string>
+    <string name="filter_failed">Failed</string>
+
+    <!-- Print Page Statuses -->
+    <string name="status_incomplete">Incomplete</string>
+    <string name="status_ready">Ready</string>
+    <string name="status_sent">Sent</string>
+    <string name="status_printing">Printing</string>
+    <string name="status_blocked">Blocked</string>
+    <string name="status_printed">Printed</string>
+    <string name="status_failed">Failed</string>
+    <string name="status_canceled">Canceled</string>
+
+    <!-- Color Modes -->
+    <string name="color_mode_color">Color</string>
+    <string name="color_mode_greyscale">Grayscale</string>
+
+    <!-- Media Sizes -->
+    <string name="media_size_letter">Letter</string>
+
+    <!-- Capture Screen -->
+    <string name="capture_change_camera">Switch camera</string>
+    <string name="capture_remaining_prints_title">Remaining prints</string>
+    <string name="capture_remaining_prints_desc">This is the number of remaining prints.</string>
+    <string name="capture_confirm_print_title">Confirm print</string>
+    <string name="capture_confirm_print_desc_single">Do you want to print 1 copy?</string>
+    <string name="capture_confirm_print_desc_plural">Do you want to print %d copies?</string>
+    <string name="capture_added_to_queue_single">Photo added to print queue (1 copy)</string>
+    <string name="capture_added_to_queue_plural">Photo added to print queue (%d copies)</string>
+    <string name="capture_select_copies_title">Select number of copies</string>
+    <string name="capture_camera_perm_title">Camera permission required</string>
+    <string name="capture_camera_perm_desc">The app needs access to the camera to take photos.</string>
+    <string name="capture_grant_permission">Grant permission</string>
+    <string name="capture_open_settings">Open settings</string>
+    <string name="capture_tap_for_photo">Tap here for photo</string>
+    <string name="capture_error_max_attempts">Error taking photo after %1$d attempts: %2$s</string>
+    <string name="capture_photo_error_toast">Could not take photo. Returning to start.</string>
+    <string name="capture_err_destination_not_found">Settings: Chosen folder no longer exists</string>
+    <string name="capture_err_no_permission">Settings: No permission to write to selected folder</string>
+    <string name="capture_err_cannot_create_dest">Settings: Cannot create destination folder</string>
+    <string name="capture_err_no_write_perm_dest">Settings: No write permission in destination folder</string>
+    <string name="capture_err_verify_dest">Error verifying destination folder</string>
+
+    <!-- Configuration Screen -->
+    <string name="config_title">Settings</string>
+    <string name="config_saved_toast">Settings saved</string>
+    <string name="config_cover_title">Cover</string>
+    <string name="config_cover_preview_desc">Cover preview</string>
+    <string name="config_image_load_error">Error loading image</string>
+    <string name="config_path_format">Path: %s</string>
+    <string name="config_no_image_selected">No image selected</string>
+    <string name="config_select_image">Select Image</string>
+    <string name="config_cover_fit_title">Cover fit:</string>
+    <string name="config_fit_stretch">Stretch</string>
+    <string name="config_fit_cover">Cover</string>
+    <string name="config_capture_box_title">Capture box</string>
+    <string name="config_capture_box_preview_desc">Capture box preview</string>
+    <string name="config_box_fit_title">Box fit:</string>
+    <string name="config_countdown_title">Countdown</string>
+    <string name="config_dest_title">Destination</string>
+    <string name="config_select_folder">Select Folder</string>
+    <string name="config_open_folder">Open</string>
+    <string name="config_camera_title">Camera</string>
+    <string name="config_camera_front">Front (Selfie)</string>
+    <string name="config_camera_back">Rear (Main)</string>
+    <string name="config_show_switch_camera">Show camera switch button on welcome screen</string>
+    <string name="config_image_size_title">Image size</string>
+    <string name="config_max_quality_format">Maximum quality (%1$d x %2$d)</string>
+    <string name="config_max_quality_default">Maximum quality</string>
+    <string name="config_no_resolutions_found">No compatible resolutions found</string>
+    <string name="config_selected">Selected</string>
+    <string name="config_preview_title">Preview</string>
+    <string name="config_preview_fill">Fill (full screen)</string>
+    <string name="config_preview_fit">Fit (full without cropping)</string>
+    <string name="config_preview_fixed_aspect">Fixed aspect ratio</string>
+    <string name="config_aspect_ratio_label">Aspect ratio</string>
+    <string name="config_app_orientation_title">App orientation</string>
+    <string name="config_orientation_portrait">Portrait</string>
+    <string name="config_orientation_landscape">Landscape</string>
+    <string name="config_orientation_auto">Auto</string>
+    <string name="config_orientation_hint">Forces app orientation and ignores system rotation lock.</string>
+    <string name="config_image_diag_title">Image diagnostics</string>
+    <string name="config_diag_screen">Screen: %1$dx%2$d (%3$s)</string>
+    <string name="config_diag_input">Input: %1$dx%2$d (%3$s)</string>
+    <string name="config_diag_output">Output: %1$dx%2$d (%3$s)</string>
+    <string name="config_printing_section">Printing</string>
+    <string name="config_printing_desc">Printer, templates, and queue settings</string>
+    <string name="config_welcome_screen_section">Welcome screen</string>
+    <string name="config_auto_return_welcome">Return to welcome screen automatically</string>
+    <string name="config_time_seconds">Time (seconds)</string>
+    <string name="config_security_section">Security</string>
+    <string name="config_protect_password">Protect settings access with password</string>
+    <string name="config_set_password_instruction">Set a numeric password to protect settings:</string>
+    <string name="config_change_password_instruction">Change password:</string>
+    <string name="config_current_password_label">Current</string>
+    <string name="config_current_password_incorrect">Current password is incorrect</string>
+    <string name="config_new_password_label">New password</string>
+    <string name="config_confirm_password_label">Confirm password</string>
+    <string name="config_passwords_do_not_match">Passwords do not match</string>
+    <string name="config_btn_change">Change</string>
+    <string name="config_password_updated_toast">Password updated successfully</string>
+    <string name="config_maintenance_title">Maintenance</string>
+    <string name="config_view_error_history">View Error History</string>
+    <string name="config_about_title">About</string>
+    <string name="config_version_format">Version: %s</string>
+    <string name="config_license">License: MIT</string>
+    <string name="config_author">Author: github.com/malklera</string>
+    <string name="config_unsaved_changes_title">Unsaved changes</string>
+    <string name="config_unsaved_changes_text">You have unsaved changes. What would you like to do?</string>
+    <string name="config_internal_storage">Internal storage</string>
+    <string name="config_err_save_cover">Could not save cover image access</string>
+    <string name="config_err_save_box">Could not save capture box image access</string>
+    <string name="config_err_save_folder">Could not save selected folder access</string>
+    <string name="config_err_no_folder_selected">No folder selected</string>
+    <string name="config_language_title">Language</string>
+    <string name="config_language_spanish">Español</string>
+    <string name="config_language_english">English</string>
+    <string name="config_language_portuguese">Português</string>
+    <string name="config_cover_aspect_warning">⚠️ Cover aspect ratio (%1$s) does not match screen (%2$s). Cropping or distortion may occur.</string>
+    <string name="config_box_aspect_warning">⚠️ Capture box aspect ratio (%1$s) does not match screen (%2$s). Cropping or distortion may occur.</string>
+    <string name="config_fit_hint">\'Stretch\' distorts if aspect ratio differs; \'Cover\' crops edges</string>
+    <string name="capture_photo_ready">YOUR PHOTO IS READY!</string>
+    <string name="capture_save_failed_warning">⚠️ COULD NOT SAVE PHOTO TO STORAGE\n(Printing is disabled)</string>
+    <string name="capture_btn_another_photo">📸 ANOTHER PHOTO</string>
+    <string name="capture_btn_print">🖨️ PRINT</string>
+    <string name="queue_mgmt_page_header_format">Page %1$d - Template %2$d - %3$d/%4$d photos - %5$s</string>
+</resources>

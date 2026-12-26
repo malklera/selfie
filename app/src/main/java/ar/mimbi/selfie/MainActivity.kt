@@ -47,6 +47,7 @@ import ar.mimbi.selfie.printing.ui.owner.PrinterConfigScreen
 import ar.mimbi.selfie.printing.ui.owner.PrintingScreen
 import ar.mimbi.selfie.printing.ui.owner.QueueManagementScreen
 import ar.mimbi.selfie.printing.ui.owner.TemplateConfigScreen
+import ar.mimbi.selfie.ui.components.AppLanguageProvider
 import ar.mimbi.selfie.ui.components.EnforceAppOrientation
 import ar.mimbi.selfie.ui.screens.CaptureScreen
 import ar.mimbi.selfie.ui.screens.ConfigurationScreen
@@ -177,127 +178,149 @@ fun SelfieApp(configDataStore: ConfigDataStore) {
         return ConfigSessionManager.getOrCreateSession(cfg, activeTemplate.id, defaultResKey)
     }
 
-    EnforceAppOrientation(ConfigSessionManager.configSession?.appOrientation ?: config?.appOrientation)
+    val activeSession = config?.let { getOrCreateSession(it) }
+    EnforceAppOrientation(activeSession?.appOrientation ?: config?.appOrientation)
 
-    // Listen to navigation changes to track screen
-    LaunchedEffect(navController) {
-        navController.currentBackStackEntryFlow.collect { entry ->
-            val route = entry.destination.route ?: "Unknown"
-            UserActionTracker.updateScreen(route)
-            if (route == "main") {
-                ConfigSessionManager.configSession = null
+    val activeLanguage = activeSession?.appLanguage
+        ?: config?.appLanguage
+        ?: ar.mimbi.selfie.data.AppLanguage.getDefault()
+
+    AppLanguageProvider(appLanguage = activeLanguage) {
+        // Listen to navigation changes to track screen
+        LaunchedEffect(navController) {
+            navController.currentBackStackEntryFlow.collect { entry ->
+                val route = entry.destination.route ?: "Unknown"
+                UserActionTracker.updateScreen(route)
+                if (route == "main") {
+                    ConfigSessionManager.configSession = null
+                }
             }
         }
-    }
 
-    // State to track if the main screen content (image) is ready
-    var isMainContentReady by remember { mutableStateOf(false) }
+        // State to track if the main screen content (image) is ready
+        var isMainContentReady by remember { mutableStateOf(false) }
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        if (config != null) {
-            NavHost(
-                navController = navController,
-                startDestination = "main",
-                modifier = Modifier.fillMaxSize()
-            ) {
-                composable("main") {
-                    CaptureScreen(
-                        config = config,
-                        onNavigateToConfig = {
-                            navController.navigate("config")
-                        },
-                        onImageReady = { isMainContentReady = true },
-                        onPrint = { photoUri, copies ->
-                            scope.launch {
-                                printQueueManager.enqueuePhoto(photoUri, copies)
-                                configDataStore.incrementPrintReq(copies)
-                            }
-                        }
-                    )
-                }
-                composable("config") {
-                    val session = getOrCreateSession(config)
-                    ConfigurationScreen(
-                        initialConfig = config,
-                        session = session,
-                        onSave = { newConfig ->
-                            session.isSaved = true
-                            ConfigSessionManager.configSession = null
-                            scope.launch {
-                                configDataStore.saveConfig(newConfig)
-                                if (session.wasResetToZero) {
-                                    printQueueManager.clearPrintedItems()
+        Box(modifier = Modifier.fillMaxSize()) {
+            if (config != null) {
+                NavHost(
+                    navController = navController,
+                    startDestination = "main",
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    composable("main") {
+                        val session = getOrCreateSession(config)
+                        AppLanguageProvider(appLanguage = session.appLanguage) {
+                            CaptureScreen(
+                                config = config,
+                                onNavigateToConfig = {
+                                    navController.navigate("config")
+                                },
+                                onImageReady = { isMainContentReady = true },
+                                onPrint = { photoUri, copies ->
+                                    scope.launch {
+                                        printQueueManager.enqueuePhoto(photoUri, copies)
+                                        configDataStore.incrementPrintReq(copies)
+                                    }
                                 }
-                                printQueueManager.setActiveTemplate(session.selectedTemplateId)
-                                navController.popBackStack("main", false)
-                            }
-                        },
-                        onClose = {
-                            session.isSaved = false
-                            ConfigSessionManager.configSession = null
-                            navController.popBackStack("main", false)
-                        },
-                        onNavigateToErrorHistory = { navController.navigate("error_history") },
-                        onNavigateToPrinting = { navController.navigate("printing") }
-                    )
-                }
-                composable("printing") {
-                    val session = getOrCreateSession(config)
-                    PrintingScreen(
-                        initialConfig = config,
-                        session = session,
-                        onBack = { navController.popBackStack() },
-                        onNavigateToPrinterConfig = {
-                            navController.navigate("printer_config")
-                        },
-                        onNavigateToTemplateConfig = {
-                            navController.navigate("template_config")
-                        },
-                        onNavigateToQueueManagement = {
-                            navController.navigate("queue_management")
+                            )
                         }
-                    )
-                }
-                composable("queue_management") {
-                    val session = getOrCreateSession(config)
-                    QueueManagementScreen(
-                        queueManager = printQueueManager,
-                        appOrientation = session.appOrientation,
-                        onBack = { navController.popBackStack() }
-                    )
-                }
-                composable("template_config") {
-                    val session = getOrCreateSession(config)
-                    TemplateConfigScreen(
-                        queueManager = printQueueManager,
-                        session = session,
-                        appOrientation = session.appOrientation,
-                        onBack = { navController.popBackStack() }
-                    )
-                }
-                composable("printer_config") {
-                    val session = getOrCreateSession(config)
-                    PrinterConfigScreen(
-                        appOrientation = session.appOrientation,
-                        onBack = { navController.popBackStack() }
-                    )
-                }
-                composable("error_history") {
-                    val session = getOrCreateSession(config)
-                    ErrorHistoryScreen(
-                        appOrientation = session.appOrientation,
-                        onBack = { navController.popBackStack() }
-                    )
+                    }
+                    composable("config") {
+                        val session = getOrCreateSession(config)
+                        AppLanguageProvider(appLanguage = session.appLanguage) {
+                            ConfigurationScreen(
+                                initialConfig = config,
+                                session = session,
+                                onSave = { newConfig ->
+                                    session.isSaved = true
+                                    ConfigSessionManager.configSession = null
+                                    scope.launch {
+                                        configDataStore.saveConfig(newConfig)
+                                        if (session.wasResetToZero) {
+                                            printQueueManager.clearPrintedItems()
+                                        }
+                                        printQueueManager.setActiveTemplate(session.selectedTemplateId)
+                                        navController.popBackStack("main", false)
+                                    }
+                                },
+                                onClose = {
+                                    session.isSaved = false
+                                    ConfigSessionManager.configSession = null
+                                    navController.popBackStack("main", false)
+                                },
+                                onNavigateToErrorHistory = { navController.navigate("error_history") },
+                                onNavigateToPrinting = { navController.navigate("printing") }
+                            )
+                        }
+                    }
+                    composable("printing") {
+                        val session = getOrCreateSession(config)
+                        AppLanguageProvider(appLanguage = session.appLanguage) {
+                            PrintingScreen(
+                                initialConfig = config,
+                                session = session,
+                                onBack = { navController.popBackStack() },
+                                onNavigateToPrinterConfig = {
+                                    navController.navigate("printer_config")
+                                },
+                                onNavigateToTemplateConfig = {
+                                    navController.navigate("template_config")
+                                },
+                                onNavigateToQueueManagement = {
+                                    navController.navigate("queue_management")
+                                }
+                            )
+                        }
+                    }
+                    composable("queue_management") {
+                        val session = getOrCreateSession(config)
+                        AppLanguageProvider(appLanguage = session.appLanguage) {
+                            QueueManagementScreen(
+                                queueManager = printQueueManager,
+                                appOrientation = session.appOrientation,
+                                onBack = { navController.popBackStack() }
+                            )
+                        }
+                    }
+                    composable("template_config") {
+                        val session = getOrCreateSession(config)
+                        AppLanguageProvider(appLanguage = session.appLanguage) {
+                            TemplateConfigScreen(
+                                queueManager = printQueueManager,
+                                session = session,
+                                appOrientation = session.appOrientation,
+                                onBack = { navController.popBackStack() }
+                            )
+                        }
+                    }
+                    composable("printer_config") {
+                        val session = getOrCreateSession(config)
+                        AppLanguageProvider(appLanguage = session.appLanguage) {
+                            PrinterConfigScreen(
+                                appOrientation = session.appOrientation,
+                                onBack = { navController.popBackStack() }
+                            )
+                        }
+                    }
+                    composable("error_history") {
+                        val session = getOrCreateSession(config)
+                        AppLanguageProvider(appLanguage = session.appLanguage) {
+                            ErrorHistoryScreen(
+                                appOrientation = session.appOrientation,
+                                onBack = { navController.popBackStack() }
+                            )
+                        }
+                    }
                 }
             }
-        }
 
-        AnimatedVisibility(
-            visible = config == null || !isMainContentReady,
-            enter = fadeIn(),
-            exit = fadeOut()
-        ) {
-            SplashScreen()
+            AnimatedVisibility(
+                visible = config == null || !isMainContentReady,
+                enter = fadeIn(),
+                exit = fadeOut()
+            ) {
+                SplashScreen()
+            }
         }
     }
 }

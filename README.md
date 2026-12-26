@@ -57,7 +57,7 @@ KeePassXC.
 
 - [x] Add language selector to config screen, default will be acording to locale of the device at install time
 
-- [ ] Add support for other languages, began with english and portugues
+- [x] Add support for other languages, began with  u.s. english and brazilian portugues
 
 - [x] Add toggle to go back to welcome screen automatically, allow to set the time in seconds. put it above the security section
 

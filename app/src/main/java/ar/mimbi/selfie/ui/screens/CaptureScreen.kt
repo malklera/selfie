@@ -701,7 +701,7 @@ fun CaptureScreen(
                     verticalArrangement = Arrangement.Center
                 ) {
                     Text(
-                        text = "¡TU FOTO ESTÁ LISTA!",
+                        text = stringResource(R.string.capture_photo_ready),
                         color = Color.Yellow,
                         fontWeight = FontWeight.Bold,
                         fontFamily = FontFamily.SansSerif,
@@ -725,7 +725,7 @@ fun CaptureScreen(
                                 horizontalArrangement = Arrangement.Center
                             ) {
                                 Text(
-                                    text = "⚠️ NO SE PUDO GUARDAR LA FOTO EN EL ALMACENAMIENTO\n(La impresión está deshabilitada)",
+                                    text = stringResource(R.string.capture_save_failed_warning),
                                     color = Color.White,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 14.sp,
@@ -930,7 +930,7 @@ fun CaptureScreen(
                                     modifier = Modifier.height(48.dp)
                                 ) {
                                     Text(
-                                        text = if (showIconOnly) "📸" else "📸 OTRA FOTO",
+                                        text = if (showIconOnly) "📸" else stringResource(R.string.capture_btn_another_photo),
                                         color = Color.White,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 18.sp
@@ -976,7 +976,7 @@ fun CaptureScreen(
                                         modifier = Modifier.height(48.dp)
                                     ) {
                                         Text(
-                                            text = if (showIconOnly) "🖨️" else "🖨️ IMPRIMIR",
+                                            text = if (showIconOnly) "🖨️" else stringResource(R.string.capture_btn_print),
                                             color = if (isPrintEnabled) Color.White else Color.Gray,
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 18.sp
@@ -1031,7 +1031,7 @@ fun CaptureScreen(
                             shape = RoundedCornerShape(24.dp)
                         ) {
                             Text(
-                                text = "📸 OTRA FOTO",
+                                text = stringResource(R.string.capture_btn_another_photo),
                                 color = Color.White,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 18.sp

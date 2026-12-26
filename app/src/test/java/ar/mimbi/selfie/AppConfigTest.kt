@@ -36,24 +36,34 @@ class AppConfigTest {
 
     @Test
     fun testAppLanguageGetDefaultAndFromCode() {
-        // Spanish locale
+        // Supported locales
         val esLocale = java.util.Locale.forLanguageTag("es")
         assertEquals(ar.mimbi.selfie.data.AppLanguage.SPANISH, ar.mimbi.selfie.data.AppLanguage.getDefault(esLocale))
 
-        // Unavailable locale (e.g. English, French) falls back to Spanish
         val enLocale = java.util.Locale.forLanguageTag("en")
-        assertEquals(ar.mimbi.selfie.data.AppLanguage.SPANISH, ar.mimbi.selfie.data.AppLanguage.getDefault(enLocale))
+        assertEquals(ar.mimbi.selfie.data.AppLanguage.ENGLISH, ar.mimbi.selfie.data.AppLanguage.getDefault(enLocale))
 
+        val ptLocale = java.util.Locale.forLanguageTag("pt")
+        assertEquals(ar.mimbi.selfie.data.AppLanguage.PORTUGUESE, ar.mimbi.selfie.data.AppLanguage.getDefault(ptLocale))
+
+        // Unsupported locale (e.g. French) falls back to Spanish
         val frLocale = java.util.Locale.forLanguageTag("fr")
         assertEquals(ar.mimbi.selfie.data.AppLanguage.SPANISH, ar.mimbi.selfie.data.AppLanguage.getDefault(frLocale))
 
         // fromCode
         assertEquals(ar.mimbi.selfie.data.AppLanguage.SPANISH, ar.mimbi.selfie.data.AppLanguage.fromCode("es"))
-        assertEquals(ar.mimbi.selfie.data.AppLanguage.SPANISH, ar.mimbi.selfie.data.AppLanguage.fromCode("ES"))
-        assertEquals(ar.mimbi.selfie.data.AppLanguage.SPANISH, ar.mimbi.selfie.data.AppLanguage.fromCode("unknown"))
+        assertEquals(ar.mimbi.selfie.data.AppLanguage.ENGLISH, ar.mimbi.selfie.data.AppLanguage.fromCode("en"))
+        assertEquals(ar.mimbi.selfie.data.AppLanguage.PORTUGUESE, ar.mimbi.selfie.data.AppLanguage.fromCode("pt"))
+        assertEquals(ar.mimbi.selfie.data.AppLanguage.getDefault(), ar.mimbi.selfie.data.AppLanguage.fromCode("unknown"))
 
-        // Flag and displayName
+        // Flags and displayNames (represented in their native language)
         assertEquals("🇪🇸", ar.mimbi.selfie.data.AppLanguage.SPANISH.flagEmoji)
         assertEquals("Español", ar.mimbi.selfie.data.AppLanguage.SPANISH.displayName)
+
+        assertEquals("🇺🇸", ar.mimbi.selfie.data.AppLanguage.ENGLISH.flagEmoji)
+        assertEquals("English", ar.mimbi.selfie.data.AppLanguage.ENGLISH.displayName)
+
+        assertEquals("🇧🇷", ar.mimbi.selfie.data.AppLanguage.PORTUGUESE.flagEmoji)
+        assertEquals("Português", ar.mimbi.selfie.data.AppLanguage.PORTUGUESE.displayName)
     }
 }

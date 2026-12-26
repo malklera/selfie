@@ -20,12 +20,16 @@ enum class AppLanguage(
     val displayName: String,
     val flagEmoji: String,
 ) {
-    SPANISH("es", "Español", "🇪🇸");
+    SPANISH("es", "Español", "🇪🇸"),
+    ENGLISH("en", "English", "🇺🇸"),
+    PORTUGUESE("pt", "Português", "🇧🇷");
 
     companion object {
         fun fromCode(code: String?): AppLanguage {
-            return entries.firstOrNull { it.code.equals(code, ignoreCase = true) }
-                ?: getDefault()
+            if (code.isNullOrEmpty()) return getDefault()
+            return entries.firstOrNull {
+                it.code.equals(code, ignoreCase = true) || it.name.equals(code, ignoreCase = true)
+            } ?: getDefault()
         }
 
         fun getDefault(locale: java.util.Locale = java.util.Locale.getDefault()): AppLanguage {
@@ -57,5 +61,5 @@ data class AppConfig(
     val isPasswordProtected: Boolean = false,
     val passwordHash: String? = null,
     val passwordSalt: String? = null,
-    val appLanguage: AppLanguage = AppLanguage.getDefault()
+    val appLanguage: AppLanguage = AppLanguage.getDefault(),
 )

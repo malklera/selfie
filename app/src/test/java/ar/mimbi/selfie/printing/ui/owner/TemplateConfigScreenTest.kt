@@ -57,7 +57,7 @@ class TemplateConfigScreenTest {
         // Start with default Template 1
         queueManager.setActiveTemplate(DefaultTemplates.TEMPLATE_FULL_WIDTH_SINGLE.id)
 
-        val initialConfig = AppConfig()
+        val initialConfig = AppConfig(appLanguage = ar.mimbi.selfie.data.AppLanguage.SPANISH)
         configDataStore.saveConfig(initialConfig)
         session = ConfigSessionManager.getOrCreateSession(initialConfig, templateId = 1, defaultResKey = null)
     }
@@ -72,11 +72,13 @@ class TemplateConfigScreenTest {
     fun testSelectingTemplateUpdatesQueueManagerAndRepositoryImmediately() = runTest {
         // Render TemplateConfigScreen
         composeTestRule.setContent {
-            TemplateConfigScreen(
-                queueManager = queueManager,
-                session = session,
-                onBack = {}
-            )
+            ar.mimbi.selfie.ui.components.AppLanguageProvider(appLanguage = session.appLanguage) {
+                TemplateConfigScreen(
+                    queueManager = queueManager,
+                    session = session,
+                    onBack = {}
+                )
+            }
         }
         composeTestRule.waitForIdle()
 
@@ -99,11 +101,13 @@ class TemplateConfigScreenTest {
     fun testTemplateSelectionUpdatesQueueManagementScreenAndEnqueueingFromSameSource() = runTest {
         // Render TemplateConfigScreen and click Plantilla 2
         composeTestRule.setContent {
-            TemplateConfigScreen(
-                queueManager = queueManager,
-                session = session,
-                onBack = {}
-            )
+            ar.mimbi.selfie.ui.components.AppLanguageProvider(appLanguage = session.appLanguage) {
+                TemplateConfigScreen(
+                    queueManager = queueManager,
+                    session = session,
+                    onBack = {}
+                )
+            }
         }
         composeTestRule.waitForIdle()
 

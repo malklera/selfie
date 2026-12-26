@@ -238,4 +238,14 @@
     <string name="config_err_no_folder_selected">No hay carpeta seleccionada</string>
     <string name="config_language_title">Idioma</string>
     <string name="config_language_spanish">Español</string>
+    <string name="config_language_english">English</string>
+    <string name="config_language_portuguese">Português</string>
+    <string name="config_cover_aspect_warning">⚠️ La relación de aspecto de la portada (%1$s) no coincide con la de la pantalla (%2$s). Puede haber recortes o deformaciones.</string>
+    <string name="config_box_aspect_warning">⚠️ La relación de aspecto del cuadro (%1$s) no coincide con la de la pantalla (%2$s). Puede haber recortes o deformaciones.</string>
+    <string name="config_fit_hint">\'Estirar\' deforma si la proporción no coincide; \'Cubrir\' recorta los bordes</string>
+    <string name="capture_photo_ready">¡TU FOTO ESTÁ LISTA!</string>
+    <string name="capture_save_failed_warning">⚠️ NO SE PUDO GUARDAR LA FOTO EN EL ALMACENAMIENTO\n(La impresión está deshabilitada)</string>
+    <string name="capture_btn_another_photo">📸 OTRA FOTO</string>
+    <string name="capture_btn_print">🖨️ IMPRIMIR</string>
+    <string name="queue_mgmt_page_header_format">Página %1$d - Plantilla %2$d - %3$d/%4$d fotos - %5$s</string>
 </resources>

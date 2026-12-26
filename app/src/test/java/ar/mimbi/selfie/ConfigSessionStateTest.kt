@@ -252,8 +252,10 @@ class ConfigSessionStateTest {
         assertFalse(session.hasChanges())
 
         // appLanguage
-        session.appLanguage = ar.mimbi.selfie.data.AppLanguage.SPANISH
-        session.appLanguage = ar.mimbi.selfie.data.AppLanguage.SPANISH
+        val otherLanguage = ar.mimbi.selfie.data.AppLanguage.entries.first { it != initialConfig.appLanguage }
+        session.appLanguage = otherLanguage
+        assertTrue(session.hasChanges())
+        session.appLanguage = initialConfig.appLanguage
         assertFalse(session.hasChanges())
 
         // selectedTemplateId

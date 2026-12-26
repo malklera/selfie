@@ -1,0 +1,251 @@
+<resources>
+    <string name="app_name">Selfie</string>
+    <string name="app_author">por Malklera</string>
+
+    <!-- General / Common -->
+    <string name="btn_back">Voltar</string>
+    <string name="btn_back_alt">Voltar</string>
+    <string name="btn_cancel">Cancelar</string>
+    <string name="btn_confirm">Confirmar</string>
+    <string name="btn_accept">Aceitar</string>
+    <string name="btn_close">Fechar</string>
+    <string name="btn_save">Salvar</string>
+    <string name="btn_discard">Descartar</string>
+    <string name="btn_copy">Copiar</string>
+    <string name="btn_delete">Excluir</string>
+    <string name="btn_remove">Remover</string>
+    <string name="btn_open">Abrir</string>
+    <string name="copied_to_clipboard">Copiado para a área de transferência</string>
+    <string name="none">Nenhum</string>
+
+    <!-- Password Prompt Dialog -->
+    <string name="password_prompt_title">Acesso Protegido</string>
+    <string name="password_prompt_instruction">Insira a senha para acessar as configurações:</string>
+    <string name="password_field_label">Senha</string>
+    <string name="password_hide_desc">Ocultar senha</string>
+    <string name="password_show_desc">Mostrar senha</string>
+    <string name="password_limit_reached">Limite máximo de 10 dígitos atingido</string>
+    <string name="password_incorrect">Senha incorreta</string>
+    <string name="password_forgot">Esqueci a senha</string>
+    <string name="password_enter_btn">Entrar</string>
+    <string name="password_reset_title">Redefinir Senha</string>
+    <string name="password_reset_text">Para redefinir a senha e o acesso às configurações, limpe os dados do aplicativo nas configurações do Android.</string>
+    <string name="password_reset_open_settings">Abrir configurações do app</string>
+
+    <!-- Secret Settings Button -->
+    <string name="secret_settings_content_desc">Configurações</string>
+
+    <!-- Error History Screen -->
+    <string name="error_history_title">Histórico de Erros</string>
+    <string name="error_history_clear_logs">Limpar registros</string>
+    <string name="error_history_dialog_title">Limpar histórico de erros</string>
+    <string name="error_history_dialog_text">Tem certeza de que deseja excluir todos os registros de erro?</string>
+    <string name="error_history_cleared_toast">Histórico limpo</string>
+    <string name="error_history_clear_failed_toast">Erro ao limpar histórico</string>
+    <string name="error_history_empty">Nenhum erro registrado</string>
+    <string name="error_history_detail_commit">Commit:</string>
+    <string name="error_history_detail_screen">Tela:</string>
+    <string name="error_history_detail_action">Última Ação:</string>
+
+    <!-- Printing Screen -->
+    <string name="printing_title">Impressão</string>
+    <string name="printing_show_button">Mostrar botão</string>
+    <string name="printing_allow_multiple_copies">Permitir múltiplas cópias</string>
+    <string name="printing_max_prints_label">Número máximo de impressões</string>
+    <string name="printing_printed_label">Impressos</string>
+    <string name="printing_count_format">Quantidade realizada: %d</string>
+    <string name="printing_reset_zero">Redefinir para 0</string>
+    <string name="printing_system_section">Configuração do Sistema de Impressão</string>
+    <string name="printing_printer_config_title">Configuração da Impressora</string>
+    <string name="printing_printer_config_desc">Status, conexão e adaptador da impressora</string>
+    <string name="printing_template_config_title">Modelos de Impressão</string>
+    <string name="printing_template_config_desc">Configurar layout de fotos por página (1, 2, 4 fotos)</string>
+    <string name="printing_queue_mgmt_title">Gerenciamento da Fila de Impressão</string>
+    <string name="printing_queue_mgmt_desc">Ver lotes, imprimir pendentes/restantes e tentar novamente</string>
+
+    <!-- Printer Config Screen -->
+    <string name="printer_config_open_android_settings">Abrir Configurações de Impressão do Android</string>
+    <string name="printer_config_open_settings_failed">Não foi possível abrir as configurações de impressão do sistema</string>
+    <string name="printer_config_test_title">Teste de Impressão</string>
+    <string name="printer_config_test_desc">Imprima uma página de teste para verificar se a impressora está corretamente conectada e configurada.</string>
+    <string name="printer_config_test_print_btn">Imprimir Página de Teste</string>
+    <string name="printer_config_test_job_error">Erro ao iniciar trabalho de impressão: %s</string>
+    <string name="printer_config_test_service_unavailable">Serviço de impressão indisponível</string>
+    <string name="printer_config_query_title">Resultado da Consulta à Impressora</string>
+
+    <!-- Template Config Screen -->
+    <string name="template_config_title">Configuração de Modelos</string>
+    <string name="template_config_select_instruction">Selecione o modelo ativo para as fotos:</string>
+    <string name="template_config_template_title">Modelo %d</string>
+    <string name="template_config_size_format">Tamanho: %1$sx%2$s mm</string>
+    <string name="template_config_dimensions_format">%1$s - %2$sx%3$s mm</string>
+    <string name="template_config_photo_singular">1 foto</string>
+    <string name="template_config_photo_plural">%d fotos</string>
+
+    <!-- Queue Management Screen -->
+    <string name="queue_mgmt_title">Gerenciamento da Fila</string>
+    <string name="queue_mgmt_options">Opções</string>
+    <string name="queue_mgmt_print_ready">Imprimir páginas prontas</string>
+    <string name="queue_mgmt_retry_failed">Tentar novamente com falha</string>
+    <string name="queue_mgmt_clear_printed">Limpar impressos</string>
+    <string name="queue_mgmt_empty_queue">Esvaziar fila inteira</string>
+    <string name="queue_mgmt_deselect_all">Desmarcar tudo</string>
+    <string name="queue_mgmt_select_all">Selecionar tudo</string>
+    <string name="queue_mgmt_print_count_format">Imprimir (%d)</string>
+    <string name="queue_mgmt_remove_count_format">Remover (%d)</string>
+    <string name="queue_mgmt_empty_filter">Nenhuma página na fila para este filtro</string>
+    <string name="queue_mgmt_active_template">Modelo Ativo: %d</string>
+    <string name="queue_mgmt_dialog_delete_title">Remover da fila</string>
+    <string name="queue_mgmt_dialog_delete_text">Deseja remover as %d página(s) selecionada(s) da fila de impressão?</string>
+    <string name="queue_mgmt_dialog_clear_title">Esvaziar fila de impressão</string>
+    <string name="queue_mgmt_dialog_clear_text">Tem certeza de que deseja excluir todas as páginas e fotos da fila?</string>
+    <string name="queue_mgmt_dialog_clear_printed_title">Limpar impressos</string>
+    <string name="queue_mgmt_dialog_clear_printed_text">Deseja excluir da fila todas as páginas já impressas?</string>
+    <string name="queue_mgmt_deleted_toast">Páginas removidas da fila</string>
+    <string name="queue_mgmt_cleared_toast">Fila esvaziada</string>
+    <string name="queue_mgmt_printed_cleared_toast">Páginas impressas removidas</string>
+    <string name="queue_mgmt_long_press_hint">Mantenha pressionado para selecionar esta página</string>
+    <string name="queue_mgmt_retry_page">Tentar novamente página</string>
+    <string name="queue_mgmt_slot_n">Espaço %d</string>
+    <string name="queue_mgmt_slot_free">Espaço livre</string>
+    <string name="queue_mgmt_sending_ready">Enviando páginas prontas para impressão...</string>
+    <string name="queue_mgmt_sent_android_service">Enviado para o serviço de impressão do Android</string>
+    <string name="queue_mgmt_no_ready_pages">Nenhuma página pronta para imprimir</string>
+    <string name="queue_mgmt_retrying_failed">Tentando novamente páginas com falha...</string>
+    <string name="queue_mgmt_failed_retried">Reenvio de páginas com falha enviado</string>
+    <string name="queue_mgmt_no_failed_pages">Nenhuma página com falha para tentar novamente</string>
+    <string name="queue_mgmt_sending_selected">Enviando %d página(s) para impressão...</string>
+    <string name="queue_mgmt_print_service_error">Erro ao iniciar o serviço de impressão</string>
+    <string name="queue_mgmt_retrying_single">Tentando novamente impressão de página...</string>
+
+    <!-- Page Status Filters -->
+    <string name="filter_all">Todas</string>
+    <string name="filter_ready">Prontas</string>
+    <string name="filter_incomplete">Incompletas</string>
+    <string name="filter_printed">Impressas</string>
+    <string name="filter_failed">Com falha</string>
+
+    <!-- Print Page Statuses -->
+    <string name="status_incomplete">Incompleta</string>
+    <string name="status_ready">Pronta</string>
+    <string name="status_sent">Enviada</string>
+    <string name="status_printing">Imprimindo</string>
+    <string name="status_blocked">Bloqueada</string>
+    <string name="status_printed">Impressa</string>
+    <string name="status_failed">Com falha</string>
+    <string name="status_canceled">Cancelada</string>
+
+    <!-- Color Modes -->
+    <string name="color_mode_color">Colorido</string>
+    <string name="color_mode_greyscale">Escala de cinza</string>
+
+    <!-- Media Sizes -->
+    <string name="media_size_letter">Carta</string>
+
+    <!-- Capture Screen -->
+    <string name="capture_change_camera">Alternar câmera</string>
+    <string name="capture_remaining_prints_title">Impressões restantes</string>
+    <string name="capture_remaining_prints_desc">Este é o número de impressões restantes.</string>
+    <string name="capture_confirm_print_title">Confirmar impressão</string>
+    <string name="capture_confirm_print_desc_single">Deseja imprimir 1 cópia?</string>
+    <string name="capture_confirm_print_desc_plural">Deseja imprimir %d cópias?</string>
+    <string name="capture_added_to_queue_single">Foto adicionada à fila de impressão (1 cópia)</string>
+    <string name="capture_added_to_queue_plural">Foto adicionada à fila de impressão (%d cópias)</string>
+    <string name="capture_select_copies_title">Selecionar quantidade de cópias</string>
+    <string name="capture_camera_perm_title">Permissão de câmera necessária</string>
+    <string name="capture_camera_perm_desc">O aplicativo precisa de acesso à câmera para tirar fotos.</string>
+    <string name="capture_grant_permission">Conceder permissão</string>
+    <string name="capture_open_settings">Abrir configurações</string>
+    <string name="capture_tap_for_photo">Toque aqui para foto</string>
+    <string name="capture_error_max_attempts">Erro ao tirar foto após %1$d tentativas: %2$s</string>
+    <string name="capture_photo_error_toast">Não foi possível tirar a foto. Voltando ao início.</string>
+    <string name="capture_err_destination_not_found">Configurações: A pasta escolhida não existe mais</string>
+    <string name="capture_err_no_permission">Configurações: Sem permissão para gravar na pasta selecionada</string>
+    <string name="capture_err_cannot_create_dest">Configurações: Não é possível criar a pasta de destino</string>
+    <string name="capture_err_no_write_perm_dest">Configurações: Sem permissão de gravação na pasta de destino</string>
+    <string name="capture_err_verify_dest">Erro ao verificar a pasta de destino</string>
+
+    <!-- Configuration Screen -->
+    <string name="config_title">Configurações</string>
+    <string name="config_saved_toast">Configurações salvas</string>
+    <string name="config_cover_title">Capa</string>
+    <string name="config_cover_preview_desc">Pré-visualização da capa</string>
+    <string name="config_image_load_error">Erro ao carregar imagem</string>
+    <string name="config_path_format">Caminho: %s</string>
+    <string name="config_no_image_selected">Nenhuma imagem selecionada</string>
+    <string name="config_select_image">Selecionar Imagem</string>
+    <string name="config_cover_fit_title">Ajuste da capa:</string>
+    <string name="config_fit_stretch">Esticar</string>
+    <string name="config_fit_cover">Cobrir</string>
+    <string name="config_capture_box_title">Quadro de captura</string>
+    <string name="config_capture_box_preview_desc">Pré-visualização do quadro de captura</string>
+    <string name="config_box_fit_title">Ajuste do quadro:</string>
+    <string name="config_countdown_title">Contagem regressiva</string>
+    <string name="config_dest_title">Destino</string>
+    <string name="config_select_folder">Selecionar Pasta</string>
+    <string name="config_open_folder">Abrir</string>
+    <string name="config_camera_title">Câmera</string>
+    <string name="config_camera_front">Frontal (Selfie)</string>
+    <string name="config_camera_back">Principal (Traseira)</string>
+    <string name="config_show_switch_camera">Mostrar botão de alternar câmera na tela de boas-vindas</string>
+    <string name="config_image_size_title">Tamanho da imagem</string>
+    <string name="config_max_quality_format">Qualidade máxima (%1$d x %2$d)</string>
+    <string name="config_max_quality_default">Qualidade máxima</string>
+    <string name="config_no_resolutions_found">Nenhuma resolução compatível encontrada</string>
+    <string name="config_selected">Selecionado</string>
+    <string name="config_preview_title">Pré-visualização</string>
+    <string name="config_preview_fill">Preencher (tela cheia)</string>
+    <string name="config_preview_fit">Ajustar (completa sem cortar)</string>
+    <string name="config_preview_fixed_aspect">Proporção fixa</string>
+    <string name="config_aspect_ratio_label">Proporção</string>
+    <string name="config_app_orientation_title">Orientação do aplicativo</string>
+    <string name="config_orientation_portrait">Retrato</string>
+    <string name="config_orientation_landscape">Paisagem</string>
+    <string name="config_orientation_auto">Automático</string>
+    <string name="config_orientation_hint">Força a orientação do app e ignora o bloqueio de rotação do sistema.</string>
+    <string name="config_image_diag_title">Diagnóstico de imagem</string>
+    <string name="config_diag_screen">Tela: %1$dx%2$d (%3$s)</string>
+    <string name="config_diag_input">Entrada: %1$dx%2$d (%3$s)</string>
+    <string name="config_diag_output">Saída: %1$dx%2$d (%3$s)</string>
+    <string name="config_printing_section">Impressão</string>
+    <string name="config_printing_desc">Configurações de impressora, modelos e fila</string>
+    <string name="config_welcome_screen_section">Tela de boas-vindas</string>
+    <string name="config_auto_return_welcome">Voltar para a tela de boas-vindas automaticamente</string>
+    <string name="config_time_seconds">Tempo (segundos)</string>
+    <string name="config_security_section">Segurança</string>
+    <string name="config_protect_password">Proteger acesso às configurações com senha</string>
+    <string name="config_set_password_instruction">Defina uma senha numérica para proteger as configurações:</string>
+    <string name="config_change_password_instruction">Alterar senha:</string>
+    <string name="config_current_password_label">Atual</string>
+    <string name="config_current_password_incorrect">A senha atual está incorreta</string>
+    <string name="config_new_password_label">Nova senha</string>
+    <string name="config_confirm_password_label">Confirmar senha</string>
+    <string name="config_passwords_do_not_match">As senhas não coincidem</string>
+    <string name="config_btn_change">Alterar</string>
+    <string name="config_password_updated_toast">Senha atualizada com sucesso</string>
+    <string name="config_maintenance_title">Manutenção</string>
+    <string name="config_view_error_history">Ver Histórico de Erros</string>
+    <string name="config_about_title">Sobre</string>
+    <string name="config_version_format">Versão: %s</string>
+    <string name="config_license">Licença: MIT</string>
+    <string name="config_author">Autor: github.com/malklera</string>
+    <string name="config_unsaved_changes_title">Alterações não salvas</string>
+    <string name="config_unsaved_changes_text">Você tem alterações não salvas. O que deseja fazer?</string>
+    <string name="config_internal_storage">Armazenamento interno</string>
+    <string name="config_err_save_cover">Não foi possível salvar o acesso à imagem de capa</string>
+    <string name="config_err_save_box">Não foi possível salvar o acesso à imagem do quadro de captura</string>
+    <string name="config_err_save_folder">Não foi possível salvar o acesso à pasta selecionada</string>
+    <string name="config_err_no_folder_selected">Nenhuma pasta selecionada</string>
+    <string name="config_language_title">Idioma</string>
+    <string name="config_language_spanish">Español</string>
+    <string name="config_language_english">English</string>
+    <string name="config_language_portuguese">Português</string>
+    <string name="config_cover_aspect_warning">⚠️ A proporção da capa (%1$s) não coincide com a da tela (%2$s). Pode haver cortes ou distorções.</string>
+    <string name="config_box_aspect_warning">⚠️ A proporção do quadro (%1$s) não coincide com a da tela (%2$s). Pode haver cortes ou distorções.</string>
+    <string name="config_fit_hint">\'Esticar\' distorce se a proporção for diferente; \'Cobrir\' corta as bordas</string>
+    <string name="capture_photo_ready">SUA FOTO ESTÁ PRONTA!</string>
+    <string name="capture_save_failed_warning">⚠️ NÃO FOI POSSÍVEL SALVAR A FOTO NO ARMAZENAMENTO\n(A impressão está desativada)</string>
+    <string name="capture_btn_another_photo">📸 OUTRA FOTO</string>
+    <string name="capture_btn_print">🖨️ IMPRIMIR</string>
+    <string name="queue_mgmt_page_header_format">Página %1$d - Modelo %2$d - %3$d/%4$d fotos - %5$s</string>
+</resources>

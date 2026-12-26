@@ -97,7 +97,7 @@ class ConfigDataStore(
                 runCatching { CameraFacing.valueOf(it) }.getOrNull()
             } ?: CameraFacing.FRONT
 
-            val appLanguageStr = preferences[APP_LANGUAGE]
+            val appLanguageStr = runCatching { preferences[APP_LANGUAGE] }.getOrNull()
             val appLanguage = if (appLanguageStr != null) {
                 AppLanguage.fromCode(appLanguageStr)
             } else {
