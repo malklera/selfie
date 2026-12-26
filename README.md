@@ -43,33 +43,13 @@ KeePassXC.
 
 ## TODO
 
-- [x] Add support for use of frontal camera.
-
 - [ ] Add a new entry for the border decoration, so you can have different files for frontal/back camera, because of the difference in resolution, is this needed? the aspect ratio should be the same, check the config first
-
-- [x] Add an option to directly send to print only one copy without user input, just a toast indicating that it was send
-
-- [ ] Allow to change the number of taps to enter the config screen, minimum 1.
-
-- [x] Add toggle for accessing config screen with a pasword, numbers only, ensure there is a way of resetting it.
-
-- [x] Refactor to allow the use of different languages, move all user facing text to use this system.
-
-- [x] Add language selector to config screen, default will be acording to locale of the device at install time
-
-- [x] Add support for other languages, began with  u.s. english and brazilian portugues
-
-- [x] Add toggle to go back to welcome screen automatically, allow to set the time in seconds. put it above the security section
-
-- [x] Add option to cover or crop cover image like in decoration
 
 - [ ] Add to the config screen the following
 Author / Organization Name: Add an author field to AppConfig so owners can customize the author name in app settings.
 Event / Session Label: Optionally allow adding an event title embedded into photo descriptions and PDF subjects.
 
 - [ ] There seems to be a black bar below the "Configuracion" title, check in the tablet, the "Seguridad" title gets hidden behind this
-
-- [x] When saving config, do not exit the config screen, just save.
 
 
 ## Made for use of
