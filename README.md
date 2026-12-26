@@ -69,7 +69,7 @@ Event / Session Label: Optionally allow adding an event title embedded into phot
 
 - [ ] There seems to be a black bar below the "Configuracion" title, check in the tablet, the "Seguridad" title gets hidden behind this
 
-- [ ] When saving config, do not exit the config screen, just save.
+- [x] When saving config, do not exit the config screen, just save.
 
 
 ## Made for use of

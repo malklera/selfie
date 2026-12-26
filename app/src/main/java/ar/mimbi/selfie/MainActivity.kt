@@ -249,7 +249,6 @@ fun SelfieApp(configDataStore: ConfigDataStore) {
                                             printQueueManager.clearPrintedItems()
                                         }
                                         printQueueManager.setActiveTemplate(session.selectedTemplateId)
-                                        navController.popBackStack("main", false)
                                     }
                                 },
                                 onClose = {
