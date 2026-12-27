@@ -183,7 +183,6 @@
     <string name="config_countdown_title">Contagem regressiva</string>
     <string name="config_dest_title">Destino</string>
     <string name="config_select_folder">Selecionar Pasta</string>
-    <string name="config_open_folder">Abrir</string>
     <string name="config_camera_title">Câmera</string>
     <string name="config_camera_front">Frontal (Selfie)</string>
     <string name="config_camera_back">Principal (Traseira)</string>

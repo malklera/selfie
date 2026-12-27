@@ -500,7 +500,7 @@ fun CaptureScreen(
                             ErrorLogger.log("Intento $currentAttempt/$MAX_CAPTURE_ATTEMPTS de captura fallido: $error")
                             if (currentAttempt >= MAX_CAPTURE_ATTEMPTS) {
                                 Log.e("CaptureScreen", "Max capture attempts ($MAX_CAPTURE_ATTEMPTS) reached: $error")
-                                captureErrorMessage = "Error al tomar la foto tras $MAX_CAPTURE_ATTEMPTS intentos: $error"
+                                captureErrorMessage = resources.getString(R.string.capture_error_max_attempts, MAX_CAPTURE_ATTEMPTS, error)
                                 captureAttempt = 0
                                 kioskState = KioskState.WELCOME
                                 showErrorToast(context, photoErrorToastMsg, isLongDuration = true)

@@ -23,7 +23,7 @@ object PrintJobPollingPolicy {
     /**
      * Generates a sequence of [count] backoff delay values starting from [initialDelayMs].
      */
-    fun sequence(count: Int, initialDelayMs: Long = PrintJobPollingPolicy.INITIAL_DELAY_MS): List<Long> {
+    fun sequence(count: Int, initialDelayMs: Long = INITIAL_DELAY_MS): List<Long> {
         val delays = ArrayList<Long>(count)
         var delay = initialDelayMs
         repeat(count) {

@@ -24,6 +24,12 @@ android {
     namespace = "ar.mimbi.selfie"
     compileSdk = 37
 
+    bundle {
+        language {
+            enableSplit = false
+        }
+    }
+
     defaultConfig {
         applicationId = "ar.mimbi.selfie"
         minSdk = 23

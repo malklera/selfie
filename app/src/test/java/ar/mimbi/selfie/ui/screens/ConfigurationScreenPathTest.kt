@@ -4,6 +4,7 @@ import android.content.Context
 import android.provider.OpenableColumns
 import androidx.core.net.toUri
 import androidx.test.core.app.ApplicationProvider
+import ar.mimbi.selfie.R
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Before
@@ -18,58 +19,62 @@ import org.robolectric.annotation.Config
 class ConfigurationScreenPathTest {
 
     private lateinit var context: Context
+    private lateinit var internalStorageLabel: String
+    private lateinit var noneLabel: String
 
     @Before
     fun setUp() {
         context = ApplicationProvider.getApplicationContext()
+        internalStorageLabel = context.getString(R.string.config_internal_storage)
+        noneLabel = context.getString(R.string.none)
     }
 
     @Test
     fun testNullAndEmptyPathReturnsNinguna() {
-        assertEquals("Ninguna", formatPathForDisplay(context, null))
-        assertEquals("Ninguna", formatPathForDisplay(context, ""))
+        assertEquals(noneLabel, formatPathForDisplay(context, null))
+        assertEquals(noneLabel, formatPathForDisplay(context, ""))
     }
 
     @Test
     fun testDirectFilePathFormatted() {
         val path = "/storage/emulated/0/Pictures/selfie/cover.jpg"
         val result = formatPathForDisplay(context, path)
-        assertEquals("Almacenamiento interno/Pictures/selfie/cover.jpg", result)
+        assertEquals("$internalStorageLabel/Pictures/selfie/cover.jpg", result)
     }
 
     @Test
     fun testFileUriFormatted() {
         val uri = "file:///storage/emulated/0/Download/front.png"
         val result = formatPathForDisplay(context, uri)
-        assertEquals("Almacenamiento interno/Download/front.png", result)
+        assertEquals("$internalStorageLabel/Download/front.png", result)
     }
 
     @Test
     fun testPrimarySafDocumentUriFormatted() {
         val uri = "content://com.android.externalstorage.documents/document/primary%3APictures%2Fparty%2Fcover.jpg"
         val result = formatPathForDisplay(context, uri)
-        assertEquals("Almacenamiento interno/Pictures/party/cover.jpg", result)
+        assertEquals("$internalStorageLabel/Pictures/party/cover.jpg", result)
     }
 
     @Test
     fun testPrimarySafTreeUriFormatted() {
         val uri = "content://com.android.externalstorage.documents/tree/primary%3APictures%2Fselfies"
         val result = formatPathForDisplay(context, uri)
-        assertEquals("Almacenamiento interno/Pictures/selfies", result)
+        assertEquals("$internalStorageLabel/Pictures/selfies", result)
     }
 
     @Test
     fun testPrimaryRootSafUriFormatted() {
         val uri = "content://com.android.externalstorage.documents/document/primary%3A"
         val result = formatPathForDisplay(context, uri)
-        assertEquals("Almacenamiento interno", result)
+        assertEquals(internalStorageLabel, result)
     }
 
     @Test
     fun testRawDownloadsDocumentUriFormatted() {
         val uri = "content://com.android.providers.downloads.documents/document/raw%3A%2Fstorage%2Femulated%2F0%2FDownload%2Ffront.png"
         val result = formatPathForDisplay(context, uri)
-        assertEquals("Almacenamiento interno/Download/front.png", result)
+        assertEquals("$internalStorageLabel/Download/front.png", result)
     }
 
     @Test

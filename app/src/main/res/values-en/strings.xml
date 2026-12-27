@@ -183,7 +183,6 @@
     <string name="config_countdown_title">Countdown</string>
     <string name="config_dest_title">Destination</string>
     <string name="config_select_folder">Select Folder</string>
-    <string name="config_open_folder">Open</string>
     <string name="config_camera_title">Camera</string>
     <string name="config_camera_front">Front (Selfie)</string>
     <string name="config_camera_back">Rear (Main)</string>

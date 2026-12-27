@@ -35,7 +35,7 @@ import org.robolectric.annotation.Implements
 import org.robolectric.shadow.api.Shadow
 import java.io.File
 
-@Suppress("unused", "TestFunctionName")
+@Suppress("unused")
 @Implements(PdfDocument::class)
 class ShadowCustomPdfDocument {
     private var isClosed = false

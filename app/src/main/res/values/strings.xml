@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Selfie</string>
-    <string name="app_author">by Malklera</string>
+    <string name="app_author">por Malklera</string>
 
     <!-- General / Common -->
     <string name="btn_back">Volver</string>
@@ -30,14 +30,14 @@
     <string name="password_enter_btn">Ingresar</string>
     <string name="password_reset_title">Restablecer Contraseña</string>
     <string name="password_reset_text">Para restablecer la contraseña y el acceso a la configuración, borra los datos de la aplicación en los ajustes de Android.</string>
-    <string name="password_reset_open_settings">Abrir ajustes de la app</string>
+    <string name="password_reset_open_settings">Abrir ajustes de la aplicación</string>
 
     <!-- Secret Settings Button -->
     <string name="secret_settings_content_desc">Configuración</string>
 
     <!-- Error History Screen -->
     <string name="error_history_title">Historial de Errores</string>
-    <string name="error_history_clear_logs">Borrar logs</string>
+    <string name="error_history_clear_logs">Borrar registros</string>
     <string name="error_history_dialog_title">Borrar historial de errores</string>
     <string name="error_history_dialog_text">¿Está seguro de que desea eliminar todos los registros de error?</string>
     <string name="error_history_cleared_toast">Historial borrado</string>
@@ -156,7 +156,7 @@
     <string name="capture_camera_perm_desc">La aplicación necesita acceso a la cámara para tomar fotos.</string>
     <string name="capture_grant_permission">Conceder permiso</string>
     <string name="capture_open_settings">Abrir ajustes</string>
-    <string name="capture_tap_for_photo">Toca aqui para foto</string>
+    <string name="capture_tap_for_photo">Toca aquí para foto</string>
     <string name="capture_error_max_attempts">Error al tomar la foto tras %1$d intentos: %2$s</string>
     <string name="capture_photo_error_toast">No se pudo tomar la foto. Volviendo al inicio.</string>
     <string name="capture_err_destination_not_found">Configuración: La carpeta elegida ya no existe</string>
@@ -183,7 +183,6 @@
     <string name="config_countdown_title">Cuenta regresiva</string>
     <string name="config_dest_title">Destino</string>
     <string name="config_select_folder">Seleccionar Carpeta</string>
-    <string name="config_open_folder">Abrir</string>
     <string name="config_camera_title">Cámara</string>
     <string name="config_camera_front">Frontal (Selfie)</string>
     <string name="config_camera_back">Principal (Trasera)</string>

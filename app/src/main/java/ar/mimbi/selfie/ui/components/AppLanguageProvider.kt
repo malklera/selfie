@@ -13,6 +13,7 @@ import ar.mimbi.selfie.data.AppLanguage
 import ar.mimbi.selfie.findActivity
 import java.util.Locale
 
+@Suppress("AppBundleLocaleChanges")
 @Composable
 fun AppLanguageProvider(
     appLanguage: AppLanguage,

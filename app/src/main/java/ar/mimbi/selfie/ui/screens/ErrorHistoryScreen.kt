@@ -90,7 +90,7 @@ fun ErrorHistoryScreen(
                                     }
                                     Toast.makeText(context, R.string.error_history_cleared_toast, Toast.LENGTH_SHORT).show()
                                 } catch (_: Exception) {
-                                    showErrorToast(context, context.getString(R.string.error_history_clear_failed_toast), isLongDuration = false)
+                                    showErrorToast(context, stringResource(R.string.error_history_clear_failed_toast), isLongDuration = false)
                                 }
                             }
                         }
@@ -153,7 +153,7 @@ fun ErrorLogItem(
                             val clip = ClipData.newPlainText("Error Log", formatLogForCopy(log, dateString))
                             clipboard.setClipEntry(androidx.compose.ui.platform.ClipEntry(clip))
                             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-                                Toast.makeText(context, context.getString(R.string.copied_to_clipboard), Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, stringResource(R.string.copied_to_clipboard), Toast.LENGTH_SHORT).show()
                             }
                         }
                     },

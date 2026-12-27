@@ -1,7 +1,6 @@
 package ar.mimbi.selfie.ui.components
 
 import android.content.Intent
-import android.net.Uri
 import android.provider.Settings
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer

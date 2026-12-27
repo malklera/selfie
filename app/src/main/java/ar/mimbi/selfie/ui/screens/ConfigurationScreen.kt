@@ -612,7 +612,7 @@ fun ConfigurationScreen(
                                 openFolder(context, activeSession.destinationPath)
                             }) {
                                 Text(
-                                    text = stringResource(R.string.config_open_folder),
+                                    text = stringResource(R.string.btn_open),
                                     maxLines = 1,
                                     softWrap = false
                                 )
@@ -1466,7 +1466,8 @@ fun ConfigurationScreen(
 
                         AppLanguage.entries.forEach { language ->
                             val isSelected = activeSession.appLanguage == language
-                            val itemText = "${language.flagEmoji} ${language.displayName}"
+                            val languageName = stringResource(language.nameResId)
+                            val itemText = "${language.flagEmoji} $languageName"
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 RadioButton(
                                     selected = isSelected,
@@ -1594,18 +1595,19 @@ private fun isRandomIdString(str: String): Boolean {
     return false
 }
 
-private fun formatStoragePath(path: String): String {
+private fun formatStoragePath(context: Context, path: String): String {
+    val internalStorageLabel = context.getString(R.string.config_internal_storage)
     val externalStoragePath = Environment.getExternalStorageDirectory().path
     val externalStorageAbsPath = Environment.getExternalStorageDirectory().absolutePath
     var clean = path
     if (clean.startsWith(externalStoragePath)) {
-        clean = "Almacenamiento interno" + clean.substring(externalStoragePath.length)
+        clean = internalStorageLabel + clean.substring(externalStoragePath.length)
     } else if (clean.startsWith(externalStorageAbsPath)) {
-        clean = "Almacenamiento interno" + clean.substring(externalStorageAbsPath.length)
+        clean = internalStorageLabel + clean.substring(externalStorageAbsPath.length)
     } else if (clean.startsWith("/storage/emulated/0")) {
-        clean = "Almacenamiento interno" + clean.substring("/storage/emulated/0".length)
+        clean = internalStorageLabel + clean.substring("/storage/emulated/0".length)
     } else if (clean.startsWith("0/")) {
-        clean = "Almacenamiento interno/" + clean.substring(2)
+        clean = "$internalStorageLabel/" + clean.substring(2)
     }
     return clean.replace("//", "/")
 }
@@ -1614,7 +1616,9 @@ internal fun formatPathForDisplay(
     context: Context,
     uriString: String?
 ): String {
-    if (uriString.isNullOrEmpty()) return "Ninguna"
+    if (uriString.isNullOrEmpty()) return context.getString(R.string.none)
+
+    val internalStorageLabel = context.getString(R.string.config_internal_storage)
 
     val directPath = if (uriString.startsWith("file://")) {
         try { uriString.toUri().path ?: uriString.substringAfter("file://") } catch (_: Exception) { uriString.substringAfter("file://") }
@@ -1623,7 +1627,7 @@ internal fun formatPathForDisplay(
     }
 
     if (!directPath.startsWith("content:")) {
-        return formatStoragePath(directPath)
+        return formatStoragePath(context, directPath)
     }
 
     try {
@@ -1704,11 +1708,11 @@ internal fun formatPathForDisplay(
         }
 
         if (!dataPath.isNullOrEmpty()) {
-            return formatStoragePath(dataPath)
+            return formatStoragePath(context, dataPath)
         }
 
         if (!relativePath.isNullOrEmpty()) {
-            val cleanRel = formatStoragePath(relativePath.trim('/'))
+            val cleanRel = formatStoragePath(context, relativePath.trim('/'))
             return if (!displayName.isNullOrEmpty()) {
                 "$cleanRel/$displayName".replace("//", "/")
             } else {
@@ -1739,14 +1743,14 @@ internal fun formatPathForDisplay(
         if (docId != null) {
             if (docId.startsWith("primary:")) {
                 val subPath = docId.substringAfter("primary:").trim('/')
-                return if (subPath.isEmpty()) "Almacenamiento interno" else "Almacenamiento interno/$subPath"
+                return if (subPath.isEmpty()) internalStorageLabel else "$internalStorageLabel/$subPath"
             } else if (docId.startsWith("raw:")) {
-                return formatStoragePath(docId.substringAfter("raw:"))
+                return formatStoragePath(context, docId.substringAfter("raw:"))
             } else if (docId.contains(":")) {
                 val volume = docId.substringBefore(":")
                 val subPath = docId.substringAfter(":").trim('/')
                 if (volume.equals("primary", ignoreCase = true)) {
-                    return if (subPath.isEmpty()) "Almacenamiento interno" else "Almacenamiento interno/$subPath"
+                    return if (subPath.isEmpty()) internalStorageLabel else "$internalStorageLabel/$subPath"
                 } else if (!isProviderCategoryOrNumeric(volume, subPath)) {
                     return if (subPath.isEmpty()) volume else "$volume/$subPath"
                 }
@@ -1760,7 +1764,7 @@ internal fun formatPathForDisplay(
         val decoded = Uri.decode(uriString)
         if (decoded.contains("primary:")) {
             val sub = decoded.substringAfter("primary:").substringBefore("?").substringBefore("#").trim('/')
-            return if (sub.isEmpty()) "Almacenamiento interno" else "Almacenamiento interno/$sub"
+            return if (sub.isEmpty()) internalStorageLabel else "$internalStorageLabel/$sub"
         }
 
         val segments = decoded.split("/").filter { it.isNotEmpty() }
@@ -1827,7 +1831,7 @@ private fun getImageDimensions(
 private fun openFolder(
     context: Context,path: String?) {
     if (path.isNullOrEmpty()) {
-        showErrorToast(context, "No hay carpeta seleccionada", isLongDuration = false)
+        showErrorToast(context, context.getString(R.string.config_err_no_folder_selected), isLongDuration = false)
         return
     }
 

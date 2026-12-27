@@ -1,6 +1,8 @@
 package ar.mimbi.selfie.data
 
 import android.os.Environment
+import androidx.annotation.StringRes
+import ar.mimbi.selfie.R
 
 enum class PreviewFit { FIT, FILL, FIXED_ASPECT }
 enum class FixedAspect { R4_3, R16_9, R3_4, R9_16 }
@@ -17,12 +19,19 @@ FRONT,
 BACK }
 enum class AppLanguage(
     val code: String,
-    val displayName: String,
+    @param:StringRes val nameResId: Int,
     val flagEmoji: String,
 ) {
-    SPANISH("es", "Español", "🇪🇸"),
-    ENGLISH("en", "English", "🇺🇸"),
-    PORTUGUESE("pt", "Português", "🇧🇷");
+    SPANISH("es", R.string.config_language_spanish, "🇪🇸"),
+    ENGLISH("en", R.string.config_language_english, "🇺🇸"),
+    PORTUGUESE("pt", R.string.config_language_portuguese, "🇧🇷");
+
+    val displayName: String
+        get() = when (this) {
+            SPANISH -> "Español"
+            ENGLISH -> "English"
+            PORTUGUESE -> "Português"
+        }
 
     companion object {
         fun fromCode(code: String?): AppLanguage {
