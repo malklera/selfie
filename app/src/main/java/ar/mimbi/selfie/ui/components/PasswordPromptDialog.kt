@@ -38,6 +38,7 @@ import ar.mimbi.selfie.ui.icons.AppIcons
 import ar.mimbi.selfie.util.PasswordUtils
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
+import androidx.core.net.toUri
 
 @Composable
 fun PasswordPromptDialog(
@@ -70,7 +71,7 @@ fun PasswordPromptDialog(
                     onClick = {
                         try {
                             val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                                data = Uri.parse("package:${context.packageName}")
+                                data = "package:${context.packageName}".toUri()
                                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                             }
                             context.startActivity(intent)

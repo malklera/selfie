@@ -34,15 +34,11 @@ import org.robolectric.annotation.Implementation
 import org.robolectric.annotation.Implements
 import org.robolectric.shadow.api.Shadow
 import java.io.File
-import java.io.OutputStream
 
 @Suppress("unused", "TestFunctionName")
 @Implements(PdfDocument::class)
 class ShadowCustomPdfDocument {
     private var isClosed = false
-
-    @Implementation
-    fun __constructor__() {}
 
     @Implementation
     fun startPage(pageInfo: PdfDocument.PageInfo): PdfDocument.Page {
@@ -53,12 +49,6 @@ class ShadowCustomPdfDocument {
         canvasField[page] = Canvas(bitmap)
         return page
     }
-
-    @Implementation
-    fun finishPage(page: PdfDocument.Page?) {}
-
-    @Implementation
-    fun writeTo(out: OutputStream) {}
 
     @Implementation
     fun close() {
