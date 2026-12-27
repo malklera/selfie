@@ -392,7 +392,7 @@ class PrintQueueManagerTest {
         shadowPrintManager = Shadow.extract(printManager)
         shadowPrintManager.printedJobNames.clear()
         shadowPrintManager.shouldThrowException = false
-        shadowPrintManager.printJobToReturn = createFakePrintJob(PrintJobInfo.STATE_CREATED).first
+        shadowPrintManager.printJobToReturn = createFakePrintJob().first
 
         val validFile = File(context.cacheDir, "test_valid_photo.png")
         if (!validFile.exists()) {
@@ -404,6 +404,7 @@ class PrintQueueManagerTest {
         validPhotoUri = validFile.toURI().toString()
     }
 
+    @Suppress("SameParameterValue")
     private fun createFakePrintJob(state: Int = PrintJobInfo.STATE_CREATED, jobId: String = "job-123"): Pair<PrintJob, ShadowCustomPrintJob> {
         val job = Shadow.newInstanceOf(PrintJob::class.java)
         val shadowJob: ShadowCustomPrintJob = Shadow.extract(job)
@@ -784,7 +785,7 @@ class PrintQueueManagerTest {
     @Test
     fun testPrintPages_successfulPrint_persistsJobIdAndSetsSentStatus() = runTest {
         val testDispatcher = UnconfinedTestDispatcher(testScheduler)
-        val (fakeJob, _) = createFakePrintJob(PrintJobInfo.STATE_CREATED, jobId = "job-456")
+        val (fakeJob, _) = createFakePrintJob(jobId = "job-456")
         shadowPrintManager.printJobToReturn = fakeJob
 
         val manager = PrintQueueManager(repository, renderer, scope = CoroutineScope(testDispatcher))
@@ -802,7 +803,7 @@ class PrintQueueManagerTest {
     @Test
     fun testPrintPages_pollingPrintJobCompleted_updatesStatusToPrinted() = runTest {
         val testDispatcher = UnconfinedTestDispatcher(testScheduler)
-        val (fakeJob, shadowJob) = createFakePrintJob(PrintJobInfo.STATE_CREATED)
+        val (fakeJob, shadowJob) = createFakePrintJob()
         shadowPrintManager.printJobToReturn = fakeJob
 
         val manager = PrintQueueManager(repository, renderer, scope = CoroutineScope(testDispatcher))
@@ -823,7 +824,7 @@ class PrintQueueManagerTest {
     @Test
     fun testPrintPages_pollingPrintJobFailed_updatesStatusToFailed() = runTest {
         val testDispatcher = UnconfinedTestDispatcher(testScheduler)
-        val (fakeJob, shadowJob) = createFakePrintJob(PrintJobInfo.STATE_CREATED)
+        val (fakeJob, shadowJob) = createFakePrintJob()
         shadowPrintManager.printJobToReturn = fakeJob
 
         val manager = PrintQueueManager(repository, renderer, scope = CoroutineScope(testDispatcher))
@@ -843,7 +844,7 @@ class PrintQueueManagerTest {
     @Test
     fun testPrintPages_pollingPrintJobCanceled_updatesStatusToCanceled() = runTest {
         val testDispatcher = UnconfinedTestDispatcher(testScheduler)
-        val (fakeJob, shadowJob) = createFakePrintJob(PrintJobInfo.STATE_CREATED)
+        val (fakeJob, shadowJob) = createFakePrintJob()
         shadowPrintManager.printJobToReturn = fakeJob
 
         val manager = PrintQueueManager(repository, renderer, scope = CoroutineScope(testDispatcher))
@@ -918,7 +919,7 @@ class PrintQueueManagerTest {
     @Test
     fun testRetryFailedPages_resetsStatusesAndPrintsEligiblePages() = runTest {
         val testDispatcher = UnconfinedTestDispatcher(testScheduler)
-        val (fakeJob, _) = createFakePrintJob(PrintJobInfo.STATE_CREATED)
+        val (fakeJob, _) = createFakePrintJob()
         shadowPrintManager.printJobToReturn = fakeJob
 
         val manager = PrintQueueManager(repository, renderer, scope = CoroutineScope(testDispatcher))

@@ -10,10 +10,6 @@ class PrintJobPollingPolicyTest {
         assertEquals(1000L, PrintJobPollingPolicy.INITIAL_DELAY_MS)
         assertEquals(3000L, PrintJobPollingPolicy.MAX_DELAY_MS)
         assertEquals(300_000L, PrintJobPollingPolicy.MAX_WAIT_MS) // 5 minutes max wait
-
-        assertEquals(PrintJobPollingPolicy.INITIAL_DELAY_MS, PrintJobPollingPolicy.initialDelayMs)
-        assertEquals(PrintJobPollingPolicy.MAX_DELAY_MS, PrintJobPollingPolicy.maxDelayMs)
-        assertEquals(PrintJobPollingPolicy.MAX_WAIT_MS, PrintJobPollingPolicy.maxWaitMs)
     }
 
     @Test
