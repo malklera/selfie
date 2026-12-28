@@ -49,7 +49,7 @@ KeePassXC.
 Author / Organization Name: Add an author field to AppConfig so owners can customize the author name in app settings.
 Event / Session Label: Optionally allow adding an event title embedded into photo descriptions and PDF subjects.
 
-- [ ] There seems to be a black bar below the "Configuracion" title, check in the tablet, the "Seguridad" title gets hidden behind this
+- [x] There seems to be a black bar below the "Configuracion" title, check in the tablet, the "Seguridad" title gets hidden behind this
 
 
 ## Made for use of

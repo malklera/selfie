@@ -364,8 +364,8 @@ fun ConfigurationScreen(
                         scrollContainerWindowY = coordinates.positionInWindow().y
                     }
                     .imePadding()
-                    .padding(16.dp)
-                    .verticalScroll(scrollState),
+                    .verticalScroll(scrollState)
+                    .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(24.dp)
             ) {
                 DisableSelection {
