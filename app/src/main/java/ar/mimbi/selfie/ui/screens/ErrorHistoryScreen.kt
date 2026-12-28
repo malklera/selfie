@@ -40,6 +40,7 @@ fun ErrorHistoryScreen(
 
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val clearFailedToastMsg = stringResource(R.string.error_history_clear_failed_toast)
     val database = remember { AppDatabase.getDatabase(context) }
     val logsFlow = remember(database) {
         database.errorLogDao().getAllLogs().catch { emit(emptyList()) }
@@ -90,7 +91,7 @@ fun ErrorHistoryScreen(
                                     }
                                     Toast.makeText(context, R.string.error_history_cleared_toast, Toast.LENGTH_SHORT).show()
                                 } catch (_: Exception) {
-                                    showErrorToast(context, stringResource(R.string.error_history_clear_failed_toast), isLongDuration = false)
+                                    showErrorToast(context, clearFailedToastMsg, isLongDuration = false)
                                 }
                             }
                         }
@@ -127,6 +128,7 @@ fun ErrorHistoryScreen(
 fun ErrorLogItem(
     log: ErrorLog) {
     val context = LocalContext.current
+    val copiedToClipboardText = stringResource(R.string.copied_to_clipboard)
     val clipboard = androidx.compose.ui.platform.LocalClipboard.current
     val scope = rememberCoroutineScope()
     val dateFormat = remember { SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()) }
@@ -153,7 +155,7 @@ fun ErrorLogItem(
                             val clip = ClipData.newPlainText("Error Log", formatLogForCopy(log, dateString))
                             clipboard.setClipEntry(androidx.compose.ui.platform.ClipEntry(clip))
                             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-                                Toast.makeText(context, stringResource(R.string.copied_to_clipboard), Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, copiedToClipboardText, Toast.LENGTH_SHORT).show()
                             }
                         }
                     },
