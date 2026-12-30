@@ -37,7 +37,6 @@
 
     <!-- Error History Screen -->
     <string name="error_history_title">Error History</string>
-    <string name="error_history_clear_logs">Clear logs</string>
     <string name="error_history_dialog_title">Clear error history</string>
     <string name="error_history_dialog_text">Are you sure you want to delete all error logs?</string>
     <string name="error_history_cleared_toast">History cleared</string>

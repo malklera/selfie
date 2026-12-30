@@ -37,7 +37,6 @@
 
     <!-- Error History Screen -->
     <string name="error_history_title">Historial de Errores</string>
-    <string name="error_history_clear_logs">Borrar registros</string>
     <string name="error_history_dialog_title">Borrar historial de errores</string>
     <string name="error_history_dialog_text">¿Está seguro de que desea eliminar todos los registros de error?</string>
     <string name="error_history_cleared_toast">Historial borrado</string>

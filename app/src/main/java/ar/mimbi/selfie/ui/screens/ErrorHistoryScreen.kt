@@ -56,19 +56,15 @@ fun ErrorHistoryScreen(
                 onBack = onBack,
                 actions = {
                     if (logs.isNotEmpty()) {
-                        TextButton(
-                            onClick = { showClearConfirmDialog = true }
+                        IconButton(
+                            onClick = { showClearConfirmDialog = true },
+                            modifier = Modifier.size(36.dp)
                         ) {
                             Icon(
                                 imageVector = AppIcons.Delete,
                                 contentDescription = null,
                                 tint = androidx.compose.ui.graphics.Color.White,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(
-                                text = stringResource(R.string.error_history_clear_logs),
-                                color = androidx.compose.ui.graphics.Color.White
+                                modifier = Modifier.size(20.dp)
                             )
                         }
                     }
