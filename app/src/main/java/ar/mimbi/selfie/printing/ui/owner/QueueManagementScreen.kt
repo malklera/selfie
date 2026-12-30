@@ -40,6 +40,7 @@ import ar.mimbi.selfie.printing.model.PrintPageStatus
 import ar.mimbi.selfie.printing.model.PrintTemplate
 import ar.mimbi.selfie.printing.model.QueueCounts
 import ar.mimbi.selfie.printing.queue.PrintQueueManager
+import ar.mimbi.selfie.ui.components.ConfigTopBar
 import ar.mimbi.selfie.ui.components.EnforceAppOrientation
 import coil.compose.AsyncImage
 import kotlinx.coroutines.Job
@@ -159,25 +160,31 @@ fun QueueManagementScreen(
 
     Box(modifier = Modifier.fillMaxSize()) {
         Scaffold(
+            contentWindowInsets = WindowInsets(0, 0, 0, 0),
             topBar = {
-                CenterAlignedTopAppBar(
-                    title = { Text(stringResource(R.string.queue_mgmt_title)) },
-                    navigationIcon = {
-                        IconButton(onClick = {
-                            UserActionTracker.trackAction("Volver desde gestión de cola")
-                            onBack()
-                        }) {
-                            Icon(AppIcons.ArrowBack, contentDescription = stringResource(R.string.btn_back))
-                        }
+                ConfigTopBar(
+                    title = stringResource(R.string.queue_mgmt_title),
+                    onBack = {
+                        UserActionTracker.trackAction("Volver desde gestión de cola")
+                        onBack()
                     },
                     actions = {
-                        IconButton(onClick = { showMenu = !showMenu }) {
-                            Icon(AppIcons.MoreVert, contentDescription = stringResource(R.string.queue_mgmt_options))
-                        }
-                        DropdownMenu(
-                            expanded = showMenu,
-                            onDismissRequest = { showMenu = false }
-                        ) {
+                        Box {
+                            IconButton(
+                                onClick = { showMenu = !showMenu },
+                                modifier = Modifier.size(36.dp)
+                            ) {
+                                Icon(
+                                    imageVector = AppIcons.MoreVert,
+                                    contentDescription = stringResource(R.string.queue_mgmt_options),
+                                    tint = Color.White,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                            DropdownMenu(
+                                expanded = showMenu,
+                                onDismissRequest = { showMenu = false }
+                            ) {
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.queue_mgmt_print_ready)) },
                                 leadingIcon = { Icon(AppIcons.Print, contentDescription = null) },
@@ -227,15 +234,16 @@ fun QueueManagementScreen(
                             )
                         }
                     }
-                )
-            }
-        ) { padding ->
+                }
+            )
+        }
+    ) { padding ->
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(padding)
                     .navigationBarsPadding(),
-                contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 32.dp),
+                contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 32.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 // Active Template Banner

@@ -9,7 +9,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import ar.mimbi.selfie.R
-import ar.mimbi.selfie.ui.icons.AppIcons
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -30,11 +29,11 @@ import ar.mimbi.selfie.data.ConfigSessionState
 import ar.mimbi.selfie.printing.model.PrintTemplate
 import ar.mimbi.selfie.printing.queue.PrintQueueManager
 import ar.mimbi.selfie.printing.template.DefaultTemplates
+import ar.mimbi.selfie.ui.components.ConfigTopBar
 import ar.mimbi.selfie.ui.components.EnforceAppOrientation
 import kotlinx.coroutines.launch
 import kotlin.math.min
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TemplateConfigScreen(
     queueManager: PrintQueueManager,
@@ -62,48 +61,41 @@ fun TemplateConfigScreen(
     }
 
     Scaffold(
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.template_config_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(AppIcons.ArrowBack, contentDescription = stringResource(R.string.btn_back))
-                    }
-                }
+            ConfigTopBar(
+                title = stringResource(R.string.template_config_title),
+                onBack = onBack
             )
         }
     ) { paddingValues ->
-        Column(
+        LazyColumn(
+            state = listState,
             modifier = Modifier
-                .padding(paddingValues)
                 .fillMaxSize()
-                .padding(16.dp)
+                .padding(paddingValues),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Text(
-                text = stringResource(R.string.template_config_select_instruction),
-                style = MaterialTheme.typography.titleMedium
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            LazyColumn(
-                state = listState,
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                items(DefaultTemplates.ALL_TEMPLATES, key = { it.id }) { template ->
-                    TemplateItemCard(
-                        template = template,
-                        isSelected = template.id == selectedTemplateId,
-                        onSelect = {
-                            scope.launch {
-                                queueManager.setActiveTemplate(template.id)
-                            }
-                            if (session != null) {
-                                session.selectedTemplateId = template.id
-                            }
+            item(key = "template_select_instruction") {
+                Text(
+                    text = stringResource(R.string.template_config_select_instruction),
+                    style = MaterialTheme.typography.titleMedium
+                )
+            }
+            items(DefaultTemplates.ALL_TEMPLATES, key = { it.id }) { template ->
+                TemplateItemCard(
+                    template = template,
+                    isSelected = template.id == selectedTemplateId,
+                    onSelect = {
+                        scope.launch {
+                            queueManager.setActiveTemplate(template.id)
                         }
-                    )
-                }
+                        if (session != null) {
+                            session.selectedTemplateId = template.id
+                        }
+                    }
+                )
             }
         }
     }

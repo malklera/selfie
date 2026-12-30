@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.sp
 import ar.mimbi.selfie.data.AppOrientation
 import ar.mimbi.selfie.data.db.AppDatabase
 import ar.mimbi.selfie.data.db.ErrorLog
+import ar.mimbi.selfie.ui.components.ConfigTopBar
 import ar.mimbi.selfie.ui.components.EnforceAppOrientation
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.catch
@@ -30,7 +31,6 @@ import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.*
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ErrorHistoryScreen(
     appOrientation: AppOrientation? = null,
@@ -49,14 +49,11 @@ fun ErrorHistoryScreen(
     var showClearConfirmDialog by remember { mutableStateOf(false) }
 
     Scaffold(
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.error_history_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(AppIcons.ArrowBack, contentDescription = stringResource(R.string.btn_back_alt))
-                    }
-                },
+            ConfigTopBar(
+                title = stringResource(R.string.error_history_title),
+                onBack = onBack,
                 actions = {
                     if (logs.isNotEmpty()) {
                         TextButton(
@@ -65,10 +62,14 @@ fun ErrorHistoryScreen(
                             Icon(
                                 imageVector = AppIcons.Delete,
                                 contentDescription = null,
+                                tint = androidx.compose.ui.graphics.Color.White,
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text(stringResource(R.string.error_history_clear_logs))
+                            Text(
+                                text = stringResource(R.string.error_history_clear_logs),
+                                color = androidx.compose.ui.graphics.Color.White
+                            )
                         }
                     }
                 }

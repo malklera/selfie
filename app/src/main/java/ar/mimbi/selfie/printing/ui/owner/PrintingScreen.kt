@@ -10,7 +10,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import ar.mimbi.selfie.R
-import ar.mimbi.selfie.ui.icons.AppIcons
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -27,13 +26,13 @@ import androidx.compose.ui.unit.dp
 import ar.mimbi.selfie.data.AppConfig
 import ar.mimbi.selfie.data.ConfigSessionState
 import ar.mimbi.selfie.data.UserActionTracker
+import ar.mimbi.selfie.ui.components.ConfigTopBar
 import ar.mimbi.selfie.ui.components.EnforceAppOrientation
 import kotlinx.coroutines.launch
 
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.semantics.Role
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PrintingScreen(
     initialConfig: AppConfig,
@@ -75,17 +74,14 @@ fun PrintingScreen(
     }
 
     Scaffold(
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
-            CenterAlignedTopAppBar(
-                title = { Text(stringResource(R.string.printing_title)) },
-                navigationIcon = {
-                    IconButton(onClick = {
-                        focusManager.clearFocus()
-                        UserActionTracker.trackAction("Volver desde pantalla de impresión")
-                        onBack()
-                    }) {
-                        Icon(AppIcons.ArrowBack, contentDescription = stringResource(R.string.btn_back))
-                    }
+            ConfigTopBar(
+                title = stringResource(R.string.printing_title),
+                onBack = {
+                    focusManager.clearFocus()
+                    UserActionTracker.trackAction("Volver desde pantalla de impresión")
+                    onBack()
                 }
             )
         }
@@ -102,9 +98,9 @@ fun PrintingScreen(
                     )
                 }
                 .padding(padding)
-                .padding(16.dp)
                 .imePadding()
-                .verticalScroll(scrollState),
+                .verticalScroll(scrollState)
+                .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(24.dp)
         ) {
             // Switch: Show button

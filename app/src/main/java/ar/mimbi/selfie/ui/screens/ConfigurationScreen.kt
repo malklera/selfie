@@ -16,6 +16,7 @@ import android.util.Log
 import android.widget.Toast
 import ar.mimbi.selfie.R
 import ar.mimbi.selfie.ui.components.AppLanguageProvider
+import ar.mimbi.selfie.ui.components.ConfigTopBar
 import ar.mimbi.selfie.ui.components.showErrorToast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -280,71 +281,47 @@ fun ConfigurationScreen(
         Scaffold(
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
             topBar = {
-                DisableSelection {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(Color.Black)
-                            .statusBarsPadding()
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(44.dp)
-                                .padding(horizontal = 16.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
+                ConfigTopBar(
+                    title = stringResource(R.string.config_title),
+                    actions = {
+                        IconButton(
+                            onClick = {
+                                focusManager.clearFocus()
+                                UserActionTracker.trackAction("Guardar configuración")
+                                activeSession.isSaved = true
+                                onSave(activeSession.toAppConfig())
+                                Toast.makeText(context, configSavedToast, Toast.LENGTH_SHORT).show()
+                            },
+                            modifier = Modifier.size(36.dp)
                         ) {
-                            Text(
-                                text = stringResource(R.string.config_title),
-                                style = MaterialTheme.typography.titleMedium,
-                                color = Color.White,
-                                fontWeight = FontWeight.Bold
+                            Icon(
+                                imageVector = AppIcons.Save,
+                                contentDescription = stringResource(R.string.btn_save),
+                                tint = Color.White,
+                                modifier = Modifier.size(20.dp)
                             )
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                IconButton(
-                                    onClick = {
-                                        focusManager.clearFocus()
-                                        UserActionTracker.trackAction("Guardar configuración")
-                                        activeSession.isSaved = true
-                                        onSave(activeSession.toAppConfig())
-                                        Toast.makeText(context, configSavedToast, Toast.LENGTH_SHORT).show()
-                                    },
-                                    modifier = Modifier.size(36.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = AppIcons.Save,
-                                        contentDescription = stringResource(R.string.btn_save),
-                                        tint = Color.White,
-                                        modifier = Modifier.size(20.dp)
-                                    )
+                        }
+                        IconButton(
+                            onClick = {
+                                focusManager.clearFocus()
+                                UserActionTracker.trackAction("Cerrar configuración")
+                                if (hasChanges) {
+                                    showUnsavedDialog = true
+                                } else {
+                                    onClose()
                                 }
-                                IconButton(
-                                    onClick = {
-                                        focusManager.clearFocus()
-                                        UserActionTracker.trackAction("Cerrar configuración")
-                                        if (hasChanges) {
-                                            showUnsavedDialog = true
-                                        } else {
-                                            onClose()
-                                        }
-                                    },
-                                    modifier = Modifier.size(36.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = AppIcons.Close,
-                                        contentDescription = stringResource(R.string.btn_close),
-                                        tint = Color.White,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                }
-                            }
+                            },
+                            modifier = Modifier.size(36.dp)
+                        ) {
+                            Icon(
+                                imageVector = AppIcons.Close,
+                                contentDescription = stringResource(R.string.btn_close),
+                                tint = Color.White,
+                                modifier = Modifier.size(20.dp)
+                            )
                         }
                     }
-                }
+                )
             }
         ) { padding ->
             val scrollState = rememberScrollState()

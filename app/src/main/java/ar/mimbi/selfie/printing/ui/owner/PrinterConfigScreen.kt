@@ -20,7 +20,6 @@ import ar.mimbi.selfie.ui.components.showErrorToast
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import ar.mimbi.selfie.ui.icons.AppIcons
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -34,13 +33,13 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import ar.mimbi.selfie.data.AppOrientation
 import ar.mimbi.selfie.data.UserActionTracker
 import ar.mimbi.selfie.printing.printer.PrinterInfoHelper
+import ar.mimbi.selfie.ui.components.ConfigTopBar
 import ar.mimbi.selfie.ui.components.EnforceAppOrientation
 import java.io.FileOutputStream
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PrinterConfigScreen(
     appOrientation: AppOrientation? = null,
@@ -59,16 +58,13 @@ fun PrinterConfigScreen(
     val serviceUnavailableMsg = stringResource(R.string.printer_config_test_service_unavailable)
 
     Scaffold(
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
-            CenterAlignedTopAppBar(
-                title = { Text(stringResource(R.string.printing_printer_config_title)) },
-                navigationIcon = {
-                    IconButton(onClick = {
-                        UserActionTracker.trackAction("Volver desde configuración de impresora")
-                        onBack()
-                    }) {
-                        Icon(AppIcons.ArrowBack, contentDescription = stringResource(R.string.btn_back))
-                    }
+            ConfigTopBar(
+                title = stringResource(R.string.printing_printer_config_title),
+                onBack = {
+                    UserActionTracker.trackAction("Volver desde configuración de impresora")
+                    onBack()
                 }
             )
         }
@@ -77,10 +73,19 @@ fun PrinterConfigScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .padding(16.dp)
-                .verticalScroll(scrollState),
+                .verticalScroll(scrollState)
+                .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            OutlinedCard(
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier
+                        .padding(16.dp)
+                        .fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     Button(
                         onClick = {
                             UserActionTracker.trackAction("Abrir ajustes de impresión de Android")
@@ -99,6 +104,8 @@ fun PrinterConfigScreen(
                     ) {
                         Text(stringResource(R.string.printer_config_open_android_settings))
                     }
+                }
+            }
 
             // Test Print Card
             OutlinedCard(
@@ -154,8 +161,6 @@ fun PrinterConfigScreen(
                     }
                 }
             }
-
-            HorizontalDivider()
 
             // Real time printer query
             RealtimePrinterQuerySection()
