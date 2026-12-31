@@ -55,7 +55,7 @@ data class AppConfig(
     val destinationPath: String = Environment.DIRECTORY_PICTURES + "/selfie",
     val inputResolution: String? = null,
     val previewFit: PreviewFit = PreviewFit.FILL,
-    val fixedAspect: FixedAspect = FixedAspect.R9_16,
+    val fixedAspect: FixedAspect = DEFAULT_FIXED_ASPECT,
     val decorationFit: DecorationFit = DecorationFit.STRETCH,
     val coverFit: CoverFit = CoverFit.STRETCH,
     val appOrientation: AppOrientation = AppOrientation.PORTRAIT,
@@ -71,4 +71,8 @@ data class AppConfig(
     val passwordHash: String? = null,
     val passwordSalt: String? = null,
     val appLanguage: AppLanguage = AppLanguage.getDefault(),
-)
+) {
+    companion object {
+        val DEFAULT_FIXED_ASPECT = FixedAspect.R9_16
+    }
+}

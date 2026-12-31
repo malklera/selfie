@@ -6,9 +6,6 @@ Latest test execution: `JAVA_HOME=/opt/android-studio/jbr ./gradlew test` comple
 
 ## Existing tests that are wrong, ineffective, or incomplete
 
-3. **Resolve the conflicting default fixed aspect ratio.** `AppConfig()` defaults to `FixedAspect.R9_16`, while `ConfigDataStore.appConfigFlow` uses `FixedAspect.R16_9` when the key is missing/invalid; `AppConfigTest` and `ConfigDataStoreTest` assert those different values. The flow's `.catch { emit(AppConfig()) }` also switches to `R9_16`, so behavior depends on which error path is taken.
-   - **Recommendation:** Choose one canonical default, centralize it in one place, and update production code plus both tests. Add tests for empty DataStore, missing key, invalid enum string, and flow read failure.
-
 4. **Replace tests that reimplement production logic instead of invoking it.** `ShowPrintButtonRegressionTest`'s visibility tests duplicate the `showPrintButton && remainingPrints > 0` expression; `AllowMultipleCopiesTest.testAllowMultipleCopiesOffSendsOneCopyAndDecrementsCounter` never calls app code and merely asserts local constants; `PrintQueueTest.testSentPrintedAndCanceledPagesSelectionAndSelectAllBehavior` duplicates `PrintPageSelection` logic instead of calling it.
    - **Recommendation:** Test the real screen/controller/helper. If UI rendering is too heavy, extract a pure function such as `isPrintButtonVisible(config)` and selection logic, and call that from both production and tests.
 

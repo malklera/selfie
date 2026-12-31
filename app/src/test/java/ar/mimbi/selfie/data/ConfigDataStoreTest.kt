@@ -2,13 +2,17 @@ package ar.mimbi.selfie.data
 
 import android.content.Context
 import android.os.Environment
+import androidx.datastore.core.DataStore
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.test.core.app.ApplicationProvider
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -21,6 +25,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.File
+import java.io.IOException
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -50,7 +55,7 @@ class ConfigDataStoreTest {
         assertEquals(Environment.DIRECTORY_PICTURES + "/selfie", config.destinationPath)
         assertNull(config.inputResolution)
         assertEquals(PreviewFit.FILL, config.previewFit)
-        assertEquals(FixedAspect.R16_9, config.fixedAspect)
+        assertEquals(FixedAspect.R9_16, config.fixedAspect)
         assertEquals(DecorationFit.STRETCH, config.decorationFit)
         assertEquals(CoverFit.STRETCH, config.coverFit)
         assertEquals(AppOrientation.PORTRAIT, config.appOrientation)
@@ -66,6 +71,15 @@ class ConfigDataStoreTest {
 
         assertNull(configDataStore.getActiveTemplateId())
         assertNull(configDataStore.activeTemplateIdFlow.first())
+    }
+
+    @Test
+    fun testMissingFixedAspectKeyDefaultsToR9_16() = runTest {
+        context.dataStore.edit { preferences ->
+            preferences[ConfigDataStore.COUNTDOWN_SECONDS] = 5
+        }
+        val config = configDataStore.appConfigFlow.first()
+        assertEquals(FixedAspect.R9_16, config.fixedAspect)
     }
 
     @Test
@@ -155,10 +169,36 @@ class ConfigDataStoreTest {
 
         val config = configDataStore.appConfigFlow.first()
         assertEquals(PreviewFit.FILL, config.previewFit)
-        assertEquals(FixedAspect.R16_9, config.fixedAspect)
+        assertEquals(FixedAspect.R9_16, config.fixedAspect)
         assertEquals(DecorationFit.STRETCH, config.decorationFit)
         assertEquals(CoverFit.STRETCH, config.coverFit)
         assertEquals(AppOrientation.PORTRAIT, config.appOrientation)
+    }
+
+    @Test
+    fun testInvalidFixedAspectEnumStringDefaultsToR9_16() = runTest {
+        context.dataStore.edit { preferences ->
+            preferences[ConfigDataStore.FIXED_ASPECT] = "NON_EXISTENT_ASPECT"
+        }
+
+        val config = configDataStore.appConfigFlow.first()
+        assertEquals(FixedAspect.R9_16, config.fixedAspect)
+    }
+
+    @Test
+    fun testFlowReadFailureEmitsDefaultAppConfigWithR9_16() = runTest {
+        val failingDataStore = object : DataStore<Preferences> {
+            override val data: Flow<Preferences> = flow {
+                throw IOException("DataStore read error")
+            }
+
+            override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences {
+                throw IOException("DataStore write error")
+            }
+        }
+        val failingConfigDataStore = ConfigDataStore(failingDataStore)
+        val config = failingConfigDataStore.appConfigFlow.first()
+        assertEquals(FixedAspect.R9_16, config.fixedAspect)
     }
 
     @Test
@@ -226,4 +266,5 @@ class ConfigDataStoreTest {
         )
     }
 }
+
 

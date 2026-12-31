@@ -23,6 +23,7 @@ class AppConfigTest {
         assertNull(config.inputResolution)
         assertEquals(PreviewFit.FILL, config.previewFit)
         assertEquals(FixedAspect.R9_16, config.fixedAspect)
+        assertEquals(FixedAspect.R9_16, AppConfig.DEFAULT_FIXED_ASPECT)
         assertEquals(DecorationFit.STRETCH, config.decorationFit)
         assertEquals(CoverFit.STRETCH, config.coverFit)
         assertEquals(AppOrientation.PORTRAIT, config.appOrientation)

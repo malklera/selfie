@@ -75,7 +75,7 @@ class ConfigDataStore(
             val fixedAspectStr = preferences[FIXED_ASPECT]
             val fixedAspect = fixedAspectStr?.let {
                 runCatching { FixedAspect.valueOf(it) }.getOrNull()
-            } ?: FixedAspect.R16_9
+            } ?: AppConfig.DEFAULT_FIXED_ASPECT
 
             val decorationFitStr = preferences[DECORATION_FIT]
             val decorationFit = decorationFitStr?.let {
