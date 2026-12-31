@@ -773,8 +773,8 @@ fun CaptureScreen(
 
                     Spacer(modifier = Modifier.height(32.dp))
 
-                    val remainingPrints = (config.maxPrintCount - config.printReq).coerceAtLeast(0)
-                    if (config.showPrintButton && remainingPrints > 0) {
+                    val remainingPrints = config.remainingPrints
+                    if (config.isPrintButtonVisible) {
                         var showCopiesMenu by remember { mutableStateOf(false) }
                         var showRemainingPrintsDialog by remember { mutableStateOf(false) }
                         var selectedCopies by remember { mutableStateOf<Int?>(null) }
@@ -949,8 +949,8 @@ fun CaptureScreen(
                                             if (config.allowMultipleCopies) {
                                                 showCopiesMenu = true
                                             } else {
-                                                val copies = 1
-                                                UserActionTracker.trackAction("Imprimir 1 copia")
+                                                val copies = config.determineCopiesToPrint()
+                                                UserActionTracker.trackAction("Imprimir $copies copia")
                                                 val currentUri = capturedUriString
                                                 if (currentUri != null) {
                                                     onPrint(currentUri, copies)

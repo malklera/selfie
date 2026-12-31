@@ -72,6 +72,16 @@ data class AppConfig(
     val passwordSalt: String? = null,
     val appLanguage: AppLanguage = AppLanguage.getDefault(),
 ) {
+    val remainingPrints: Int
+        get() = (maxPrintCount - printReq).coerceAtLeast(0)
+
+    val isPrintButtonVisible: Boolean
+        get() = (showPrintButton && remainingPrints > 0)
+
+    fun determineCopiesToPrint(requestedCopies: Int = 1): Int {
+        return if (allowMultipleCopies) requestedCopies.coerceAtLeast(1) else 1
+    }
+
     companion object {
         val DEFAULT_FIXED_ASPECT = FixedAspect.R9_16
     }

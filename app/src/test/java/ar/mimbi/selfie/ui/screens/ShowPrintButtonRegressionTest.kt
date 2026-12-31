@@ -100,13 +100,10 @@ class ShowPrintButtonRegressionTest {
         // When showPrintButton is true, but maxPrintCount is 0 (default)
         val config = AppConfig(showPrintButton = true, maxPrintCount = 0, printReq = 0)
 
-        val remainingPrints = (config.maxPrintCount - config.printReq).coerceAtLeast(0)
-        val isButtonVisibleOnScreen = config.showPrintButton && (remainingPrints > 0)
-
-        assertEquals(0, remainingPrints)
+        assertEquals(0, config.remainingPrints)
         assertFalse(
             "Print button is hidden on CaptureScreen when maxPrintCount is 0 even if showPrintButton is true",
-            isButtonVisibleOnScreen,
+            config.isPrintButtonVisible,
         )
     }
 
@@ -114,13 +111,10 @@ class ShowPrintButtonRegressionTest {
     fun testCaptureScreenPrintButtonVisibilityConditionWhenPrintLimitReached() {
         val config = AppConfig(showPrintButton = true, maxPrintCount = 5, printReq = 5)
 
-        val remainingPrints = (config.maxPrintCount - config.printReq).coerceAtLeast(0)
-        val isButtonVisibleOnScreen = config.showPrintButton && (remainingPrints > 0)
-
-        assertEquals(0, remainingPrints)
+        assertEquals(0, config.remainingPrints)
         assertFalse(
             "Print button turns off on CaptureScreen once maxPrintCount is reached",
-            isButtonVisibleOnScreen,
+            config.isPrintButtonVisible,
         )
     }
 

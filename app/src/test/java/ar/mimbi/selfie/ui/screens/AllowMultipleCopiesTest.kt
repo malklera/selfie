@@ -83,18 +83,31 @@ class AllowMultipleCopiesTest {
         val config = AppConfig(allowMultipleCopies = false, showPrintButton = true, maxPrintCount = 10, printReq = 0)
         configDataStore.saveConfig(config)
 
-        val photoUri = "content://media/external/images/media/1"
-        val copiesToSend = 1
+        // Evaluate copies to send via production app logic when allowMultipleCopies is false
+        val copiesToSend = config.determineCopiesToPrint(requestedCopies = 3)
+        assertEquals(1, copiesToSend)
 
-        // Simulate printing when allowMultipleCopies is false
-        val printedUri = photoUri
         configDataStore.incrementPrintReq(copiesToSend)
 
         val updatedConfig = configDataStore.appConfigFlow.first()
 
-        assertEquals(photoUri, printedUri)
-        assertEquals(1, copiesToSend)
         assertEquals(1, updatedConfig.printReq)
-        assertEquals(9, (updatedConfig.maxPrintCount - updatedConfig.printReq).coerceAtLeast(0))
+        assertEquals(9, updatedConfig.remainingPrints)
+    }
+
+    @Test
+    fun testAllowMultipleCopiesOnSendsRequestedCopies() = runTest {
+        val config = AppConfig(allowMultipleCopies = true, showPrintButton = true, maxPrintCount = 10, printReq = 0)
+        configDataStore.saveConfig(config)
+
+        val copiesToSend = config.determineCopiesToPrint(requestedCopies = 3)
+        assertEquals(3, copiesToSend)
+
+        configDataStore.incrementPrintReq(copiesToSend)
+
+        val updatedConfig = configDataStore.appConfigFlow.first()
+
+        assertEquals(3, updatedConfig.printReq)
+        assertEquals(7, updatedConfig.remainingPrints)
     }
 }

@@ -7,6 +7,7 @@ import ar.mimbi.selfie.printing.queue.PrintQueueManager
 import ar.mimbi.selfie.printing.queue.PrintQueueRepository
 import ar.mimbi.selfie.printing.queue.bitmapCacheKey
 import ar.mimbi.selfie.printing.template.DefaultTemplates
+import ar.mimbi.selfie.printing.ui.owner.PrintPageSelection
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.first
 import org.junit.Assert.assertEquals
@@ -259,19 +260,12 @@ class PrintQueueTest {
         val pages = listOf(readyPage, sentPage, printedPage, canceledPage, incompletePageWithItems)
 
         // "Seleccionar todo" selects READY pages only
-        val selectAllEligible = pages.filter { it.status == PrintPageStatus.READY }
+        val selectAllEligible = PrintPageSelection.filterSelectAllEligible(pages)
         assertEquals(1, selectAllEligible.size)
         assertEquals(1L, selectAllEligible.first().id)
 
         // Individual selection allows READY, FAILED, CANCELED, SENT, PRINTED, and INCOMPLETE with items
-        val individuallySelectable = pages.filter {
-            it.status == PrintPageStatus.READY ||
-                    it.status == PrintPageStatus.FAILED ||
-                    it.status == PrintPageStatus.CANCELED ||
-                    it.status == PrintPageStatus.SENT ||
-                    it.status == PrintPageStatus.PRINTED ||
-                    (it.status == PrintPageStatus.INCOMPLETE && it.itemCount > 0)
-        }
+        val individuallySelectable = pages.filter { PrintPageSelection.isSelectable(it) }
         assertEquals(5, individuallySelectable.size)
     }
 

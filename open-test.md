@@ -6,9 +6,6 @@ Latest test execution: `JAVA_HOME=/opt/android-studio/jbr ./gradlew test` comple
 
 ## Existing tests that are wrong, ineffective, or incomplete
 
-4. **Replace tests that reimplement production logic instead of invoking it.** `ShowPrintButtonRegressionTest`'s visibility tests duplicate the `showPrintButton && remainingPrints > 0` expression; `AllowMultipleCopiesTest.testAllowMultipleCopiesOffSendsOneCopyAndDecrementsCounter` never calls app code and merely asserts local constants; `PrintQueueTest.testSentPrintedAndCanceledPagesSelectionAndSelectAllBehavior` duplicates `PrintPageSelection` logic instead of calling it.
-   - **Recommendation:** Test the real screen/controller/helper. If UI rendering is too heavy, extract a pure function such as `isPrintButtonVisible(config)` and selection logic, and call that from both production and tests.
-
 5. **Make `PrintConfigUnsavedChangesRegressionTest` actually exit the screen.** `visitPrintConfigScreenAndExitWithoutTouchingAnything()` never triggers back navigation; it returns `!onBackTriggered`, which is always true after composition. The 17 "unchanged" tests therefore only check that composition does not mutate the session. The last test separately creates an `initialCfg` not saved to DataStore and only checks `hasChanges()`, not whether an exit dialog is shown.
    - **Recommendation:** Trigger system back/BackHandler or click the screen's back control and assert `onBack` behavior, dialog visibility, and session state after exiting. Keep separate tests for "composition leaves state unchanged" and "exit prompts only when dirty".
 
