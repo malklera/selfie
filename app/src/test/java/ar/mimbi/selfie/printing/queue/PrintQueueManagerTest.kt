@@ -3,6 +3,7 @@ package ar.mimbi.selfie.printing.queue
 import android.content.Context
 import android.content.ContextWrapper
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.pdf.PdfDocument
 import android.print.PrintAttributes
@@ -48,6 +49,14 @@ class ShadowCustomPdfDocument {
         val bitmap = Bitmap.createBitmap(pageInfo.pageWidth.coerceAtLeast(1), pageInfo.pageHeight.coerceAtLeast(1), Bitmap.Config.ARGB_8888)
         canvasField[page] = Canvas(bitmap)
         return page
+    }
+
+    @Implementation
+    fun finishPage(page: PdfDocument.Page) {
+    }
+
+    @Implementation
+    fun writeTo(out: java.io.OutputStream) {
     }
 
     @Implementation
@@ -118,6 +127,45 @@ class ShadowCustomPrintJob {
     @Implementation
     fun isCancelled(): Boolean {
         return stateInternal == PrintJobInfo.STATE_CANCELED
+    }
+}
+
+@Suppress("unused")
+@Implements(BitmapFactory::class)
+class ShadowCustomBitmapFactory {
+    companion object {
+        @Implementation
+        @JvmStatic
+        fun decodeFileDescriptor(
+            fd: java.io.FileDescriptor,
+            outPadding: android.graphics.Rect?,
+            opts: BitmapFactory.Options?
+        ): Bitmap? {
+            opts?.outWidth = 100
+            opts?.outHeight = 100
+            opts?.outMimeType = "image/png"
+            if (opts?.inJustDecodeBounds == true) {
+                return null
+            }
+            return Bitmap.createBitmap(100, 100, Bitmap.Config.ARGB_8888)
+        }
+
+        @Implementation
+        @JvmStatic
+        fun decodeByteArray(
+            data: ByteArray,
+            offset: Int,
+            length: Int,
+            opts: BitmapFactory.Options?
+        ): Bitmap? {
+            opts?.outWidth = 100
+            opts?.outHeight = 100
+            opts?.outMimeType = "image/png"
+            if (opts?.inJustDecodeBounds == true) {
+                return null
+            }
+            return Bitmap.createBitmap(100, 100, Bitmap.Config.ARGB_8888)
+        }
     }
 }
 
@@ -361,7 +409,8 @@ class UnavailablePrintServiceContext(base: Context) : ContextWrapper(base) {
         ShadowCustomPdfDocument::class,
         ShadowCustomPrintManager::class,
         ShadowCustomPrintJob::class,
-        ShadowCustomPrintJobId::class
+        ShadowCustomPrintJobId::class,
+        ShadowCustomBitmapFactory::class
     ]
 )
 class PrintQueueManagerTest {
@@ -385,11 +434,8 @@ class PrintQueueManagerTest {
         shadowPrintManager.printJobToReturn = createFakePrintJob().first
 
         val validFile = File(context.cacheDir, "test_valid_photo.png")
-        if (!validFile.exists()) {
-            val bitmap = Bitmap.createBitmap(20, 20, Bitmap.Config.ARGB_8888)
-            validFile.outputStream().use { out ->
-                bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
-            }
+        if (!validFile.exists() || validFile.length() == 0L) {
+            validFile.writeBytes(byteArrayOf(1, 2, 3, 4))
         }
         validPhotoUri = validFile.toURI().toString()
     }
