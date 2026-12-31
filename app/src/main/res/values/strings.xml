@@ -4,7 +4,6 @@
 
     <!-- General / Common -->
     <string name="btn_back">Volver</string>
-    <string name="btn_back_alt">Atrás</string>
     <string name="btn_cancel">Cancelar</string>
     <string name="btn_confirm">Confirmar</string>
     <string name="btn_accept">Aceptar</string>

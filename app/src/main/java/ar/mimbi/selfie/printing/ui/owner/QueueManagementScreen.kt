@@ -63,7 +63,6 @@ private sealed interface FloatingToastState {
     data class Finished(override val message: String, val isError: Boolean = false) : FloatingToastState
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun QueueManagementScreen(
     queueManager: PrintQueueManager,
