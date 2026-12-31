@@ -26,15 +26,13 @@ object ErrorLogger {
     val repository: ErrorLogRepository
         get() = repositoryOverride ?: DefaultErrorLogRepository { dao }
 
-    fun init(context: Context) {
-        init(AppDatabase.getDatabase(context))
+    fun init(context: Context): Job {
+        return init(AppDatabase.getDatabase(context))
     }
 
-    fun init(db: AppDatabase) {
+    fun init(db: AppDatabase): Job {
         database = db
-        customDao = null
-        repositoryOverride = null
-        prune()
+        return prune()
     }
 
     fun setDaoForTesting(dao: ErrorLogDao?) {

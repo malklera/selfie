@@ -41,6 +41,12 @@ For CI, export `RELEASE_STORE_FILE`, `RELEASE_STORE_PASSWORD`,
 `RELEASE_KEY_ALIAS` and `RELEASE_KEY_PASSWORD` instead; the script then skips
 KeePassXC.
 
+### Testing
+
+```sh
+JAVA_HOME=/opt/android-studio/jbr ./gradlew test
+```
+
 ## TODO
 
 - [ ] Add a new entry for the border decoration, so you can have different files for frontal/back camera, because of the difference in resolution, is this needed? the aspect ratio should be the same, check the config first

@@ -100,26 +100,44 @@ class ErrorLoggerTest {
 
     @Test
     fun testInitPrunesOnStartup() = runBlocking {
-        for (i in 1..10) {
+        val totalRows = ErrorLogger.MAX_LOGS + 10
+        val baseTime = System.currentTimeMillis()
+        for (i in 1..totalRows) {
             database.errorLogDao().insert(
                 ErrorLog(
-                    timestamp = System.currentTimeMillis() + i,
+                    timestamp = baseTime + i,
                     buildCommit = "test",
                     lastAction = "action",
                     screen = "screen",
                     errorMessage = "Startup log $i",
-                )
+                ),
             )
         }
 
-        val failingDao = FailingErrorLogDao(database.errorLogDao())
+        var logs = database.errorLogDao().getAllLogs().first()
+        assertEquals(totalRows, logs.size)
+
+        ErrorLogger.init(database).join()
+
+        logs = database.errorLogDao().getAllLogs().first()
+        assertEquals(ErrorLogger.MAX_LOGS, logs.size)
+
+        val logMessages = logs.map { it.errorMessage }
+        assertTrue(logMessages.contains("Startup log 11"))
+        assertTrue(logMessages.contains("Startup log 1010"))
+        assertTrue(!logMessages.contains("Startup log 1"))
+        assertTrue(!logMessages.contains("Startup log 10"))
+    }
+
+    @Test
+    fun testInitFailingPruneDoesNotThrow() = runBlocking {
+        val realDao = database.errorLogDao()
+        val failingDao = FailingErrorLogDao(realDao)
+        failingDao.shouldFail = true
+
         ErrorLogger.setDaoForTesting(failingDao)
 
-        ErrorLogger.init(database)
-        ErrorLogger.prune(5).join()
-
-        val logs = database.errorLogDao().getAllLogs().first()
-        assertEquals(5, logs.size)
+        ErrorLogger.init(database).join()
     }
 
     @Test
