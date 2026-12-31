@@ -6,9 +6,6 @@ Latest test execution: `JAVA_HOME=/opt/android-studio/jbr ./gradlew test` comple
 
 ## Existing tests that are wrong, ineffective, or incomplete
 
-2. **Fix `ConfigDataStoreTest.testDataStoreCorruptionFallback`.** `setUp` already initializes and clears the singleton `context.dataStore`, then the test overwrites `datastore/settings.preferences_pb` behind the live DataStore instance and only asserts values that are already the defaults. This does not exercise the corruption handler.
-   - **Recommendation:** Create an isolated DataStore with `PreferenceDataStoreFactory.create` and a temporary file, write corrupt bytes before the first read, and assert `ReplaceFileCorruptionHandler` recovers and subsequent `saveConfig` succeeds.
-
 3. **Resolve the conflicting default fixed aspect ratio.** `AppConfig()` defaults to `FixedAspect.R9_16`, while `ConfigDataStore.appConfigFlow` uses `FixedAspect.R16_9` when the key is missing/invalid; `AppConfigTest` and `ConfigDataStoreTest` assert those different values. The flow's `.catch { emit(AppConfig()) }` also switches to `R9_16`, so behavior depends on which error path is taken.
    - **Recommendation:** Choose one canonical default, centralize it in one place, and update production code plus both tests. Add tests for empty DataStore, missing key, invalid enum string, and flow read failure.
 

@@ -2,7 +2,10 @@ package ar.mimbi.selfie.data
 
 import android.content.Context
 import android.os.Environment
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.flow.first
@@ -182,13 +185,29 @@ class ConfigDataStoreTest {
 
     @Test
     fun testDataStoreCorruptionFallback() = runTest {
-        val dataStoreFile = File(context.filesDir, "datastore/settings.preferences_pb")
-        dataStoreFile.parentFile?.mkdirs()
-        dataStoreFile.writeBytes(byteArrayOf(0x00, 0x01, 0x02, 0x03, 0xFF.toByte(), 0xFE.toByte()))
+        val tempFile = File.createTempFile("test_corrupt", ".preferences_pb")
+        try {
+            tempFile.writeBytes(byteArrayOf(0x00, 0x01, 0x02, 0x03, 0xFF.toByte(), 0xFE.toByte()))
 
-        val config = configDataStore.appConfigFlow.first()
-        assertEquals(3, config.countdownSeconds)
-        assertEquals(PreviewFit.FILL, config.previewFit)
+            val corruptDataStore = PreferenceDataStoreFactory.create(
+                corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
+                produceFile = { tempFile }
+            )
+            val isolatedConfigDataStore = ConfigDataStore(corruptDataStore)
+
+            val config = isolatedConfigDataStore.appConfigFlow.first()
+            assertEquals(3, config.countdownSeconds)
+            assertEquals(PreviewFit.FILL, config.previewFit)
+
+            val updatedConfig = AppConfig(countdownSeconds = 7, previewFit = PreviewFit.FIT)
+            isolatedConfigDataStore.saveConfig(updatedConfig)
+
+            val reLoadedConfig = isolatedConfigDataStore.appConfigFlow.first()
+            assertEquals(7, reLoadedConfig.countdownSeconds)
+            assertEquals(PreviewFit.FIT, reLoadedConfig.previewFit)
+        } finally {
+            tempFile.delete()
+        }
     }
 
     @Test
@@ -207,3 +226,4 @@ class ConfigDataStoreTest {
         )
     }
 }
+
