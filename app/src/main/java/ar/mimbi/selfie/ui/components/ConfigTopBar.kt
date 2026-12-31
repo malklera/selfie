@@ -29,7 +29,9 @@ fun ConfigTopBar(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(Color.Black)
-                .statusBarsPadding()
+                .windowInsetsPadding(
+                    WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+                )
         ) {
             Row(
                 modifier = Modifier
