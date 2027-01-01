@@ -6,9 +6,6 @@ Latest test execution: `JAVA_HOME=/opt/android-studio/jbr ./gradlew test` comple
 
 ## Existing tests that are wrong, ineffective, or incomplete
 
-7. **Strengthen `TemplateConfigScreenTest`.** `assertNotNull(pageIds)` is vacuous because the return type is non-null `List<Long>`; the second test claims to verify `QueueManagementScreen` syncing but never renders that screen; selectors depend on hardcoded Spanish text; back/cancel behavior and persistence after discard are not tested.
-   - **Recommendation:** Assert IDs are non-empty, verify the active template flow and, if that is the requirement, render `QueueManagementScreen` or its state holder. Use semantics/test tags or resource-derived strings, and test cancel/back/session-discard behavior.
-
 8. **Correct and expand `ConfigSessionStateTest` around invalid input.** `testInvalidCountdownAndMaxPrintStrings` starts with `maxPrintCount = 5` and expects an invalid value to export `0`, effectively codifying the hardcoded fallback bug. It does not cover invalid `autoReturnSeconds`, non-default initial values, padded numbers (`"03"` vs `"3"`), negative/overflow values, or password-state clearing side effects.
    - **Recommendation:** Decide the intended invalid-input policy (reject input, keep last valid value, or restore initial value), align `hasChanges`/`toAppConfig`/UI validation with it, and update the tests accordingly.
 
