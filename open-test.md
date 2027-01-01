@@ -6,9 +6,6 @@ Latest test execution: `JAVA_HOME=/opt/android-studio/jbr ./gradlew test` comple
 
 ## Existing tests that are wrong, ineffective, or incomplete
 
-5. **Make `PrintConfigUnsavedChangesRegressionTest` actually exit the screen.** `visitPrintConfigScreenAndExitWithoutTouchingAnything()` never triggers back navigation; it returns `!onBackTriggered`, which is always true after composition. The 17 "unchanged" tests therefore only check that composition does not mutate the session. The last test separately creates an `initialCfg` not saved to DataStore and only checks `hasChanges()`, not whether an exit dialog is shown.
-   - **Recommendation:** Trigger system back/BackHandler or click the screen's back control and assert `onBack` behavior, dialog visibility, and session state after exiting. Keep separate tests for "composition leaves state unchanged" and "exit prompts only when dirty".
-
 6. **Make `SaveConfigurationScreenTest` exercise the real save flow.** The test manually creates `onSave`/`onClose` lambdas and calls `session.toAppConfig()` directly; it does not render `ConfigurationScreen` or invoke its production save/close handlers.
    - **Recommendation:** Add a Compose test that clicks the real Save control, verifies data is persisted and `onClose` is not called, and add a separate test for the exit/discard path and save failure.
 

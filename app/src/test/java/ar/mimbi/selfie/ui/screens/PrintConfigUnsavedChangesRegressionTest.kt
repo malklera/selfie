@@ -1,8 +1,14 @@
 package ar.mimbi.selfie.ui.screens
 
 import android.content.Context
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
+import ar.mimbi.selfie.R
 import ar.mimbi.selfie.data.AppConfig
 import ar.mimbi.selfie.data.AppOrientation
 import ar.mimbi.selfie.data.ConfigDataStore
@@ -36,7 +42,7 @@ import org.robolectric.annotation.Config
 class PrintConfigUnsavedChangesRegressionTest {
 
     @get:Rule
-    val composeTestRule = createComposeRule()
+    val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
     private lateinit var context: Context
     private lateinit var configDataStore: ConfigDataStore
@@ -116,6 +122,10 @@ class PrintConfigUnsavedChangesRegressionTest {
     }
 
     private fun visitPrintConfigScreenAndExitWithoutTouchingAnything(): Boolean {
+        return visitPrintConfigScreenAndExitViaTopBarBackWithoutTouchingAnything()
+    }
+
+    private fun visitPrintConfigScreenAndExitViaTopBarBackWithoutTouchingAnything(): Boolean {
         var onBackTriggered = false
         composeTestRule.setContent {
             PrintingScreen(
@@ -128,8 +138,29 @@ class PrintConfigUnsavedChangesRegressionTest {
             )
         }
         composeTestRule.waitForIdle()
-        // Simulate exiting config screen without touching any UI elements
-        return !onBackTriggered
+        // Simulate exiting config screen by clicking the back control
+        composeTestRule.onNodeWithContentDescription(context.getString(R.string.btn_back)).performClick()
+        composeTestRule.waitForIdle()
+        return onBackTriggered
+    }
+
+    private fun visitPrintConfigScreenAndExitViaSystemBackWithoutTouchingAnything(): Boolean {
+        var onBackTriggered = false
+        composeTestRule.setContent {
+            PrintingScreen(
+                initialConfig = initialConfig,
+                onBack = { onBackTriggered = true },
+                onNavigateToPrinterConfig = {},
+                onNavigateToTemplateConfig = {},
+                onNavigateToQueueManagement = {},
+                session = session,
+            )
+        }
+        composeTestRule.waitForIdle()
+        // Simulate exiting config screen via system back / BackHandler
+        composeTestRule.activity.onBackPressedDispatcher.onBackPressed()
+        composeTestRule.waitForIdle()
+        return onBackTriggered
     }
 
     @Test
@@ -319,22 +350,107 @@ class PrintConfigUnsavedChangesRegressionTest {
         )
     }
 
+    @Test
+    fun testExitViaSystemBackWithoutTouchingAnythingTriggersOnBackAndLeavesStateUnchanged() {
+        val exited = visitPrintConfigScreenAndExitViaSystemBackWithoutTouchingAnything()
+        assertTrue("System back should trigger onBack callback", exited)
+        assertFalse("Session should not have unsaved changes after exiting via system back without touching UI", session.hasChanges())
+    }
+
+    @Test
+    fun testConfigurationScreenExitsCleanlyWithoutPromptWhenNotDirty() {
+        var onCloseTriggered = false
+        composeTestRule.setContent {
+            ConfigurationScreen(
+                initialConfig = initialConfig,
+                onSave = {},
+                onClose = { onCloseTriggered = true },
+                onNavigateToErrorHistory = {},
+                session = session,
+            )
+        }
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onNodeWithContentDescription(context.getString(R.string.btn_close)).performClick()
+        composeTestRule.waitForIdle()
+
+        assertTrue("onClose should be called immediately when session is not dirty", onCloseTriggered)
+        composeTestRule.onNodeWithText(context.getString(R.string.config_unsaved_changes_title)).assertDoesNotExist()
+    }
+
+    @Test
+    fun testConfigurationScreenPromptsUnsavedChangesDialogWhenDirty() {
+        var onCloseTriggered = false
+        var onSaveTriggered = false
+
+        session.showPrintButton = !session.showPrintButton
+        assertTrue("Session should be dirty after toggling showPrintButton", session.hasChanges())
+
+        composeTestRule.setContent {
+            ConfigurationScreen(
+                initialConfig = initialConfig,
+                onSave = { onSaveTriggered = true },
+                onClose = { onCloseTriggered = true },
+                onNavigateToErrorHistory = {},
+                session = session,
+            )
+        }
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onNodeWithContentDescription(context.getString(R.string.btn_close)).performClick()
+        composeTestRule.waitForIdle()
+
+        assertFalse("onClose should not be called immediately when session is dirty", onCloseTriggered)
+        composeTestRule.onNodeWithText(context.getString(R.string.config_unsaved_changes_title)).assertIsDisplayed()
+
+        composeTestRule.onNodeWithText(context.getString(R.string.btn_discard)).performClick()
+        composeTestRule.waitForIdle()
+
+        assertTrue("onClose should be called after discarding unsaved changes", onCloseTriggered)
+        assertFalse("onSave should not be called when discarding unsaved changes", onSaveTriggered)
+        composeTestRule.onNodeWithText(context.getString(R.string.config_unsaved_changes_title)).assertDoesNotExist()
+    }
+
+    @Test
+    fun testConfigurationScreenSystemBackPromptsUnsavedChangesDialogWhenDirty() {
+        var onCloseTriggered = false
+
+        session.showPrintButton = !session.showPrintButton
+        assertTrue("Session should be dirty after toggling showPrintButton", session.hasChanges())
+
+        composeTestRule.setContent {
+            ConfigurationScreen(
+                initialConfig = initialConfig,
+                onSave = {},
+                onClose = { onCloseTriggered = true },
+                onNavigateToErrorHistory = {},
+                session = session,
+            )
+        }
+        composeTestRule.waitForIdle()
+
+        composeTestRule.activity.onBackPressedDispatcher.onBackPressed()
+        composeTestRule.waitForIdle()
+
+        assertFalse("onClose should not be called immediately on system back when session is dirty", onCloseTriggered)
+        composeTestRule.onNodeWithText(context.getString(R.string.config_unsaved_changes_title)).assertIsDisplayed()
+    }
+
     /**
      * RECREATES THE BUG REPORTED BY USER:
      * Having show print button toggled ON, reaching print config screen and exiting without touching anything.
-     * Expectation: hasChanges() should be false (no prompt to save).
-     * Actual behavior on unfixed codebase: hasChanges() is TRUE, causing exit dialog to prompt for saving changes.
+     * Expectation: hasChanges() should be false, onBack is triggered immediately, and no unsaved changes dialog is shown.
      */
     @Test
-    fun testReachingConfigScreenWithShowPrintButtonToggledOnPromptsUnsavedChangesOnExitWithoutTouch() {
+    fun testReachingConfigScreenWithShowPrintButtonToggledOnExitsCleanlyWithoutPromptOnExitWithoutTouch() {
         val initialCfg = AppConfig(showPrintButton = true, maxPrintCount = 10)
         val activeSession = ConfigSessionManager.getOrCreateSession(initialCfg, templateId = 1, defaultResKey = null)
 
-        // User visits print config screen and touches NOTHING on that screen
+        var onBackTriggered = false
         composeTestRule.setContent {
             PrintingScreen(
                 initialConfig = initialCfg,
-                onBack = {},
+                onBack = { onBackTriggered = true },
                 onNavigateToPrinterConfig = {},
                 onNavigateToTemplateConfig = {},
                 onNavigateToQueueManagement = {},
@@ -347,5 +463,11 @@ class PrintConfigUnsavedChangesRegressionTest {
             "Visiting config screen without making changes on that screen should not prompt to save changes",
             activeSession.hasChanges(),
         )
+
+        composeTestRule.onNodeWithContentDescription(context.getString(R.string.btn_back)).performClick()
+        composeTestRule.waitForIdle()
+
+        assertTrue("onBack should be triggered cleanly when screen is not dirty", onBackTriggered)
+        composeTestRule.onNodeWithText(context.getString(R.string.config_unsaved_changes_title)).assertDoesNotExist()
     }
 }
