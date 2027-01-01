@@ -6,9 +6,6 @@ Latest test execution: `JAVA_HOME=/opt/android-studio/jbr ./gradlew test` comple
 
 ## Existing tests that are wrong, ineffective, or incomplete
 
-6. **Make `SaveConfigurationScreenTest` exercise the real save flow.** The test manually creates `onSave`/`onClose` lambdas and calls `session.toAppConfig()` directly; it does not render `ConfigurationScreen` or invoke its production save/close handlers.
-   - **Recommendation:** Add a Compose test that clicks the real Save control, verifies data is persisted and `onClose` is not called, and add a separate test for the exit/discard path and save failure.
-
 7. **Strengthen `TemplateConfigScreenTest`.** `assertNotNull(pageIds)` is vacuous because the return type is non-null `List<Long>`; the second test claims to verify `QueueManagementScreen` syncing but never renders that screen; selectors depend on hardcoded Spanish text; back/cancel behavior and persistence after discard are not tested.
    - **Recommendation:** Assert IDs are non-empty, verify the active template flow and, if that is the requirement, render `QueueManagementScreen` or its state holder. Use semantics/test tags or resource-derived strings, and test cancel/back/session-discard behavior.
 
