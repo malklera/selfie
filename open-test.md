@@ -6,9 +6,6 @@ Latest test execution: `JAVA_HOME=/opt/android-studio/jbr ./gradlew test` comple
 
 ## Existing tests that are wrong, ineffective, or incomplete
 
-9. **Complete `AppConfigTest` default and language tests.** Default assertions omit `showPrintButton`, `maxPrintCount`, `printReq`, `isPasswordProtected`, `passwordHash`, `passwordSalt`, and `showCameraSwitchButton`. `AppLanguage.fromCode` is not tested for null, blank, mixed case, enum name, or surrounding whitespace.
-   - **Recommendation:** Assert every `AppConfig` default field and add parameterized `AppLanguage` tests. Keep these assertions synchronized with the single canonical defaults from item 3.
-
 10. **Stop `CameraResolutionRepositoryTest.testGetMaxResolutionCachedFallback` from codifying a contract violation.** The test asserts that `getMaxResolutionCached` calls `resolver.getDefaultResolution()` synchronously on the caller thread even though the class documentation says camera binder work is offloaded to `Dispatchers.IO` and the cached getter says it returns `null` when not loaded.
     - **Recommendation:** Decide whether `getMaxResolutionCached` is truly cache-only (`null` on miss) or make it `suspend`/dispatched. Update the test and add a concurrency test proving concurrent cache misses do not make duplicate resolver calls.
 

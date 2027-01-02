@@ -35,9 +35,10 @@ enum class AppLanguage(
 
     companion object {
         fun fromCode(code: String?): AppLanguage {
-            if (code.isNullOrEmpty()) return getDefault()
+            val trimmed = code?.trim()
+            if (trimmed.isNullOrEmpty()) return getDefault()
             return entries.firstOrNull {
-                it.code.equals(code, ignoreCase = true) || it.name.equals(code, ignoreCase = true)
+                it.code.equals(trimmed, ignoreCase = true) || it.name.equals(trimmed, ignoreCase = true)
             } ?: getDefault()
         }
 
