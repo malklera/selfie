@@ -6,9 +6,6 @@ Latest test execution: `JAVA_HOME=/opt/android-studio/jbr ./gradlew test` comple
 
 ## Existing tests that are wrong, ineffective, or incomplete
 
-11. **Expand `CameraResolutionHelperTest` beyond pure resolution math.** `filterNativeSizes`, `parseResolution`, aspect flags, and file-size estimation are covered, but the public `getNativeSizes`, `getSupportedResolutions` (private but exercised via `getDefaultResolution`), and `getDefaultResolution` paths are not. There are no tests for missing `CameraManager`, empty camera list, requested facing absent, JPEG output size fallback to `SurfaceTexture`, duplicate sizes, or exceptions.
-    - **Recommendation:** Add Robolectric tests using a shadow/fake `CameraManager` for those branches, plus parsing tests for whitespace, uppercase/mixed separators, extra segments, negative/zero values, and overflow.
-
 12. **Expand `ImageGeometryHelperTest` edge cases and branches.** Covered cases are mostly landscape/normal inputs. Missing: zero/negative frame dimensions or target aspect; `coverCrop` width-cropping branch (frame wider than target); invalid `fitSize` inputs; unknown-ratio fallback and negative dimensions in `formatAspectRatio`; exact rounding boundaries for odd/very thin frames.
     - **Recommendation:** Add parameterized tests for all four `PreviewFit`/`FixedAspect` combinations in both orientations and for invalid inputs, asserting no negative crop dimensions.
 
