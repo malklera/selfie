@@ -62,7 +62,7 @@ class ConfigDataStoreTest {
         assertEquals(CameraFacing.FRONT, config.cameraFacing)
         assertFalse(config.showCameraSwitchButton)
         assertFalse(config.showPrintButton)
-        assertEquals(0, config.maxPrintCount)
+        assertEquals(1, config.maxPrintCount)
         assertEquals(0, config.printReq)
         assertTrue(config.allowMultipleCopies)
         assertFalse(config.autoReturnToWelcome)

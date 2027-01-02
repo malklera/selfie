@@ -118,7 +118,7 @@ class ConfigDataStore(
                 cameraFacing = cameraFacing,
                 showCameraSwitchButton = preferences[SHOW_CAMERA_SWITCH_BUTTON] ?: false,
                 showPrintButton = preferences[SHOW_PRINT_BUTTON] ?: false,
-                maxPrintCount = preferences[MAX_PRINT_COUNT] ?: 0,
+                maxPrintCount = preferences[MAX_PRINT_COUNT] ?: 1,
                 printReq = preferences[PRINT_REQ] ?: 0,
                 allowMultipleCopies = preferences[ALLOW_MULTIPLE_COPIES] ?: true,
                 autoReturnToWelcome = preferences[AUTO_RETURN_TO_WELCOME] ?: false,

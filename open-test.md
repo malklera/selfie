@@ -6,9 +6,6 @@ Latest test execution: `JAVA_HOME=/opt/android-studio/jbr ./gradlew test` comple
 
 ## Existing tests that are wrong, ineffective, or incomplete
 
-8. **Correct and expand `ConfigSessionStateTest` around invalid input.** `testInvalidCountdownAndMaxPrintStrings` starts with `maxPrintCount = 5` and expects an invalid value to export `0`, effectively codifying the hardcoded fallback bug. It does not cover invalid `autoReturnSeconds`, non-default initial values, padded numbers (`"03"` vs `"3"`), negative/overflow values, or password-state clearing side effects.
-   - **Recommendation:** Decide the intended invalid-input policy (reject input, keep last valid value, or restore initial value), align `hasChanges`/`toAppConfig`/UI validation with it, and update the tests accordingly.
-
 9. **Complete `AppConfigTest` default and language tests.** Default assertions omit `showPrintButton`, `maxPrintCount`, `printReq`, `isPasswordProtected`, `passwordHash`, `passwordSalt`, and `showCameraSwitchButton`. `AppLanguage.fromCode` is not tested for null, blank, mixed case, enum name, or surrounding whitespace.
    - **Recommendation:** Assert every `AppConfig` default field and add parameterized `AppLanguage` tests. Keep these assertions synchronized with the single canonical defaults from item 3.
 

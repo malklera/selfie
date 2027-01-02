@@ -62,7 +62,7 @@ data class AppConfig(
     val cameraFacing: CameraFacing = CameraFacing.FRONT,
     val showCameraSwitchButton: Boolean = false,
     val showPrintButton: Boolean = false,
-    val maxPrintCount: Int = 0,
+    val maxPrintCount: Int = 1,
     val printReq: Int = 0,
     val allowMultipleCopies: Boolean = true,
     val autoReturnToWelcome: Boolean = false,

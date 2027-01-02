@@ -43,14 +43,13 @@ class ConfigSessionState(
 
     fun hasChanges(): Boolean {
         if (isSaved) return false
-        val finalCountdown = countdownSeconds.toIntOrNull() ?: initialConfig.countdownSeconds
-        val finalMaxPrint = maxPrintCount.toIntOrNull() ?: initialConfig.maxPrintCount
-        val finalAutoReturnSeconds = autoReturnSeconds.toIntOrNull() ?: initialConfig.autoReturnSeconds
+        val finalCountdown = parseValidNonNegativeInt(countdownSeconds) ?: initialConfig.countdownSeconds
+        val finalMaxPrint = parseValidNonNegativeInt(maxPrintCount) ?: initialConfig.maxPrintCount
+        val finalAutoReturnSeconds = parseValidNonNegativeInt(autoReturnSeconds) ?: initialConfig.autoReturnSeconds
 
         return frontPath != initialConfig.frontPath ||
                 captureBoxPath != initialConfig.captureBoxPath ||
                 finalCountdown != initialConfig.countdownSeconds ||
-                countdownSeconds != initialConfig.countdownSeconds.toString() ||
                 destinationPath != initialConfig.destinationPath ||
                 pictureResolution != initialPictureResolution ||
                 previewFit != initialConfig.previewFit ||
@@ -62,12 +61,10 @@ class ConfigSessionState(
                 showCameraSwitchButton != initialConfig.showCameraSwitchButton ||
                 showPrintButton != initialConfig.showPrintButton ||
                 finalMaxPrint != initialConfig.maxPrintCount ||
-                maxPrintCount != initialConfig.maxPrintCount.toString() ||
                 printReq != initialConfig.printReq ||
                 allowMultipleCopies != initialConfig.allowMultipleCopies ||
                 autoReturnToWelcome != initialConfig.autoReturnToWelcome ||
                 finalAutoReturnSeconds != initialConfig.autoReturnSeconds ||
-                autoReturnSeconds != initialConfig.autoReturnSeconds.toString() ||
                 isPasswordProtected != initialConfig.isPasswordProtected ||
                 passwordHash != initialConfig.passwordHash ||
                 passwordSalt != initialConfig.passwordSalt ||
@@ -76,14 +73,14 @@ class ConfigSessionState(
     }
 
     fun toAppConfig(): AppConfig {
-        if (isPasswordProtected && passwordHash.isNullOrEmpty()) {
+        if (!isPasswordProtected || passwordHash.isNullOrEmpty()) {
             isPasswordProtected = false
             passwordHash = null
             passwordSalt = null
         }
-        val finalSeconds = countdownSeconds.toIntOrNull() ?: 3
-        val finalMaxPrintCount = maxPrintCount.toIntOrNull() ?: 0
-        val finalAutoReturnSeconds = autoReturnSeconds.toIntOrNull() ?: 10
+        val finalSeconds = parseValidNonNegativeInt(countdownSeconds) ?: initialConfig.countdownSeconds
+        val finalMaxPrintCount = parseValidNonNegativeInt(maxPrintCount) ?: initialConfig.maxPrintCount
+        val finalAutoReturnSeconds = parseValidNonNegativeInt(autoReturnSeconds) ?: initialConfig.autoReturnSeconds
         return AppConfig(
             frontPath = frontPath,
             captureBoxPath = captureBoxPath,
@@ -111,6 +108,11 @@ class ConfigSessionState(
     }
 }
 
+private fun parseValidNonNegativeInt(input: String): Int? {
+    val parsed = input.toIntOrNull() ?: return null
+    return if (parsed >= 0) parsed else null
+}
+
 object ConfigSessionManager {
     var configSession: ConfigSessionState? = null
 
@@ -134,7 +136,7 @@ object ConfigSessionManager {
             if (sess.captureBoxPath == sess.initialConfig.captureBoxPath && sess.initialConfig.captureBoxPath != cfg.captureBoxPath) {
                 sess.captureBoxPath = cfg.captureBoxPath
             }
-            if (sess.countdownSeconds == sess.initialConfig.countdownSeconds.toString() && sess.initialConfig.countdownSeconds != cfg.countdownSeconds) {
+            if (parseValidNonNegativeInt(sess.countdownSeconds) == sess.initialConfig.countdownSeconds && sess.initialConfig.countdownSeconds != cfg.countdownSeconds) {
                 sess.countdownSeconds = cfg.countdownSeconds.toString()
             }
             if (sess.destinationPath == sess.initialConfig.destinationPath && sess.initialConfig.destinationPath != cfg.destinationPath) {
@@ -169,7 +171,7 @@ object ConfigSessionManager {
             if (sess.showPrintButton == sess.initialConfig.showPrintButton && sess.initialConfig.showPrintButton != cfg.showPrintButton) {
                 sess.showPrintButton = cfg.showPrintButton
             }
-            if (sess.maxPrintCount == sess.initialConfig.maxPrintCount.toString() && sess.initialConfig.maxPrintCount != cfg.maxPrintCount) {
+            if (parseValidNonNegativeInt(sess.maxPrintCount) == sess.initialConfig.maxPrintCount && sess.initialConfig.maxPrintCount != cfg.maxPrintCount) {
                 sess.maxPrintCount = cfg.maxPrintCount.toString()
             }
             if (!sess.wasResetToZero && sess.initialConfig.printReq != cfg.printReq) {
@@ -181,7 +183,7 @@ object ConfigSessionManager {
             if (sess.autoReturnToWelcome == sess.initialConfig.autoReturnToWelcome && sess.initialConfig.autoReturnToWelcome != cfg.autoReturnToWelcome) {
                 sess.autoReturnToWelcome = cfg.autoReturnToWelcome
             }
-            if (sess.autoReturnSeconds == sess.initialConfig.autoReturnSeconds.toString() && sess.initialConfig.autoReturnSeconds != cfg.autoReturnSeconds) {
+            if (parseValidNonNegativeInt(sess.autoReturnSeconds) == sess.initialConfig.autoReturnSeconds && sess.initialConfig.autoReturnSeconds != cfg.autoReturnSeconds) {
                 sess.autoReturnSeconds = cfg.autoReturnSeconds.toString()
             }
             if (sess.isPasswordProtected == sess.initialConfig.isPasswordProtected && sess.initialConfig.isPasswordProtected != cfg.isPasswordProtected) {

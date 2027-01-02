@@ -266,27 +266,145 @@ class ConfigSessionStateTest {
     }
 
     @Test
-    fun testInvalidCountdownAndMaxPrintStrings() {
-        val initialConfig = AppConfig(countdownSeconds = 3, maxPrintCount = 5)
+    fun testInvalidInputRejectionAndFallback() {
+        // Use non-default initial values to verify that rejected inputs restore/preserve initialConfig values, not hardcoded defaults.
+        val initialConfig = AppConfig(
+            countdownSeconds = 7,
+            maxPrintCount = 15,
+            autoReturnSeconds = 25
+        )
         val session = ConfigSessionState(initialConfig, initialTemplateId = 1, defaultResKey = null)
 
-        // Invalid countdownSeconds string: string differs from initialConfig.countdownSeconds.toString(),
-        // so hasChanges() evaluates to true.
+        assertFalse(session.hasChanges())
+
+        // Test non-numeric string rejection for countdownSeconds
         session.countdownSeconds = "invalid"
-        assertTrue(session.hasChanges())
+        assertFalse("Invalid countdown input should be rejected and yield no effective change", session.hasChanges())
+        assertEquals(7, session.toAppConfig().countdownSeconds)
 
-        // toAppConfig() falls back to 3 when countdownSeconds cannot be parsed as Int
-        val configWithInvalidCountdown = session.toAppConfig()
-        assertEquals(3, configWithInvalidCountdown.countdownSeconds)
+        // Test negative number rejection for countdownSeconds
+        session.countdownSeconds = "-5"
+        assertFalse("Negative countdown input should be rejected and yield no effective change", session.hasChanges())
+        assertEquals(7, session.toAppConfig().countdownSeconds)
 
-        // Reset countdownSeconds and test invalid maxPrintCount string
-        session.countdownSeconds = "3"
+        // Test empty string rejection for countdownSeconds
+        session.countdownSeconds = ""
+        assertFalse("Empty countdown input should be rejected and yield no effective change", session.hasChanges())
+        assertEquals(7, session.toAppConfig().countdownSeconds)
+
+        // Test overflow rejection for countdownSeconds
+        session.countdownSeconds = "999999999999999999999"
+        assertFalse("Overflow countdown input should be rejected and yield no effective change", session.hasChanges())
+        assertEquals(7, session.toAppConfig().countdownSeconds)
+
+        // Restore countdownSeconds and test invalid maxPrintCount
+        session.countdownSeconds = "7"
         session.maxPrintCount = "invalid"
-        assertTrue(session.hasChanges())
+        assertFalse("Invalid maxPrintCount input should be rejected and yield no effective change", session.hasChanges())
+        assertEquals(15, session.toAppConfig().maxPrintCount)
 
-        // toAppConfig() falls back to 0 when maxPrintCount cannot be parsed as Int
-        val configWithInvalidMaxPrint = session.toAppConfig()
-        assertEquals(0, configWithInvalidMaxPrint.maxPrintCount)
+        session.maxPrintCount = "-10"
+        assertFalse("Negative maxPrintCount input should be rejected and yield no effective change", session.hasChanges())
+        assertEquals(15, session.toAppConfig().maxPrintCount)
+
+        session.maxPrintCount = ""
+        assertFalse("Empty maxPrintCount input should be rejected and yield no effective change", session.hasChanges())
+        assertEquals(15, session.toAppConfig().maxPrintCount)
+
+        session.maxPrintCount = "999999999999999999999"
+        assertFalse("Overflow maxPrintCount input should be rejected and yield no effective change", session.hasChanges())
+        assertEquals(15, session.toAppConfig().maxPrintCount)
+
+        // Restore maxPrintCount and test invalid autoReturnSeconds
+        session.maxPrintCount = "15"
+        session.autoReturnSeconds = "invalid"
+        assertFalse("Invalid autoReturnSeconds input should be rejected and yield no effective change", session.hasChanges())
+        assertEquals(25, session.toAppConfig().autoReturnSeconds)
+
+        session.autoReturnSeconds = "-20"
+        assertFalse("Negative autoReturnSeconds input should be rejected and yield no effective change", session.hasChanges())
+        assertEquals(25, session.toAppConfig().autoReturnSeconds)
+
+        session.autoReturnSeconds = ""
+        assertFalse("Empty autoReturnSeconds input should be rejected and yield no effective change", session.hasChanges())
+        assertEquals(25, session.toAppConfig().autoReturnSeconds)
+
+        session.autoReturnSeconds = "999999999999999999999"
+        assertFalse("Overflow autoReturnSeconds input should be rejected and yield no effective change", session.hasChanges())
+        assertEquals(25, session.toAppConfig().autoReturnSeconds)
+    }
+
+    @Test
+    fun testPaddedNumberNormalization() {
+        val initialConfig = AppConfig(
+            countdownSeconds = 3,
+            maxPrintCount = 1,
+            autoReturnSeconds = 10
+        )
+        val session = ConfigSessionState(initialConfig, initialTemplateId = 1, defaultResKey = null)
+
+        // Setting padded string representations matching initial numeric values should normalize and not trigger changes
+        session.countdownSeconds = "03"
+        session.maxPrintCount = "01"
+        session.autoReturnSeconds = "010"
+
+        assertFalse("Padded numbers normalized to initial values should not count as changes", session.hasChanges())
+
+        val config = session.toAppConfig()
+        assertEquals(3, config.countdownSeconds)
+        assertEquals(1, config.maxPrintCount)
+        assertEquals(10, config.autoReturnSeconds)
+
+        // Padded numbers normalized to a DIFFERENT numeric value should count as changes
+        session.countdownSeconds = "05"
+        assertTrue("Padded numbers normalized to a new numeric value should trigger hasChanges", session.hasChanges())
+        assertEquals(5, session.toAppConfig().countdownSeconds)
+    }
+
+    @Test
+    fun testPasswordStateClearingSideEffectsWhenDisablingPasswordProtection() {
+        val initialConfig = AppConfig(
+            isPasswordProtected = true,
+            passwordHash = "hash123",
+            passwordSalt = "salt123"
+        )
+        val session = ConfigSessionState(initialConfig, initialTemplateId = 1, defaultResKey = null)
+
+        session.isPasswordProtected = false
+        assertTrue("Disabling password protection should indicate changes", session.hasChanges())
+
+        val exportedConfig = session.toAppConfig()
+
+        // Verify side effects on session state itself
+        assertFalse("isPasswordProtected in session should be updated to false", session.isPasswordProtected)
+        assertEquals("passwordHash in session should be cleared to null", null, session.passwordHash)
+        assertEquals("passwordSalt in session should be cleared to null", null, session.passwordSalt)
+
+        // Verify exported config
+        assertFalse("Exported config should have isPasswordProtected = false", exportedConfig.isPasswordProtected)
+        assertEquals("Exported config should have passwordHash = null", null, exportedConfig.passwordHash)
+        assertEquals("Exported config should have passwordSalt = null", null, exportedConfig.passwordSalt)
+    }
+
+    @Test
+    fun testPasswordStateClearingSideEffectsWithDanglingState() {
+        val initialConfig = AppConfig(isPasswordProtected = false)
+        val session = ConfigSessionState(initialConfig, initialTemplateId = 1, defaultResKey = null)
+
+        // Set session state to unprotected but with non-null password strings
+        session.isPasswordProtected = false
+        session.passwordHash = "danglingHash"
+        session.passwordSalt = "danglingSalt"
+
+        val exportedConfig = session.toAppConfig()
+
+        assertFalse(session.isPasswordProtected)
+        assertEquals("passwordHash should be cleared when isPasswordProtected is false", null, session.passwordHash)
+        assertEquals("passwordSalt should be cleared when isPasswordProtected is false", null, session.passwordSalt)
+
+        assertFalse(exportedConfig.isPasswordProtected)
+        assertEquals(null, exportedConfig.passwordHash)
+        assertEquals(null, exportedConfig.passwordSalt)
     }
 
     @Test
