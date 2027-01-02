@@ -2,6 +2,8 @@ package ar.mimbi.selfie.data
 
 import android.content.Context
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
@@ -35,6 +37,8 @@ object CameraResolutionRepository {
     @Volatile
     private var cachedNativeSizesMap: MutableMap<CameraFacing, NativeSizes> = java.util.concurrent.ConcurrentHashMap()
 
+    private val mutex = Mutex()
+
     @Volatile
     private var resolver: CameraResolutionResolver = DefaultCameraResolutionResolver
 
@@ -63,9 +67,12 @@ object CameraResolutionRepository {
         facing: CameraFacing = CameraFacing.FRONT
     ): NativeSizes = withContext(Dispatchers.IO) {
         cachedNativeSizesMap[facing]?.let { return@withContext it }
-        val sizes = resolver.getNativeSizes(context, facing)
-        cachedNativeSizesMap[facing] = sizes
-        sizes
+        mutex.withLock {
+            cachedNativeSizesMap[facing]?.let { return@withLock it }
+            val sizes = resolver.getNativeSizes(context, facing)
+            cachedNativeSizesMap[facing] = sizes
+            sizes
+        }
     }
 
     /**
@@ -86,14 +93,22 @@ object CameraResolutionRepository {
 
     /**
      * Returns the max resolution using in-memory cached [NativeSizes] if available,
-     * or null if not yet loaded.
+     * or null if not yet loaded into cache.
      */
     fun getMaxResolutionCached(
-        context: Context,
         facing: CameraFacing = CameraFacing.FRONT
     ): CameraResolution? {
-        return cachedNativeSizesMap[facing]?.sizes?.firstOrNull() ?: resolver.getDefaultResolution(context, facing)
+        return cachedNativeSizesMap[facing]?.sizes?.firstOrNull()
     }
+
+    /**
+     * Overload accepting optional [Context] for backwards compatibility.
+     */
+    @Suppress("UNUSED_PARAMETER")
+    fun getMaxResolutionCached(
+        context: Context?,
+        facing: CameraFacing = CameraFacing.FRONT
+    ): CameraResolution? = getMaxResolutionCached(facing)
 
     /**
      * Clears the in-memory cache.
@@ -102,4 +117,5 @@ object CameraResolutionRepository {
         cachedNativeSizesMap.clear()
     }
 }
+
 

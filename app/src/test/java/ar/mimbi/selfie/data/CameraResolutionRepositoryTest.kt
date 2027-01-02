@@ -2,6 +2,9 @@ package ar.mimbi.selfie.data
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -12,6 +15,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.util.concurrent.atomic.AtomicInteger
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -63,15 +67,15 @@ class CameraResolutionRepositoryTest {
     }
 
     @Test
-    fun testGetMaxResolutionCachedFallback() {
+    fun testGetMaxResolutionCachedReturnsNullOnMissAndCachedResolutionOnHit() {
         val fallbackResolution = CameraResolution(1080, 1920)
         fakeResolver.defaultResolutionToReturn = fallbackResolution
 
-        // Cache miss: getMaxResolutionCached falls back to getDefaultResolution
+        // Cache miss: getMaxResolutionCached returns null without calling default resolution resolver
         assertNull(CameraResolutionRepository.getNativeSizesCached())
         val cachedFallback = CameraResolutionRepository.getMaxResolutionCached(context)
-        assertEquals(fallbackResolution, cachedFallback)
-        assertEquals(1, fakeResolver.getDefaultResolutionCallCount)
+        assertNull(cachedFallback)
+        assertEquals(0, fakeResolver.getDefaultResolutionCallCount)
 
         // Load cache with native sizes: getMaxResolutionCached returns first resolution
         val loadedSizes = NativeSizes(
@@ -141,6 +145,31 @@ class CameraResolutionRepositoryTest {
         assertEquals(CameraResolutionRepository.getNativeSizesCached(CameraFacing.BACK), backSizes)
     }
 
+    @Test
+    fun testConcurrentGetNativeSizesCacheMissesSingleFlight() = runBlocking {
+        val expectedSizes = NativeSizes(
+            aspect = 4.0f / 3.0f,
+            sizes = listOf(CameraResolution(3024, 4032))
+        )
+        fakeResolver.nativeSizesToReturn = expectedSizes
+
+        // Launch multiple concurrent coroutines on cache miss
+        val coroutinesCount = 20
+        val jobs = List(coroutinesCount) {
+            async(Dispatchers.IO) {
+                CameraResolutionRepository.getNativeSizes(context)
+            }
+        }
+
+        val results = jobs.awaitAll()
+
+        // All coroutines get the exact same native sizes
+        results.forEach { assertEquals(expectedSizes, it) }
+
+        // Exactly 1 resolver call occurred despite 20 concurrent invocations
+        assertEquals(1, fakeResolver.getNativeSizesCallCount)
+    }
+
     private class FakeCameraResolutionResolver(
         var nativeSizesToReturn: NativeSizes = NativeSizes(4.0f / 3.0f, emptyList()),
         var frontNativeSizesToReturn: NativeSizes? = null,
@@ -148,14 +177,14 @@ class CameraResolutionRepositoryTest {
         var defaultResolutionToReturn: CameraResolution? = null
     ) : CameraResolutionResolver {
 
-        var getNativeSizesCallCount: Int = 0
-            private set
+        private val _getNativeSizesCallCount = AtomicInteger(0)
+        val getNativeSizesCallCount: Int get() = _getNativeSizesCallCount.get()
 
-        var getDefaultResolutionCallCount: Int = 0
-            private set
+        private val _getDefaultResolutionCallCount = AtomicInteger(0)
+        val getDefaultResolutionCallCount: Int get() = _getDefaultResolutionCallCount.get()
 
         override fun getNativeSizes(context: Context, facing: CameraFacing): NativeSizes {
-            getNativeSizesCallCount++
+            _getNativeSizesCallCount.incrementAndGet()
             return when (facing) {
                 CameraFacing.FRONT -> frontNativeSizesToReturn ?: nativeSizesToReturn
                 CameraFacing.BACK -> backNativeSizesToReturn ?: nativeSizesToReturn
@@ -163,7 +192,7 @@ class CameraResolutionRepositoryTest {
         }
 
         override fun getDefaultResolution(context: Context, facing: CameraFacing): CameraResolution? {
-            getDefaultResolutionCallCount++
+            _getDefaultResolutionCallCount.incrementAndGet()
             return defaultResolutionToReturn
         }
     }

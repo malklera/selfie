@@ -6,9 +6,6 @@ Latest test execution: `JAVA_HOME=/opt/android-studio/jbr ./gradlew test` comple
 
 ## Existing tests that are wrong, ineffective, or incomplete
 
-10. **Stop `CameraResolutionRepositoryTest.testGetMaxResolutionCachedFallback` from codifying a contract violation.** The test asserts that `getMaxResolutionCached` calls `resolver.getDefaultResolution()` synchronously on the caller thread even though the class documentation says camera binder work is offloaded to `Dispatchers.IO` and the cached getter says it returns `null` when not loaded.
-    - **Recommendation:** Decide whether `getMaxResolutionCached` is truly cache-only (`null` on miss) or make it `suspend`/dispatched. Update the test and add a concurrency test proving concurrent cache misses do not make duplicate resolver calls.
-
 11. **Expand `CameraResolutionHelperTest` beyond pure resolution math.** `filterNativeSizes`, `parseResolution`, aspect flags, and file-size estimation are covered, but the public `getNativeSizes`, `getSupportedResolutions` (private but exercised via `getDefaultResolution`), and `getDefaultResolution` paths are not. There are no tests for missing `CameraManager`, empty camera list, requested facing absent, JPEG output size fallback to `SurfaceTexture`, duplicate sizes, or exceptions.
     - **Recommendation:** Add Robolectric tests using a shadow/fake `CameraManager` for those branches, plus parsing tests for whitespace, uppercase/mixed separators, extra segments, negative/zero values, and overflow.
 
